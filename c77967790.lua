@@ -5,7 +5,7 @@
 -- ②：只要这张卡在怪兽区域存在，对方不能选择其他怪兽作为攻击对象。
 -- ③：对方战斗阶段开始时，以对方场上1只攻击表示怪兽为对象才能发动。这次战斗阶段中，对方若不用那只怪兽攻击宣言，则不能用其他怪兽攻击宣言。没有攻击宣言的场合，作为对象的怪兽在那次战斗阶段结束时破坏。
 function c77967790.initial_effect(c)
-	-- 设置连接召唤手续，需要「恐龙摔跤手」怪兽2只以上。
+	-- 添加连接召唤手续，素材要求为「恐龙摔跤手」怪兽2只以上
 	aux.AddLinkProcedure(c,aux.FilterBoolFunction(Card.IsLinkSetCard,0x11a),2)
 	c:EnableReviveLimit()
 	-- ①：这张卡进行战斗的场合，对方直到伤害步骤结束时魔法·陷阱卡不能发动。
@@ -39,42 +39,42 @@ function c77967790.initial_effect(c)
 	e3:SetOperation(c77967790.atkop)
 	c:RegisterEffect(e3)
 end
--- 限制发动的卡片类型为魔法·陷阱卡。
+-- 限制对方发动效果的过滤器：限制所有魔法·陷阱卡的发动
 function c77967790.actlimit(e,re,tp)
 	return re:IsHasType(EFFECT_TYPE_ACTIVATE)
 end
--- 判定这张卡是否正在进行战斗。
+-- 效果①的生效条件：判断这张卡是否正在进行战斗（作为攻击怪兽或被攻击怪兽）
 function c77967790.actcon(e)
-	-- 返回自身是攻击怪兽或被攻击怪兽的判定结果。
+	-- 检查当前攻击者或被攻击对象是否为这张卡自身
 	return Duel.GetAttacker()==e:GetHandler() or Duel.GetAttackTarget()==e:GetHandler()
 end
--- 限制对方不能选择这张卡以外的怪兽作为攻击对象。
+-- 攻击对象限制函数：若怪兽不是这张卡自身，则不能被对方选为攻击对象
 function c77967790.atklimit(e,c)
 	return c~=e:GetHandler()
 end
--- 判定当前回合是否为对方回合。
+-- 效果③的发动条件：检查当前是否为对方的回合
 function c77967790.atkcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 返回当前回合玩家不是自身控制者的判定结果。
+	-- 判断当前回合玩家是否不是效果控制者tp
 	return Duel.GetTurnPlayer()~=tp
 end
--- 效果③的靶向/对象选择处理，选择对方场上1只攻击表示怪兽为对象。
+-- 效果③的对象选择函数：指定对方场上1只攻击表示怪兽为对象
 function c77967790.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(1-tp) and chkc:IsLocation(LOCATION_MZONE) and chkc:IsAttackPos() end
-	-- 判定对方场上是否存在可以作为对象的攻击表示怪兽。
+	-- 检查对方场上是否存在攻击表示的怪兽可作为对象
 	if chk==0 then return Duel.IsExistingTarget(Card.IsAttackPos,tp,0,LOCATION_MZONE,1,nil) end
-	-- 提示玩家选择攻击表示的怪兽。
+	-- 发送选择提示，提示玩家选择攻击表示的怪兽
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATTACK)  --"请选择攻击表示的怪兽"
-	-- 选择对方场上1只攻击表示怪兽作为效果对象。
+	-- 从对方怪兽区选择1只攻击表示的怪兽作为对象
 	Duel.SelectTarget(tp,Card.IsAttackPos,tp,0,LOCATION_MZONE,1,1,nil)
 end
--- 效果③的运行处理，注册攻击限制效果以及战斗阶段结束时的破坏效果。
+-- 效果③的处理函数：为对象怪兽附加标识并注册攻击限制、攻击监听及战斗阶段结束时的破坏效果
 function c77967790.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取作为效果对象的那只怪兽。
+	-- 获取效果③选取的对方攻击表示怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		local fid=c:GetFieldID()
-		-- 给玩家注册一个持续到战斗阶段结束的标识，用于后续逻辑判定。
+		-- 为玩家tp注册持续至战斗阶段结束的全局标识效果
 		Duel.RegisterFlagEffect(tp,77967790,RESET_PHASE+PHASE_BATTLE,0,1)
 		tc:RegisterFlagEffect(77967790,RESET_PHASE+PHASE_BATTLE+RESET_EVENT+RESETS_STANDARD,0,1,fid)
 		-- 这次战斗阶段中，对方若不用那只怪兽攻击宣言，则不能用其他怪兽攻击宣言。
@@ -88,9 +88,9 @@ function c77967790.atkop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCondition(c77967790.atkcon2)
 		e1:SetTarget(c77967790.atktg2)
 		e1:SetReset(RESET_PHASE+PHASE_BATTLE)
-		-- 将不能攻击的限制效果注册给对方玩家。
+		-- 注册持续至本次战斗阶段结束的全局攻击限制效果e1
 		Duel.RegisterEffect(e1,tp)
-		-- 这次战斗阶段中，对方若不用那只怪兽攻击宣言，则不能用其他怪兽攻击宣言。
+		-- 监听作为对象的怪兽是否进行过攻击宣言，以此解除对方其他怪兽的攻击限制。
 		local e3=Effect.CreateEffect(c)
 		e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
 		e3:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
@@ -109,34 +109,34 @@ function c77967790.atkop(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetCondition(c77967790.descon)
 		e2:SetOperation(c77967790.desop)
 		e2:SetReset(RESET_PHASE+PHASE_BATTLE)
-		-- 将战斗阶段结束时破坏对象的延迟效果注册给玩家。
+		-- 注册持续至本次战斗阶段结束的延时破坏效果e2
 		Duel.RegisterEffect(e2,tp)
 	end
 end
--- 判定作为对象的怪兽在此前是否尚未进行过攻击宣言。
+-- 攻击限制生效条件：检查对象怪兽在本战斗阶段是否尚未进行过攻击宣言
 function c77967790.atkcon2(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetLabelObject()
 	return tc:GetFlagEffect(77967791)==0
 end
--- 限制不能攻击的对象为目标怪兽以外的其他怪兽。
+-- 攻击限制目标过滤：仅当目标怪兽不是该对象怪兽或场区标识不匹配时禁止攻击
 function c77967790.atktg2(e,c)
 	local tc=e:GetLabelObject()
 	return c~=tc or c:GetFlagEffectLabel(77967790)~=e:GetLabel()
 end
--- 在目标怪兽进行攻击宣言时，为其注册已攻击的标识。
+-- 对象怪兽攻击宣言时触发的回调：为其注册已攻击宣言的标识效果77967791
 function c77967790.atkop2(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():RegisterFlagEffect(77967791,RESET_PHASE+PHASE_BATTLE,0,1)
 end
--- 判定目标怪兽在战斗阶段结束时是否未进行过攻击宣言。
+-- 战斗阶段结束时破坏的条件函数：检查对象怪兽标识一致且本回合攻击宣言次数为0
 function c77967790.descon(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetLabelObject()
 	return tc:GetFlagEffectLabel(77967790)==e:GetLabel() and tc:GetAttackAnnouncedCount()==0
 end
--- 破坏作为对象的怪兽。
+-- 战斗阶段结束时破坏的处理函数：提示卡图并将未攻击的对象怪兽破坏
 function c77967790.desop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetLabelObject()
-	-- 提示发动效果的卡片为「恐龙摔跤手·摔跤暴龙王」。
+	-- 显示本卡的卡图提示以表明触发了破坏效果
 	Duel.Hint(HINT_CARD,0,77967790)
-	-- 因效果将作为对象的怪兽破坏。
+	-- 将未进行攻击宣言的对象怪兽以效果破坏
 	Duel.Destroy(tc,REASON_EFFECT)
 end
