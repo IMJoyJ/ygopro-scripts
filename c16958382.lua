@@ -4,7 +4,7 @@
 -- ①：场上没有「罪 世界」存在的场合这张卡破坏。
 -- ②：1回合1次，从卡组把1张「罪」卡送去墓地才能发动。除外的1只自己的8星同调怪兽回到额外卡组。那之后，可以把那只怪兽从额外卡组特殊召唤。这个回合，自己不用「罪」怪兽不能攻击。
 function c16958382.initial_effect(c)
-	-- 注册这张卡的效果文本中提及的「罪 世界」（卡号27564031），使相关卡名判定能够正确识别。
+	-- 在卡片上登记「罪 世界」（27564031）的卡名记述列表。
 	aux.AddCodeList(c,27564031)
 	c:EnableReviveLimit()
 	-- 这张卡不能通常召唤。
@@ -43,45 +43,45 @@ function c16958382.initial_effect(c)
 	e3:SetOperation(c16958382.operation)
 	c:RegisterEffect(e3)
 end
--- 筛选额外卡组中可以作为特殊召唤手续代价除外的「罪」系列怪兽。
+-- 过滤函数：筛选可作为代价除外的「罪」（0x23）怪兽。
 function c16958382.spfilter(c)
 	return c:IsSetCard(0x23) and c:IsAbleToRemoveAsCost()
 end
--- 筛选场上·墓地中持有48829461号效果、可作为代价除外，且除外后不会导致无怪兽区的卡，作为特殊召唤手续的替代素材。
+-- 过滤函数：筛选场上或墓地中带有「罪 矛盾域」（48829461）替代除外效果、可作为代价除外且离开后能腾出自己怪兽区格子的卡。
 function c16958382.spfilter2(c,tp)
-	-- 判断该卡是否持有48829461号效果、可作为代价除外，并确保除外后自己场上仍留有可用怪兽区。
+	-- 判断卡是否带有48829461替代效果、可作为代价除外且除外后tp怪兽区仍有可用空位。
 	return c:IsHasEffect(48829461,tp) and c:IsAbleToRemoveAsCost() and Duel.GetMZoneCount(tp,c)>0
 end
--- 筛选双方场上表侧表示存在的同名卡「罪 范式龙」（卡号16958382），用于检查是否已有同名卡在场。
+-- 过滤函数：判断卡是否为场上表侧表示的「罪 范式龙」（16958382）。
 function c16958382.codefilter(c)
 	return c:IsCode(16958382) and c:IsFaceup()
 end
--- 特殊召唤条件：自己有怪兽区可用的前提下，额外卡组存在可除外的「罪」怪兽，或场上·墓地存在可替代除外的素材；并且双方场上没有表侧表示的另一张「罪 范式龙」。
+-- 特殊召唤条件判定：检查双方场上均不存在表侧「罪 范式龙」，且能从额外卡组或通过替代效果从自己场上/墓地除外1只怪兽来腾出格子。
 function c16958382.spcon(e,c)
 	if c==nil then return true end
 	local tp=c:GetControler()
-	-- 检查自己是否有空余的主要怪兽区，用于接纳特殊召唤的这张卡。
+	-- 检查自己主要怪兽区是否至少有1个空位（用于直接从额外卡组除外时的特召条件b1）。
 	local b1=Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查额外卡组中是否存在1张以上满足spfilter条件的「罪」怪兽，可作为特殊召唤手续除外的对象。
+		-- 且检查自己额外卡组存在可作为代价除外的「罪」怪兽。
 		and Duel.IsExistingMatchingCard(c16958382.spfilter,tp,LOCATION_EXTRA,0,1,nil)
-	-- 检查自己场上·墓地是否存在1张以上满足spfilter2条件的卡（持有48829461效果且可作为代价除外），作为替代素材。
+	-- 检查自己场上或墓地是否存在可用于替代除外的怪兽（条件b2）。
 	local b2=Duel.IsExistingMatchingCard(c16958382.spfilter2,tp,LOCATION_MZONE+LOCATION_GRAVE,0,1,nil,tp)
-	-- 返回是否满足任一素材条件，且双方场上不存在表侧表示的另一张「罪 范式龙」。
+	-- 返回最终特召条件结果：满足b1或b2之一，且双方场上均不存在表侧表示的「罪 范式龙」。
 	return (b1 or b2) and not Duel.IsExistingMatchingCard(c16958382.codefilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
 end
--- 特殊召唤的选择阶段：汇总可作为特殊召唤手续除外的候选卡（额外卡组的「罪」怪兽及场上·墓地的替代素材），让玩家选择1张；若选择替代素材，则消耗其48829461效果的使用次数，并将所选卡保存供后续除外。
+-- 特殊召唤手续目标选择：收集所有可作为特召代价除外的卡，让玩家从中选择1张并记录，若使用了替代效果则消耗其次数。
 function c16958382.sptg(e,tp,eg,ep,ev,re,r,rp,chk,c)
 	local g=Group.CreateGroup()
-	-- 若自己有可用怪兽区，才允许从额外卡组选择「罪」怪兽作为除外素材。
+	-- 若自己主要怪兽区有空位，则允许从额外卡组选择待除外的「罪」怪兽。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 then
-		-- 获取额外卡组中所有可除外的「罪」怪兽，加入候选组。
+		-- 获取自己额外卡组中符合s.spfilter条件的「罪」怪兽卡片组。
 		local g1=Duel.GetMatchingGroup(c16958382.spfilter,tp,LOCATION_EXTRA,0,nil)
 		g:Merge(g1)
 	end
-	-- 获取场上·墓地中可作为替代素材的卡，加入候选组。
+	-- 获取自己怪兽区与墓地中带有替代效果48829461且可除外的卡片组。
 	local g2=Duel.GetMatchingGroup(c16958382.spfilter2,tp,LOCATION_MZONE+LOCATION_GRAVE,0,nil,tp)
 	g:Merge(g2)
-	-- 显示“请选择要除外的卡”的提示，供玩家选择特殊召唤手续除外的卡。
+	-- 向玩家发送选择要除外的卡的提示。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
 	local tc=g:SelectUnselect(nil,tp,false,true,1,1)
 	if tc then
@@ -93,59 +93,59 @@ function c16958382.sptg(e,tp,eg,ep,ev,re,r,rp,chk,c)
 		return true
 	else return false end
 end
--- 特殊召唤的处理阶段：取出此前选择的卡并将其除外，完成特殊召唤手续。
+-- 特殊召唤手续处理：将之前选定并记录的怪兽作为特召代价表侧除外。
 function c16958382.spop(e,tp,eg,ep,ev,re,r,rp,c)
 	local tc=e:GetLabelObject()
-	-- 将选择的卡以表侧表示除外（REASON_SPSUMMON），作为这次特殊召唤的代价。
+	-- 将记录的卡tc因特殊召唤原因表侧表示除外。
 	Duel.Remove(tc,POS_FACEUP,REASON_SPSUMMON)
 end
--- 自我破坏条件：场上不存在「罪 世界」（卡号27564031）。
+-- 自我破坏条件：检查场上当前是否不存在生效中的「罪 世界」（27564031）。
 function c16958382.descon(e)
-	-- 判断当前场上没有「罪 世界」，成立时这张卡将被破坏。
+	-- 判断当前Duel环境中是否不存在卡号为27564031（「罪 世界」）的场地卡。
 	return not Duel.IsEnvironment(27564031)
 end
--- 筛选卡组中可作为发动代价送去墓地的「罪」系列卡。
+-- 过滤函数：筛选卡组中可作为代价送去墓地的「罪」（0x23）卡。
 function c16958382.cfilter(c)
 	return c:IsSetCard(0x23) and c:IsAbleToGraveAsCost()
 end
--- ②效果的发动代价：从卡组选1张「罪」卡送去墓地，才能发动效果。
+-- ②效果代价处理：从卡组选择1张「罪」卡送去墓地。
 function c16958382.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 确认卡组中是否存在1张以上符合条件的「罪」卡，以支付代价。
+	-- 检查自己卡组是否存在可作为代价送去墓地的「罪」卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(c16958382.cfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 显示“请选择要送去墓地的卡”的提示，让玩家选择代价。
+	-- 向玩家发送选择要送去墓地的卡的提示。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 从卡组选择1张符合条件的「罪」卡作为代价。
+	-- 从自己卡组选择1张满足c16958382.cfilter条件的「罪」卡。
 	local g=Duel.SelectMatchingCard(tp,c16958382.cfilter,tp,LOCATION_DECK,0,1,1,nil)
-	-- 将选择的卡作为发动代价送入墓地。
+	-- 将选中的卡作为代价送去墓地。
 	Duel.SendtoGrave(g,REASON_COST)
 end
--- 筛选除外区中自己的表侧表示的8星同调怪兽，且该怪兽能够回到额外卡组。
+-- 过滤函数：筛选自己除外区表侧表示、可回到额外卡组的8星同调怪兽。
 function c16958382.filter(c)
 	return c:IsType(TYPE_SYNCHRO) and c:IsLevel(8) and c:IsFaceup() and c:IsAbleToExtra()
 end
--- ②效果发动时判定：除外区存在自己的8星同调怪兽即可发动，并设置操作信息（从除外区返回额外卡组1张）。
+-- ②效果目标设定：检查自己除外区是否存在符合条件的8星同调怪兽，并设置返回额外卡组的操作信息。
 function c16958382.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 确认除外区是否存在1张以上符合条件的自己的8星同调怪兽。
+	-- 检查自己除外区是否存在满足c16958382.filter条件的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(c16958382.filter,tp,LOCATION_REMOVED,0,1,nil) end
-	-- 设置效果处理时将从除外区返回额外卡组1张卡的操作信息。
+	-- 设置本次连锁的返回额外卡组操作信息（从自己除外区选1张卡）。
 	Duel.SetOperationInfo(0,CATEGORY_TOEXTRA,nil,1,tp,LOCATION_REMOVED)
 end
--- 效果处理：选择1张除外的自己的8星同调怪兽返回额外卡组；若成功返回且该卡在额外卡组、可特殊召唤并有空位，则询问玩家是否特殊召唤。之后在回合结束前给己方场上的非「罪」怪兽附加不能攻击的限制。
+-- ②效果处理函数：选自己除外区1只8星同调怪兽回到额外卡组，若满足条件可将其从额外卡组特召，之后施加攻击限制。
 function c16958382.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 显示“请选择要返回卡组的卡”的提示，让玩家选择要回额外卡组的怪兽。
+	-- 向玩家发送选择要返回卡组的卡的提示。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
-	-- 从除外区选择1张符合条件的8星同调怪兽。
+	-- 从自己除外区选择1只满足条件的8星同调怪兽。
 	local g=Duel.SelectMatchingCard(tp,c16958382.filter,tp,LOCATION_REMOVED,0,1,1,nil)
 	local tc=g:GetFirst()
-	-- 将选中的怪兽返回卡组（额外卡组）并洗牌，同时确认返回操作成功且该卡确实在额外卡组。
+	-- 将选中的怪兽洗回额外卡组，并确认其成功回到额外卡组。
 	if tc and Duel.SendtoDeck(tc,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)~=0 and tc:IsLocation(LOCATION_EXTRA)
-		-- 检查从额外卡组特殊召唤该怪兽所需的额外怪兽区空格足够，且该怪兽满足特殊召唤条件。
+		-- 检查自己场上是否有足够空位从额外卡组特召该怪兽，且该怪兽满足特殊召唤条件。
 		and Duel.GetLocationCountFromEx(tp,tp,nil,tc)>0 and tc:IsCanBeSpecialSummoned(e,0,tp,false,false)
-		-- 询问玩家是否将返回额外卡组的该怪兽特殊召唤。
+		-- 询问玩家是否将该回到额外卡组的怪兽特殊召唤。
 		and Duel.SelectYesNo(tp,aux.Stringid(16958382,1)) then  --"是否特殊召唤？"
-		-- 中断当前效果处理，使后续特殊召唤独立处理，避免错过时点。
+		-- 插入效果中断，使后续特殊召唤视为与返回额外卡组不同时处理。
 		Duel.BreakEffect()
-		-- 将选择的8星同调怪兽以表侧表示特殊召唤到自己场上。
+		-- 将该怪兽在自己场上表侧表示特殊召唤。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 	-- 这个回合，自己不用「罪」怪兽不能攻击。
@@ -156,10 +156,10 @@ function c16958382.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetTargetRange(LOCATION_MZONE,0)
 	e1:SetTarget(c16958382.atktg)
 	e1:SetReset(RESET_PHASE+PHASE_END)
-	-- 将“非「罪」怪兽不能攻击”的限制效果注册到场上，作用于tp玩家，回合结束重置。
+	-- 为玩家tp注册持续到回合结束的攻击限制效果e1。
 	Duel.RegisterEffect(e1,tp)
 end
--- 攻击限制的过滤函数：非「罪」系列怪兽不能攻击。
+-- 攻击限制过滤函数：禁止所有非「罪」（0x23）字段的怪兽进行攻击宣言。
 function c16958382.atktg(e,c)
 	return not c:IsSetCard(0x23)
 end
