@@ -55,7 +55,7 @@ function c18189187.spop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 and not c:IsAttribute(ATTRIBUTE_DARK)
 			-- 弹出“是否把这张卡变成暗属性？”的选择询问，玩家选择“是”时才执行后续变属性处理。
 			and Duel.SelectYesNo(tp,aux.Stringid(18189187,1)) then  --"是否把这张卡变成暗属性？"
-			-- 中断当前效果处理，使后续改变属性的处理与之前的特殊召唤视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续改变属性的处理与之前的特殊召唤视为不同时处理。
 			Duel.BreakEffect()
 			-- 那之后，可以把这张卡变成暗属性。
 			local e1=Effect.CreateEffect(c)
@@ -120,7 +120,7 @@ function c18189187.thop(e,tp,eg,ep,ev,re,r,rp)
 		-- 让当前玩家从自己的手牌中选择1张可以回到卡组的卡。
 		local g=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,1,nil)
 		if #g>0 then
-			-- 中断当前效果处理，使“抽卡”和“1张手卡回到卡组”视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使“抽卡”和“1张手卡回到卡组”视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选中的手牌以效果原因返回持有者卡组，并因为返回卡组顶端之外的顺序而触发洗牌。
 			Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)

@@ -45,7 +45,7 @@ function c38960450.activate(e,tp,eg,ep,ev,re,r,rp)
 		if tc:CheckUniqueOnField(tp) and not tc:IsForbidden() and Duel.GetLocationCount(tp,LOCATION_SZONE)>0
 			-- 同时还需存在可装备的怪兽，且玩家选择“是”确认装备，才执行装备动作。
 			and g2:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(38960450,0)) then  --"是否给怪兽装备？"
-			-- 中断当前效果链的时点，使“检索”与“装备”作为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使“检索”与“装备”作为不同时处理。
 			Duel.BreakEffect()
 			-- 给玩家弹出选择提示，提示文字为“请选择表侧表示的卡”。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"

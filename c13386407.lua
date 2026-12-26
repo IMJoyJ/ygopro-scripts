@@ -101,7 +101,7 @@ function c13386407.activate(e,tp,eg,ep,ev,re,r,rp)
 		local tc=tg:GetFirst()
 		local mat
 		if tc then
-			-- 中断当前效果，使后续处理与之前的特殊召唤错开时点（避免错过时点）。
+			-- 插入效果处理间断，使后续处理与之前的特殊召唤错开时点。
 			Duel.BreakEffect()
 			mg=mg:Filter(Card.IsCanBeRitualMaterial,tc,tc)
 			if tc.mat_filter then

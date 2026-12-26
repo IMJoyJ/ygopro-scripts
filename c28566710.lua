@@ -49,7 +49,7 @@ function c28566710.operation(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(1-tp,c28566710.spfilter,1-tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	local sc=g:GetFirst()
 	if sc then
-		-- 中断当前效果处理，使之后的特殊召唤与伤害计算作为不同时处理，避免错过时点（如特殊召唤成功时的诱发效果）。
+		-- 插入效果处理间断，使之后的特殊召唤与伤害计算作为不同时处理。
 		Duel.BreakEffect()
 		-- 将对方选择的怪兽以表侧攻击表示特殊召唤到对方场上。
 		Duel.SpecialSummon(sc,0,1-tp,1-tp,false,false,POS_FACEUP_ATTACK)

@@ -54,7 +54,7 @@ function c36187051.thop(e,tp,eg,ep,ev,re,r,rp)
 	if tc:IsRelateToEffect(e) and Duel.SendtoHand(tc,nil,REASON_EFFECT)~=0 and tc:IsLocation(LOCATION_HAND) then
 		-- 检查玩家手牌中是否存在1张以上可以返回卡组的卡（即是否还有手牌可作为代价）。
 		if Duel.IsExistingMatchingCard(Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,nil) then
-			-- 中断当前效果处理，使后续“将手卡放回卡组顶”的处理与前面的回手牌处理视为不同时处理（避免错过时点）。
+			-- 插入效果处理间断，使后续“将手卡放回卡组顶”的处理与前面的回手牌处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 洗切玩家手牌（因为需要随机将一张手牌放回卡组顶，且重置洗牌检测状态）。
 			Duel.ShuffleHand(tp)

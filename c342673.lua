@@ -91,7 +91,7 @@ function s.spop2(e,tp,eg,ep,ev,re,r,rp)
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 and Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_DECK,0,1,nil) and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把魔陷盖放？"
 		-- 弹出选择提示“请选择要盖放的卡”，将选择消息缓存供玩家从符合条件的卡中选择。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"
-		-- 中断当前效果链，使特殊召唤与后续盖放视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使特殊召唤与后续盖放视为不同时处理。
 		Duel.BreakEffect()
 		-- 从自己卡组选择1张满足s.setfilter条件的魔法·陷阱卡。
 		local g=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_DECK,0,1,1,nil)

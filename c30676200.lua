@@ -79,7 +79,7 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_DECK,0,1,nil)
 		-- 询问玩家是否要发动追加处理，从卡组放置场地魔法卡。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否放置场地？"
-		-- 中断当前效果处理，使后续的场地放置作为独立效果处理，避免错过时点。
+		-- 插入效果处理间断，使后续的场地放置作为独立效果处理。
 		Duel.BreakEffect()
 		-- 从卡组选择1张符合条件的「灰灭之都 奥布西地暮」，并取得第一张。
 		local sc=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_DECK,0,1,1,nil):GetFirst()

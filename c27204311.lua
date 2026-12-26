@@ -101,7 +101,7 @@ function c27204311.spop(e,tp,eg,ep,ev,re,r,rp)
 			if Duel.GetLocationCount(1-tp,LOCATION_MZONE,tp)>0
 				-- 确认能够将一只攻击力为atk、守备力为def的岩石族·光·11星衍生物以表侧表示特殊召唤到对方场上。
 				and Duel.IsPlayerCanSpecialSummonMonster(tp,27204312,0,TYPES_TOKEN_MONSTER,atk,def,11,RACE_ROCK,ATTRIBUTE_LIGHT,POS_FACEUP,1-tp) then
-				-- 中断当前效果处理，使后续的衍生物特殊召唤在时点上独立处理，避免错过衍生物特殊召唤成功的时点。
+				-- 插入效果处理间断，使后续的衍生物特殊召唤在时点上独立处理。
 				Duel.BreakEffect()
 				-- 以自己的名义创建1只「原始生命态衍生物」（卡号27204312）。
 				local token=Duel.CreateToken(tp,27204312)

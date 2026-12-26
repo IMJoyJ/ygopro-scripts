@@ -73,7 +73,7 @@ function c39568067.thop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.ConfirmCards(1-tp,g)
 		-- 洗切自己的手牌
 		Duel.ShuffleHand(tp)
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使加入手牌与后续丢弃手牌视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 提示玩家选择要送去墓地的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

@@ -104,7 +104,7 @@ function c1876841.srop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从手卡选择1张可以返回卡组的卡。
 		local sg=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,1,nil)
 		if sg:GetCount()>0 then
-			-- 中断当前效果处理，使之后的手卡回卡组操作作为不同时处理的独立效果，避免错误时点。
+			-- 插入效果处理间断，使之后的手卡回卡组操作作为不同时处理的独立效果。
 			Duel.BreakEffect()
 			-- 洗切手卡。
 			Duel.ShuffleHand(tp)

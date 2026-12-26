@@ -110,7 +110,7 @@ function s.atkop2(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 		-- 检查这张卡攻击力是否为0，且自己基本分是否在2000以下，若是则继续执行把攻击力变为5000。
 		if c:IsAttack(0) and Duel.GetLP(tp)<=2000 then
-			-- 中断当前效果处理，使后续攻击力变成5000的处理成为独立效果，避免时点被错过。
+			-- 插入效果处理间断，使后续攻击力变成5000的处理成为独立效果。
 			Duel.BreakEffect()
 			-- 那之后，自己基本分是2000以下的场合，这张卡的攻击力变成5000。
 			local e2=Effect.CreateEffect(c)

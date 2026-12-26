@@ -146,7 +146,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Duel.GetMatchingGroup(Card.IsDiscardable,tp,LOCATION_HAND,0,nil,REASON_EFFECT+REASON_DISCARD)
 		-- 询问是否丢弃手牌
 		if sg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否丢弃手卡？"
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使后续丢弃手牌视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 提示选择要丢弃的手牌
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISCARD)  --"请选择要丢弃的手牌"

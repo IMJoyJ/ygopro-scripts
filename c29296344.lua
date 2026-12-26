@@ -65,7 +65,7 @@ function c29296344.operation(e,tp,eg,ep,ev,re,r,rp)
 			local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c29296344.spfilter),tp,LOCATION_HAND+LOCATION_GRAVE,0,nil,e,tp)
 			-- 若存在可选的特殊召唤候选，则询问玩家是否要进行「弹丸」怪兽的特殊召唤（选择是才继续）。
 			if #g>0 and Duel.SelectYesNo(tp,aux.Stringid(29296344,0)) then  --"是否特殊召唤「弹丸」怪兽？"
-				-- 中断当前效果处理链，使后续特殊召唤作为独立动作处理，避免错过时点。
+				-- 插入效果处理间断，使后续特殊召唤作为独立动作处理。
 				Duel.BreakEffect()
 				-- 给玩家显示“请选择要特殊召唤的卡”的选择提示。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

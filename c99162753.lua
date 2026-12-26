@@ -58,7 +58,7 @@ function c99162753.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 从自己的卡组·额外卡组中选1只满足特殊召唤过滤条件的怪兽（原本种族与已除外的6只相同，且能被特殊召唤）。
 		local tg=Duel.SelectMatchingCard(tp,c99162753.spfilter,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,1,nil,e,tp,rg)
 		if tg:GetCount()>0 then
-			-- 中断当前效果处理，使此后的特殊召唤与之前的除外处理视为不同时进行，避免错过时点。
+			-- 插入效果处理间断，使此后的特殊召唤与之前的除外处理视为不同时进行。
 			Duel.BreakEffect()
 			-- 将选择的那只怪兽以表侧表示特殊召唤到自己场上；不检查其召唤条件，也不受苏生限制。
 			Duel.SpecialSummon(tg,0,tp,tp,false,false,POS_FACEUP)

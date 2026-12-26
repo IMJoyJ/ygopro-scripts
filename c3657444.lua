@@ -53,7 +53,7 @@ end
 function c3657444.operation1(e,tp,eg,ep,ev,re,r,rp)
 	-- 效果处理时让自己抽1张卡，并判断是否实际抽卡成功。
 	if Duel.Draw(tp,1,REASON_EFFECT)>0 then
-		-- 中断当前效果处理，使后续处理视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 跳过对方玩家的战斗阶段，使其进入战斗阶段结束步骤。
 		Duel.SkipPhase(1-tp,PHASE_BATTLE,RESET_PHASE+PHASE_BATTLE_STEP,1)
@@ -93,7 +93,7 @@ function c3657444.operation2(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Group.FromCards(c,tc)
 		-- 将对象怪兽和这张卡以表侧表示一并除外；若没能除外2张，则终止后续处理。
 		if Duel.Remove(sg,POS_FACEUP,REASON_EFFECT)~=2 then return end
-		-- 中断当前效果处理，使抽卡视为单独处理，避免错过时点。
+		-- 插入效果处理间断，使抽卡视为单独处理。
 		Duel.BreakEffect()
 		-- 效果处理时让自己抽2张卡。
 		Duel.Draw(tp,2,REASON_EFFECT)
@@ -133,7 +133,7 @@ function c3657444.operation3(e,tp,eg,ep,ev,re,r,rp)
 		-- 取得效果发动时选择的墓地对象卡。
 		local tc=Duel.GetFirstTarget()
 		if tc:IsRelateToEffect(e) then
-			-- 中断当前效果处理，使回卡组视为单独处理，避免错过时点。
+			-- 插入效果处理间断，使回卡组视为单独处理。
 			Duel.BreakEffect()
 			-- 将对象墓地卡以效果送回持有者的卡组最上面。
 			Duel.SendtoDeck(tc,nil,SEQ_DECKTOP,REASON_EFFECT)

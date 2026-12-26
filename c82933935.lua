@@ -57,7 +57,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	end
 	local c=e:GetHandler()
 	if c:IsRelateToChain() then
-		-- 中断效果处理
+		-- 插入效果处理间断，使后续将自身控制权移给对方视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 这张卡的控制权移给对方
 		Duel.GetControl(c,1-tp)

@@ -72,7 +72,7 @@ function c32152870.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 选择对方场上1只满足条件（表侧表示且可变里侧）的怪兽。
 		local g=Duel.SelectMatchingCard(tp,c32152870.actfilter,tp,0,LOCATION_MZONE,1,1,nil)
 		if #g>0 then
-			-- 中断当前效果处理，使后续的变里侧处理被视作独立处理，避免错过时点。
+			-- 插入效果处理间断，使后续的变里侧处理被视作独立处理。
 			Duel.BreakEffect()
 			-- 将选择的怪兽变为里侧守备表示。
 			Duel.ChangePosition(g,POS_FACEDOWN_DEFENSE)

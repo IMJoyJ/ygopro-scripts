@@ -115,7 +115,7 @@ function s.retop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil,tp)
 		-- 询问玩家是否执行‘那之后’的追加处理：选1张原本持有者为自己的表侧表示卡返回手卡。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否选卡回到手卡？"
-		-- 中断当前效果处理，使后续的‘返回手卡’处理与前面的‘回卡组’处理分开结算，避免错过时点。
+		-- 插入效果处理间断，使后续的‘返回手卡’处理与前面的‘回卡组’处理分开结算。
 		Duel.BreakEffect()
 		-- 向玩家显示选择提示，要求选择要返回手卡的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"

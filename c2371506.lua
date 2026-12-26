@@ -44,7 +44,7 @@ function c2371506.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 以效果破坏被无效的那张发动卡（eg），将其送去墓地。
 		Duel.Destroy(eg,REASON_EFFECT)
 	end
-	-- 中断当前效果处理流程，使后续的伤害处理与之前的无效/破坏处理视为不同时处理，以避免错过时点。
+	-- 插入效果处理间断，使后续的伤害处理与之前的无效/破坏处理视为不同时处理。
 	Duel.BreakEffect()
 	-- 给与对方玩家800点效果伤害（对方为1-tp）。
 	Duel.Damage(1-tp,800,REASON_EFFECT)

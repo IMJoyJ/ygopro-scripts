@@ -79,7 +79,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 效果处理时重新获取当前场上应回手牌的卡组（以处理时实际场上满足条件的卡为准，避免因中间变化导致对象错误）。
 		local g=Duel.GetMatchingGroup(s.thfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil,res)
 		if g:GetCount()>0 then
-			-- 中断当前效果处理，使后续回手牌处理与特殊召唤处理不在同一时点进行，避免错失时点并使对方/相关卡能正确对应。
+			-- 插入效果处理间断，使后续回手牌处理与特殊召唤处理不在同一时点进行。
 			Duel.BreakEffect()
 			-- 将所有符合条件的卡片返回持有者手牌，返回原因记为效果（REASON_EFFECT）。
 			Duel.SendtoHand(g,nil,REASON_EFFECT)

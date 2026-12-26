@@ -22,7 +22,7 @@ function s.extraop(e,tp,eg,ep,ev,re,r,rp,tc,mat)
 	local g=Duel.GetMatchingGroup(Card.IsDefensePos,tp,0,LOCATION_MZONE,nil)
 	-- 判定存在守备表示怪兽，且让玩家选择是否把对方怪兽全部变为攻击表示。
 	if #g>0 and Duel.SelectYesNo(tp,aux.Stringid(id,0)) then  --"是否把对方怪兽全部变成攻击表示？"
-		-- 中断当前效果处理，使后续变更表示形式作为一个独立的效果处理阶段，避免与仪式召唤的处理冲突导致时点丢失。
+		-- 插入效果处理间断，使后续变更表示形式作为一个独立的效果处理阶段。
 		Duel.BreakEffect()
 		-- 将符合条件的对方怪兽全部改变为表侧攻击表示。
 		Duel.ChangePosition(g,POS_FACEUP_ATTACK)

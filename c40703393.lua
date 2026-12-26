@@ -60,7 +60,7 @@ function c40703393.activate(e,tp,eg,ep,ev,re,r,rp)
 		local rm=rg:SelectWithSumEqual(tp,Card.GetLevel,lv,ft,99)
 		-- 将选择的怪兽以表侧表示从游戏中除外。
 		Duel.Remove(rm,POS_FACEUP,REASON_EFFECT)
-		-- 中断当前效果处理，使除外和特殊召唤不在同一时点处理，防止错失时点。
+		-- 插入效果处理间断，使除外和特殊召唤不在同一时点处理。
 		Duel.BreakEffect()
 		-- 将选择的对象怪兽以表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)

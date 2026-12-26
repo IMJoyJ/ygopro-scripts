@@ -35,7 +35,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		if not Duel.IsPlayerCanSendtoGrave(p) then tg:Remove(Card.IsControler,nil,p) end
 	end
 	if #tg>0 then
-		-- 调用Duel.BreakEffect()中断当前效果，使后续送墓处理与前面的变里侧守备处理被视为不同时点，避免错失时点。
+		-- 调用Duel.BreakEffect()插入效果处理间断，使后续送墓处理与前面的变里侧守备处理被视为不同时点。
 		Duel.BreakEffect()
 		-- 使用aux.TurnPlayers()依次获得当前回合玩家和对方，遍历两位玩家p。
 		for p in aux.TurnPlayers() do

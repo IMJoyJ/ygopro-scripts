@@ -83,7 +83,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取本效果的对象（即要变更表示形式的1只怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 中断当前效果处理，使后续‘变更表示形式’作为独立时点处理，避免错时点/错过时点。
+		-- 插入效果处理间断，使后续‘变更表示形式’作为独立时点处理。
 		Duel.BreakEffect()
 		-- 变更对象怪兽的表示形式：原攻击表示变为守备表示，原守备表示变为攻击表示（具体为表侧攻击→表侧守备、里侧攻击→里侧守备、表侧守备→表侧攻击、里侧守备→表侧攻击）。
 		Duel.ChangePosition(tc,POS_FACEUP_DEFENSE,POS_FACEDOWN_DEFENSE,POS_FACEUP_ATTACK,POS_FACEUP_ATTACK)

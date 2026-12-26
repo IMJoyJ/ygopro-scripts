@@ -45,7 +45,7 @@ end
 function c27062594.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 无效对方怪兽的攻击，如果攻击已经无法被无效（如已被其他效果无效）则处理失败并结束。
 	if not Duel.NegateAttack() then return end
-	-- 中断当前效果链，使之后的特殊召唤不与之前的攻击无效视为同一时点处理，避免错过时点。
+	-- 插入效果处理间断，使之后的特殊召唤不与之前的攻击无效视为同一时点处理。
 	Duel.BreakEffect()
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e)

@@ -114,12 +114,12 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			local op=Duel.SelectOption(tp,table.unpack(ops))+1
 			local sel=opval[op]
 			if sel==0 then
-				-- 中断当前效果处理，使后续的装备处理被视为单独时点，避免错过时点。
+				-- 插入效果处理间断，使后续的装备处理被视为单独时点。
 				Duel.BreakEffect()
 				-- 将展示的「圣剑」装备魔法卡装备给特殊召唤的那只怪兽。
 				Duel.Equip(tp,tc,sc)
 			elseif sel==1 then
-				-- 中断当前效果处理，使后续的送墓处理被视为单独时点，避免错过时点。
+				-- 插入效果处理间断，使后续的送墓处理被视为单独时点。
 				Duel.BreakEffect()
 				-- 将展示的「圣剑」装备魔法卡送去墓地。
 				Duel.SendtoGrave(tc,REASON_EFFECT)

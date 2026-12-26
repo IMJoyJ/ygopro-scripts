@@ -66,7 +66,7 @@ function c20960340.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取发动直接攻击的那只攻击怪兽。
 	local at=Duel.GetAttacker()
 	if at and at:IsAttackable() and at:IsFaceup() and not at:IsImmuneToEffect(e) and not at:IsStatus(STATUS_ATTACK_CANCELED) then
-		-- 中断当前效果处理，使后续攻击对象转移作为另行处理，避免时点被占用。
+		-- 插入效果处理间断，使后续攻击对象转移作为另行处理。
 		Duel.BreakEffect()
 		-- 将攻击对象变更为特殊召唤成功后的这张卡。
 		Duel.ChangeAttackTarget(c)

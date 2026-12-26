@@ -128,7 +128,7 @@ function c51124303.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 将选择的额外卡组怪兽代替解放送入墓地，作为仪式召唤的素材。
 			Duel.SendtoGrave(mat,REASON_EFFECT+REASON_MATERIAL+REASON_RITUAL)
 		end
-		-- 中断当前效果处理，使之后的特殊召唤被视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使之后的特殊召唤被视为不同时处理。
 		Duel.BreakEffect()
 		-- 将选择的仪式怪兽以仪式召唤方式正面表示特殊召唤到自己的场上，不检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

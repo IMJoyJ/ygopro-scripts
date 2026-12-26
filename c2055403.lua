@@ -36,7 +36,7 @@ function c2055403.activate(e,tp,eg,ep,ev,re,r,rp)
 		local og=Duel.GetOperatedGroup()
 		local ct=og:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA)
 		if ct>0 then
-			-- 中断当前效果，使后续LP伤害的结算与回卡组处理视为不同时进行，避免产生错误的时点。
+			-- 插入效果处理间断，使后续LP伤害的结算与回卡组处理视为不同时进行。
 			Duel.BreakEffect()
 			-- 将当前玩家生命值减去ct×1000，即失去回去的怪兽数量×1000基本分。
 			Duel.SetLP(tp,Duel.GetLP(tp)-ct*1000)

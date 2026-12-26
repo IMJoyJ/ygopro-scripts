@@ -58,7 +58,7 @@ function c37007105.activate(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Duel.GetMatchingGroup(c37007105.desfilter,tp,0,LOCATION_SZONE,nil)
 		-- 存在可追加破坏的卡时，询问玩家是否发动追加破坏效果。
 		if sg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(37007105,0)) then  --"是否再选1张对方的魔陷破坏？"
-			-- 中断当前效果处理，使后续追加破坏作为单独处理，避免产生错误的时点。
+			-- 插入效果处理间断，使后续追加破坏作为单独处理。
 			Duel.BreakEffect()
 			-- 提示玩家选择要追加破坏的卡，显示“请选择要破坏的卡”的选择框。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

@@ -103,7 +103,7 @@ function c49725936.spop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c49725936.spfilter2,tp,LOCATION_HAND,0,nil,e,tp)
 		-- 如果存在符合条件的龙族怪兽，且玩家选择“是”，则执行追加特殊召唤。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(49725936,2)) then  --"是否特殊召唤？"
-			-- 中断当前效果处理，让后续追加特殊召唤作为另一个时点处理，避免与前面的特召同时处理导致错失时点。
+			-- 插入效果处理间断，让后续追加特殊召唤作为另一个时点处理。
 			Duel.BreakEffect()
 			-- 在追加特召时向玩家显示“请选择要特殊召唤的卡”的提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

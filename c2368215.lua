@@ -60,7 +60,7 @@ function c2368215.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从卡组和额外卡组中选择1张满足 stfilter 且卡名与特殊召唤的怪兽不同的「魔界剧团」灵摆怪兽。
 		local g=Duel.SelectMatchingCard(tp,c2368215.stfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,1,nil,code)
 		if g:GetCount()>0 then
-			-- 中断当前效果链，使之后的灵摆区放置与之前的特殊召唤分为不同时点处理，避免错过时点。
+			-- 插入效果处理间断，使之后的灵摆区放置与之前的特殊召唤分为不同时点处理。
 			Duel.BreakEffect()
 			-- 将选出的灵摆怪兽以表侧表示移动到自己的灵摆区，并立即适用其效果。
 			Duel.MoveToField(g:GetFirst(),tp,tp,LOCATION_PZONE,POS_FACEUP,true)

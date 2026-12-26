@@ -68,7 +68,7 @@ function s.setop(e,tp,eg,ep,ev,re,r,rp)
 	if tc and Duel.SSet(tp,tc)~=0 and Duel.IsExistingMatchingCard(Card.IsCode,tp,LOCATION_GRAVE,0,1,nil,89812483) and Duel.IsPlayerCanDraw(tp,1)
 		-- 让玩家选择是否发动追加抽卡，选择是才继续。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否抽卡？"
-		-- 使用Duel.BreakEffect中断当前效果处理，使后续抽卡不与盖放同时处理，避免错时点。
+		-- 使用Duel.BreakEffect插入效果处理间断，使后续抽卡不与盖放同时处理。
 		Duel.BreakEffect()
 		-- 玩家抽1张卡，抽卡原因记为效果。
 		Duel.Draw(tp,1,REASON_EFFECT)

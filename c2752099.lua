@@ -86,7 +86,7 @@ function c2752099.thop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(c2752099.tgfilter,tp,LOCATION_DECK,0,1,nil)
 		-- 询问发动者是否追加从卡组把1只植物族怪兽送去墓地；选择“是”才继续执行后续送墓。
 		and Duel.SelectYesNo(tp,aux.Stringid(2752099,2)) then  --"是否再从卡组把1只植物族怪兽送去墓地？"
-		-- 中断当前效果处理，使后续追加送墓作为独立处理，避免错过时点。
+		-- 插入效果处理间断，使后续追加送墓作为独立处理。
 		Duel.BreakEffect()
 		-- 向玩家显示“请选择要送去墓地的卡”的提示信息，为选择卡组怪兽做准备。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

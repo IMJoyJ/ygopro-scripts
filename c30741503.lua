@@ -83,7 +83,7 @@ function c30741503.tdop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c30741503.setfilter,tp,LOCATION_DECK,0,nil)
 		-- 若存在可盖放的卡，则询问玩家是否要盖放；玩家选择‘是’才继续。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(30741503,1)) then  --"是否盖放魔法·陷阱卡？"
-			-- 中断当前效果处理，使‘回卡组’与‘盖放’视为不同时处理，避免错失时点。
+			-- 插入效果处理间断，使‘回卡组’与‘盖放’视为不同时处理。
 			Duel.BreakEffect()
 			-- 向玩家显示选择要盖放的卡的提示：请选择要盖放的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"

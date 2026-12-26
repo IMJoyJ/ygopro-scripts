@@ -52,7 +52,7 @@ function c32441317.activate(e,tp,eg,ep,ev,re,r,rp)
 		and mg:FilterCount(aux.NecroValleyFilter(c32441317.mgfilter),nil,e,tp,tc)==ct
 		-- 询问玩家是否将那一组素材特殊召唤，只有选择‘是’才继续。
 		and Duel.SelectYesNo(tp,aux.Stringid(32441317,0)) then  --"是否要把素材特殊召唤？"
-		-- 中断当前效果处理，使后续特殊召唤作为独立效果处理，避免错过时点。
+		-- 插入效果处理间断，使后续特殊召唤作为独立效果处理。
 		Duel.BreakEffect()
 		-- 将那一组素材以表侧表示特殊召唤到自己场上，不检查苏生限制。
 		Duel.SpecialSummon(mg,0,tp,tp,false,false,POS_FACEUP)

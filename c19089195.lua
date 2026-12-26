@@ -60,7 +60,7 @@ function c19089195.activate(e,tp,eg,ep,ev,re,r,rp)
 				if fc then
 					-- 按规则将已有的场地卡送去墓地（新场地魔法发动前旧场地必须离场）。
 					Duel.SendtoGrave(fc,REASON_RULE)
-					-- 中断当前效果处理，使后续放置新场地并发动成为独立处理，避免时点被抢占。
+					-- 插入效果处理间断，使后续放置新场地并发动成为独立处理。
 					Duel.BreakEffect()
 				end
 				-- 将选中的「海」表侧表示放置到自己场地区，并立即适用其效果。

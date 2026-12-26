@@ -55,7 +55,7 @@ function c3567660.seqop(e,tp,eg,ep,ev,re,r,rp)
 		local ct=tc:GetLink()
 		-- 确认玩家是否选择追加处理：先检查能否把卡组顶端相当于连接标记数量的卡送去墓地，如果可以则询问玩家是否发动该追加送墓。
 		if Duel.IsPlayerCanDiscardDeck(tp,ct) and Duel.SelectYesNo(tp,aux.Stringid(3567660,2)) then  --"是否从卡组把卡送去墓地？"
-			-- 中断当前效果，使之后执行的送墓处理与之前的移动处理被分到不同时点，避免造成错时点。
+			-- 插入效果处理间断，使之后执行的送墓处理与之前的移动处理被分到不同时点。
 			Duel.BreakEffect()
 			-- 将玩家卡组顶端ct张卡（即该连接怪兽的连接标记数量）以效果原因送去墓地。
 			Duel.DiscardDeck(tp,ct,REASON_EFFECT)

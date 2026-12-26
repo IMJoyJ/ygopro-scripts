@@ -109,7 +109,7 @@ function c34690953.tkop(e,tp,eg,ep,ev,re,r,rp)
 			-- 从tp手卡中选择1张可以送去墓地的卡（作为“那之后”送去墓地的对象）。
 			local g=Duel.SelectMatchingCard(tp,Card.IsAbleToGrave,tp,LOCATION_HAND,0,1,1,nil)
 			if #g>0 then
-				-- 中断当前效果链，使衍生物特殊召唤与该手卡送墓的处理视为不同时处理，避免因同时处理而错过时点。
+				-- 插入效果处理间断，使衍生物特殊召唤与该手卡送墓的处理视为不同时处理。
 				Duel.BreakEffect()
 				-- 将刚才选择的手卡以效果原因送进墓地，完成①效果后续的送墓处理。
 				Duel.SendtoGrave(g,REASON_EFFECT)

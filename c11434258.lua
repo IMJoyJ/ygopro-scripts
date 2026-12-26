@@ -48,7 +48,7 @@ function c11434258.drop(e,tp,eg,ep,ev,re,r,rp)
 		if g:GetCount()==0 then return end
 		-- 洗切该玩家手牌，避免选择时暴露手牌顺序信息。
 		Duel.ShuffleHand(p)
-		-- 中断当前效果，使后续的选卡放回卡组处理视为不同时点，避免错时点。
+		-- 插入效果处理间断，使后续的选卡放回卡组处理视为不同时点。
 		Duel.BreakEffect()
 		-- 向玩家显示“请选择要返回卡组的卡”的提示消息。
 		Duel.Hint(HINT_SELECTMSG,p,HINTMSG_TODECK)  --"请选择要返回卡组的卡"

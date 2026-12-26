@@ -110,7 +110,7 @@ function s.chop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.IsExistingMatchingCard(s.rthfilter,tp,0,LOCATION_MZONE,1,nil)
 			-- 询问玩家是否发动“那之后”的效果，选择是则进行回手处理。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否让怪兽回到手卡？"
-			-- Duel.BreakEffect()：中断当前效果，使后续回手处理与之前的交换位置不在同一时点处理，避免时点被占用/联动。
+			-- Duel.BreakEffect()：插入效果处理间断，使后续回手处理与之前的交换位置不在同一时点处理。
 			Duel.BreakEffect()
 			-- 提示玩家选择要返回手牌的怪兽，显示文字“请选择要返回手牌的卡”。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"

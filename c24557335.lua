@@ -106,7 +106,7 @@ function c24557335.desop(e,tp,eg,ep,ev,re,r,rp)
 		-- 选择对方场上的1只怪兽
 		local g=Duel.SelectMatchingCard(tp,nil,tp,0,LOCATION_MZONE,1,1,nil)
 		if g:GetCount()>0 then
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使后续破坏对方怪兽视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 显示选中的怪兽被选为对象的动画效果
 			Duel.HintSelection(g)

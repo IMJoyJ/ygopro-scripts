@@ -103,7 +103,7 @@ function c36982581.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 解放对方场上被选中的1只表侧表示怪兽，作为本次仪式召唤的追加素材。
 			Duel.ReleaseRitualMaterial(mat)
 		end
-		-- 中断当前效果的处理流程，使后续的仪式召唤处理被视为独立效果处理，从而不会错过仪式召唤成功时的时点。
+		-- 插入效果处理间断，使后续的仪式召唤处理被视为独立效果处理。
 		Duel.BreakEffect()
 		-- 以仪式召唤方式将选中的「遗式」仪式怪兽特殊召唤到己方场上；若特殊召唤成功，则继续执行扣血处理。
 		if Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)>0 then

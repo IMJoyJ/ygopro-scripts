@@ -53,7 +53,7 @@ function c51611041.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		-- 检查玩家能否将卡号51611042、1星·攻/守0、种族/属性与解放怪兽原本种族·属性相同的「后继者衍生物」特殊召唤。
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,51611042,0,TYPES_TOKEN_MONSTER,0,0,1,race,attr) then
-		-- 中断当前效果处理，使接下来衍生物的特殊召唤与之前此卡的特殊召唤视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使接下来衍生物的特殊召唤与之前此卡的特殊召唤视为不同时处理。
 		Duel.BreakEffect()
 		-- 创建一只卡号为51611042的「后继者衍生物」Token，控制者为发动玩家。
 		local token=Duel.CreateToken(tp,51611042)

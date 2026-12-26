@@ -93,7 +93,7 @@ function c40139997.rmop(e,tp,eg,ep,ev,re,r,rp)
 		local dg=Duel.GetMatchingGroup(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,aux.ExceptThisCard(e))
 		-- 确认这张卡确实是用「黑蔷薇龙」或植物族同调怪兽为素材作同调召唤（有对应标记），且场上有其他卡，且玩家选择‘是’，才执行破坏。
 		if e:GetHandler():GetFlagEffect(40139997)>0 and dg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(40139997,2)) then  --"是否把这张卡以外的双方场上的卡全部破坏？"
-			-- 中断当前效果处理，使除外与后续破坏视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使除外与后续破坏视为不同时处理。
 			Duel.BreakEffect()
 			-- 将双方场上这张卡以外的所有卡以效果破坏。
 			Duel.Destroy(dg,REASON_EFFECT)

@@ -75,7 +75,7 @@ function c2857636.desop(e,tp,eg,ep,ev,re,r,rp)
 		and e:GetLabel()==1 and Duel.IsPlayerCanDraw(tp,1)
 		-- 询问玩家是否要抽卡。
 		and Duel.SelectYesNo(tp,aux.Stringid(2857636,1)) then  --"是否抽卡？"
-		-- 中断当前效果链，使抽卡作为独立效果处理，避免错过时点。
+		-- 插入效果处理间断，使抽卡作为独立效果处理。
 		Duel.BreakEffect()
 		-- 让玩家抽1张卡（效果抽卡）。
 		Duel.Draw(tp,1,REASON_EFFECT)

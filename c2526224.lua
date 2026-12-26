@@ -102,7 +102,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local sg=Duel.GetFieldGroup(tp,LOCATION_ONFIELD,LOCATION_ONFIELD):Select(tp,1,1,nil)
 	-- 手动显示被选中的卡的指定动画，并记录为已被选中。
 	Duel.HintSelection(sg)
-	-- 中断当前效果链，使后续的破坏处理与之前的特殊召唤视为不同时处理，避免错失时点。
+	-- 插入效果处理间断，使后续的破坏处理与之前的特殊召唤视为不同时处理。
 	Duel.BreakEffect()
 	-- 以效果破坏所选中的卡片。
 	Duel.Destroy(sg,REASON_EFFECT)

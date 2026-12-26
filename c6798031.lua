@@ -80,7 +80,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 		-- 让自己把这些卡按喜欢的顺序放回卡组下面，并记录成功放回的数量
 		local ct=aux.PlaceCardsOnDeckBottom(tp,tg)
 		if ct>0 and tg:IsExists(Card.IsLocation,1,nil,LOCATION_DECK+LOCATION_EXTRA) then
-			-- 中断当前效果处理，使之后的抽卡视为不同时处理（避免错时点问题）
+			-- 插入效果处理间断，使之后的抽卡视为不同时处理
 			Duel.BreakEffect()
 			-- 自己以效果原因抽1张卡
 			Duel.Draw(tp,1,REASON_EFFECT)

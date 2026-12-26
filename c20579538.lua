@@ -59,7 +59,7 @@ function c20579538.operation(e,tp,eg,ep,ev,re,r,rp)
 	local dg=Duel.GetMatchingGroup(aux.NecroValleyFilter(c20579538.tdfilter),tp,LOCATION_GRAVE,0,nil)
 	-- 若墓地存在可返回卡组的「幼芽」怪兽，询问玩家是否将其在卡组最上面放置。
 	if dg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(20579538,2)) then  --"是否把自己墓地1只「幼芽」怪兽在卡组最上面放置"
-		-- 中断当前效果处理，使之后的处理视为不同时进行（避免错过时点）。
+		-- 插入效果处理间断，使之后的处理视为不同时进行。
 		Duel.BreakEffect()
 		-- 提示玩家选择要返回卡组的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"

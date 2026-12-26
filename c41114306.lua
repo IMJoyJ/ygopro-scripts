@@ -114,7 +114,7 @@ function c41114306.spop2(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c41114306.thfilter,tp,LOCATION_DECK,0,nil)
 		-- 若卡组中存在「方界兽 利刃之迦楼迪亚」且玩家选择“是”，则执行加入手卡的处理。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(41114306,0)) then  --"是否把1只「方界兽 利刃之迦楼迪亚」加入手卡？"
-			-- 中断当前效果处理，使后续的检索加入手卡视为不同时处理，以避免错过时点。
+			-- 插入效果处理间断，使后续的检索加入手卡视为不同时处理。
 			Duel.BreakEffect()
 			-- 显示“请选择要加入手牌的卡”的提示信息。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

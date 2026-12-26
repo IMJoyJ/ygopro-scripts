@@ -54,7 +54,7 @@ function c1984618.activate(e,tp,eg,ep,ev,re,r,rp)
 		local hg=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c1984618.thfilter),tp,LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil,atk)
 		local hc=hg:GetFirst()
 		if hc then
-			-- 中断当前效果链，使此后的加入手卡处理与之前的送墓处理视为不同时处理，避免连续处理造成时点丢失。
+			-- 插入效果处理间断，使此后的加入手卡处理与之前的送墓处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选中的检索目标卡加入其持有者的手卡（nil表示按持有者），原因类型为效果。
 			Duel.SendtoHand(hc,nil,REASON_EFFECT)

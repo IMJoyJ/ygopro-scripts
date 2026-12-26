@@ -101,7 +101,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		-- 获取可用怪兽区域数量，用于判断能否特殊召唤。
 		local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 		if tc then
-			-- 中断当前效果处理，使后续的加入手卡/特殊召唤处理与前一步除外处理错开时点，避免错过时点。
+			-- 插入效果处理间断，使后续的加入手卡/特殊召唤处理与前一步除外处理错开时点。
 			Duel.BreakEffect()
 			local spchk=tc:IsCanBeSpecialSummoned(e,0,tp,false,false) and ft>0
 			-- 若目标怪兽可加入手卡，并且（不能特殊召唤或玩家选择“加入手卡”选项），则选择加入手卡；否则进入特殊召唤分支。

@@ -66,7 +66,7 @@ function c49088914.spop(e,tp,eg,ep,ev,re,r,rp)
 			local sg=Duel.GetMatchingGroup(c49088914.thfilter,tp,LOCATION_DECK,0,nil,type1)
 			-- 若存在可加入手卡的候选卡，则询问玩家是否发动从卡组加入手卡的效果。
 			if #sg>0 and Duel.SelectYesNo(tp,aux.Stringid(49088914,1)) then  --"是否从卡组把卡加入手卡？"
-				-- 调用BreakEffect中断当前效果处理，使后续检索视为另一起处理，避免错过特殊召唤成功后的时点。
+				-- 调用BreakEffect插入效果处理间断，使后续检索视为另一起处理。
 				Duel.BreakEffect()
 				-- 发送选择提示，要求玩家选择要加入手卡的卡。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

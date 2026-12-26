@@ -68,7 +68,7 @@ function c12081875.effop(e,tp,eg,ep,ev,re,r,rp)
 		local te=tc.discard_effect
 		local op=te:GetOperation()
 		if op then op(e,tp,eg,ep,ev,re,r,rp) end
-		-- 中断当前效果处理流程，使后续的送回卡组处理与之前适用的丢弃自身效果不在同一时点处理，避免错失时点。
+		-- 插入效果处理间断，使后续的送回卡组处理与之前适用的丢弃自身效果不在同一时点处理。
 		Duel.BreakEffect()
 		-- 判断目标回卡组的位置：若是额外卡组怪兽，或玩家选择“回到卡组最上面”，则执行回卡组顶端；否则回卡组底端。
 		if tc:IsExtraDeckMonster() or Duel.SelectOption(tp,aux.Stringid(12081875,1),aux.Stringid(12081875,2))==0 then  --"回到卡组最上面/回到卡组最下面"

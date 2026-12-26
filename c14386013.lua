@@ -97,7 +97,7 @@ function c14386013.drop(e,tp,eg,ep,ev,re,r,rp)
 		-- 将选择的卡按玩家喜欢的顺序放回卡组底，并返回实际放回的数量。
 		local ct=aux.PlaceCardsOnDeckBottom(p,sg)
 		if ct==0 then return end
-		-- 中断当前效果，使随后的抽卡处理与返回卡组分开，避免错失时点。
+		-- 插入效果处理间断，使随后的抽卡处理与返回卡组分开。
 		Duel.BreakEffect()
 		-- 自己抽取与返回卡组数量相同的卡。
 		Duel.Draw(p,ct,REASON_EFFECT)

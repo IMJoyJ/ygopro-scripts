@@ -69,7 +69,7 @@ function c33541430.drop(e,tp,eg,ep,ev,re,r,rp)
 		local tc=Duel.GetOperatedGroup():GetFirst()
 		-- 将抽到的卡展示给对方玩家确认。
 		Duel.ConfirmCards(1-tp,tc)
-		-- 中断当前效果处理，使之后的特殊召唤等操作被视为新的时点，避免错过时点。
+		-- 插入效果处理间断，使之后的特殊召唤等操作被视为新的时点。
 		Duel.BreakEffect()
 		if tc:IsType(TYPE_MONSTER) and tc:IsSetCard(0xe6) then
 			-- 检查己方场上是否存在可用的主要怪兽区空格。

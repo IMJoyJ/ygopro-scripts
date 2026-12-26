@@ -69,7 +69,7 @@ function c52711246.operation(e,tp,eg,ep,ev,re,r,rp)
 		end
 		-- 若被除外的怪兽是炎属性且场上有魔法·陷阱卡，则询问玩家是否适用破坏效果（对应原文“●炎属性：选场上1张魔法·陷阱卡破坏。”）。
 		if b2 and #g2>0 and Duel.SelectYesNo(tp,aux.Stringid(52711246,2)) then  --"是否把魔法·陷阱卡破坏？"
-			-- 中断当前效果链，使之后的破坏处理与之前的除外/攻击力上升处理不在同一时点进行，避免造成错时点。
+			-- 插入效果处理间断，使之后的破坏处理与之前的除外/攻击力上升处理不在同一时点进行。
 			Duel.BreakEffect()
 			-- 显示“请选择要破坏的卡”的选择提示，供玩家选择要破坏的魔法·陷阱卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
@@ -81,7 +81,7 @@ function c52711246.operation(e,tp,eg,ep,ev,re,r,rp)
 		end
 		-- 若被除外的怪兽是同调怪兽且场上有怪兽，则询问玩家是否适用破坏怪兽效果（对应原文“●同调：选场上1只怪兽破坏。”）。
 		if b3 and #g3>0 and Duel.SelectYesNo(tp,aux.Stringid(52711246,3)) then  --"是否把怪兽破坏？"
-			-- 中断当前效果链，使之后的破坏处理与之前的处理分支不在同一时点进行，避免造成错时点。
+			-- 插入效果处理间断，使之后的破坏处理与之前的处理分支不在同一时点进行。
 			Duel.BreakEffect()
 			-- 显示“请选择要破坏的卡”的选择提示，供玩家选择要破坏的怪兽。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

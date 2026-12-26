@@ -98,7 +98,7 @@ function c17141718.operation(e,tp,eg,ep,ev,re,r,rp)
 		local ct=Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 		-- 洗切玩家p的卡组，确保回卡组后的卡组随机化。
 		Duel.ShuffleDeck(p)
-		-- 中断当前效果处理，使后续抽卡与回卡组过程视为不同时处理，避免错时点（对应“那之后”）。
+		-- 插入效果处理间断，使后续抽卡与回卡组过程视为不同时处理。
 		Duel.BreakEffect()
 		-- 玩家p抽取与返回卡组数量ct相同张数的卡。
 		Duel.Draw(p,ct,REASON_EFFECT)

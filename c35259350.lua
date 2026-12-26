@@ -108,7 +108,7 @@ function c35259350.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 完成连续特殊召唤的收尾处理，统一触发特殊召唤成功时点。
 	Duel.SpecialSummonComplete()
 	if lp>0 then
-		-- 中断当前效果处理，使后续回复生命值部分与特殊召唤部分不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续回复生命值部分与特殊召唤部分不同时处理。
 		Duel.BreakEffect()
 		-- 让对方玩家回复相当于这些特殊召唤怪兽原本攻击力合计数值的基本分。
 		Duel.Recover(1-tp,lp,REASON_EFFECT)

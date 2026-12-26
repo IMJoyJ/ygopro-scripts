@@ -45,7 +45,7 @@ function c19943114.activate(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 检查对象卡是否仍与该效果保持关联（即没有因离场等原因失去联系），若是则将其以效果原因破坏，并确认破坏成功（返回值不为0）时才继续执行后续抽卡。
 	if tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)~=0 then
-		-- 中断当前效果链处理，使后续的抽卡被视为另一个独立处理，从而避免错时点。
+		-- 插入效果处理间断，使后续的抽卡被视为另一个独立处理。
 		Duel.BreakEffect()
 		-- 让tp玩家以效果原因从卡组抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

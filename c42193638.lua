@@ -49,7 +49,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp,op)
 				hc=tc
 			end
 		end
-		-- 中断当前效果处理，使之后的操作视为不同时处理，避免错误时点。
+		-- 插入效果处理间断，使之后的操作视为不同时处理。
 		Duel.BreakEffect()
 		if seq>-1 then
 			-- 从自己卡组顶部确认翻开dct-seq张卡，即翻到那张最上方的「异响鸣」卡为止。

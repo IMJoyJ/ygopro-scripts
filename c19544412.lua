@@ -54,7 +54,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		local dg=tg:Select(tp,1,ct,nil)
 		-- 手动显示所选破坏对象的选中动画，并将它们记录为当前效果处理的对象。
 		Duel.HintSelection(dg)
-		-- 中断当前效果处理，使特殊召唤和随后的破坏被视为不同时处理，避免卡掉时点。
+		-- 插入效果处理间断，使特殊召唤和随后的破坏被视为不同时处理。
 		Duel.BreakEffect()
 		-- 以效果破坏选中的魔法·陷阱卡，破坏原因为效果（REASON_EFFECT），送入墓地。
 		Duel.Destroy(dg,REASON_EFFECT)

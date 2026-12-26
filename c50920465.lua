@@ -63,7 +63,7 @@ function c50920465.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 将以选择的2只怪兽以表侧表示同时特殊召唤到己方场上。
 	Duel.SpecialSummon(sg1,0,tp,tp,false,false,POS_FACEUP)
 	if e:GetHandler():IsRelateToEffect(e) then
-		-- 中断当前效果链，使后续回手牌的处理与特殊召唤不在同一时点进行，防止错过时点。
+		-- 插入效果处理间断，使后续回手牌的处理与特殊召唤不在同一时点进行。
 		Duel.BreakEffect()
 		-- 将效果发动的这张卡从场上返回持有者手卡，原因为效果。
 		Duel.SendtoHand(e:GetHandler(),nil,REASON_EFFECT)

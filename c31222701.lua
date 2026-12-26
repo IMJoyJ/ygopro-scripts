@@ -41,7 +41,7 @@ function c31222701.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 以效果原因破坏这些卡，返回实际被破坏的数量ct，用于决定后续适用的效果分支。
 	local ct=Duel.Destroy(g,REASON_EFFECT)
 	if ct>=1 then
-		-- 中断当前效果处理流程，使破坏与后续效果视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使破坏与后续效果视为不同时处理。
 		Duel.BreakEffect()
 		-- 给对方玩家造成500点伤害，伤害原因为效果。
 		Duel.Damage(1-tp,500,REASON_EFFECT)

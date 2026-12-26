@@ -110,7 +110,7 @@ function c72332074.actop(e,tp,eg,ep,ev,re,r,rp)
 		if fc then
 			-- 根据规则将原本存在的场地魔法卡送去墓地。
 			Duel.SendtoGrave(fc,REASON_RULE)
-			-- 中断当前效果处理。
+			-- 插入效果处理间断，使旧场地送墓与后续发动新场地魔法卡视为不同时处理。
 			Duel.BreakEffect()
 		end
 		-- 将选中的场地魔法卡移动到自己的场地区域表侧表示发动。

@@ -98,7 +98,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			tc:RegisterEffect(e1,true)
 			-- 结束特殊召唤处理步骤，与SpecialSummonStep配对使用，确认特殊召唤成功。
 			Duel.SpecialSummonComplete()
-			-- 中断当前效果处理，使后续的LP回复与特殊召唤视为不同时处理，避免错误时点。
+			-- 插入效果处理间断，使后续的LP回复与特殊召唤视为不同时处理。
 			Duel.BreakEffect()
 			-- 让玩家p回复d点基本分（即500），回复原因为效果。
 			Duel.Recover(p,d,REASON_EFFECT)

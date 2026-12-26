@@ -50,7 +50,7 @@ function c44843954.activate(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetFirst():IsLocation(LOCATION_HAND)
 		-- 确认检索的卡仍存在于手卡，并且己方额外卡组存在表侧表示的「梦见之妮穆蕾莉娅」（卡号70155677）。
 		and Duel.IsExistingMatchingCard(aux.AND(Card.IsFaceup,Card.IsCode),tp,LOCATION_EXTRA,0,1,nil,70155677) then
-		-- 中断当前效果处理，使后续追加的“对方不能发动效果”限制作为独立处理生效，避免错过时点。
+		-- 插入效果处理间断，使后续追加的“对方不能发动效果”限制作为独立处理生效。
 		Duel.BreakEffect()
 		-- 展示「梦见之妮穆蕾莉娅」的卡片动画，用于提示追加效果的适用。
 		Duel.Hint(HINT_CARD,0,70155677)

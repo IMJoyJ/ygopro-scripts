@@ -63,7 +63,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
 			-- 让玩家从手卡中选择2张可以返回卡组的卡。
 			local dg=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,2,2,nil)
-			-- 中断当前效果，使后续手卡返回卡组的处理成为独立处理，避免错过时点。
+			-- 插入效果处理间断，使后续手卡返回卡组的处理成为独立处理。
 			Duel.BreakEffect()
 			-- 洗切手卡，确保随机性并更新手卡状态。
 			Duel.ShuffleHand(tp)
@@ -155,7 +155,7 @@ function s.fusop(e,tp,eg,ep,ev,re,r,rp)
 			tc:SetMaterial(mat1)
 			-- 将选择的融合素材送入墓地，原因为效果·素材·融合。
 			Duel.SendtoGrave(mat1,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果，使融合召唤的特殊召唤独立处理，避免错过时点。
+			-- 插入效果处理间断，使融合召唤的特殊召唤独立处理。
 			Duel.BreakEffect()
 			-- 以融合召唤方式将tc特殊召唤到tp的场上，表侧表示。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

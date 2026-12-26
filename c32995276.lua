@@ -60,7 +60,7 @@ function c32995276.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从手卡中选择1张能够返回卡组的卡，作为送回卡组底部的对象。
 	local g=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 中断当前效果处理，使后续“手卡回卡组”与之前的“抽卡”视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续“手卡回卡组”与之前的“抽卡”视为不同时处理。
 		Duel.BreakEffect()
 		-- 将选出的手卡以效果原因送回持有者卡组的最底端。
 		Duel.SendtoDeck(g,nil,SEQ_DECKBOTTOM,REASON_EFFECT)

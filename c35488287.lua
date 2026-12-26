@@ -52,7 +52,7 @@ function c35488287.spop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c35488287.spfilter),tp,LOCATION_GRAVE,0,nil,e,tp)
 		-- 判断是否有场地和候选怪兽，并询问玩家是否要进行追加的墓地特殊召唤。
 		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(35488287,1)) then  --"是否从墓地把「炎星」怪兽特殊召唤？"
-			-- 中断当前效果处理，使之后进行的特殊召唤被视为另一个独立处理，避免产生错误的时点判断。
+			-- 插入效果处理间断，使之后进行的特殊召唤被视为另一个独立处理。
 			Duel.BreakEffect()
 			-- 显示选择提示，让玩家从候选墓地怪兽中选出要特殊召唤的1只「炎星」怪兽。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

@@ -116,7 +116,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		local cg=Duel.SelectMatchingCard(tp,s.posfilter,tp,0,LOCATION_MZONE,1,1,nil)
 		local tc=cg:GetFirst()
 		if tc then
-			-- 调用Duel.BreakEffect中断当前效果处理，使后续的变更表示形式与之前的特殊召唤不在同一时点处理（避免时点被错过）。
+			-- 调用Duel.BreakEffect()插入效果处理间断，使后续的变更表示形式与之前的特殊召唤不在同一时点处理。
 			Duel.BreakEffect()
 			-- 对变量g（在本分支中为刚才特殊召唤的怪兽组）进行选中动画展示。
 			Duel.HintSelection(g)

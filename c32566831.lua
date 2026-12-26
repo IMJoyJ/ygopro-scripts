@@ -51,7 +51,7 @@ function c32566831.activate(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(c32566831.tgfilter,p,LOCATION_DECK,0,nil)
 	-- 仅当实际抽卡数不为0、卡组存在可选怪兽且玩家选择“是”时，才执行追加从卡组送墓的处理。
 	if dr~=0 and g:GetCount()>0 and Duel.SelectYesNo(p,aux.Stringid(32566831,0)) then  --"是否从卡组把1只7星「真红眼」怪兽送去墓地？"
-		-- 中断当前效果处理，使后续的送墓处理与抽卡处理视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续的送墓处理与抽卡处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 显示卡片选择提示“请选择要送去墓地的卡”，供玩家从卡组选择要送去墓地的怪兽。
 		Duel.Hint(HINT_SELECTMSG,p,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

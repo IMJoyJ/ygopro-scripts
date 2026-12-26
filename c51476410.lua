@@ -112,7 +112,7 @@ function c51476410.spop(e,tp,eg,ep,ev,re,r,rp)
 				tc:SetMaterial(mat1)
 				-- 将选择的融合素材从墓地除外，作为融合素材。
 				Duel.Remove(mat1,POS_FACEUP,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-				-- 中断当前效果，使后续融合召唤作为独立处理，避免时点被占用。
+				-- 插入效果处理间断，使后续融合召唤作为独立处理。
 				Duel.BreakEffect()
 				-- 将融合怪兽以融合召唤方式表侧表示特殊召唤到自己的场上。
 				Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

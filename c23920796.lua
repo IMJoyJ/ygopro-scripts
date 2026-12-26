@@ -74,7 +74,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 		-- 让操作玩家从自己的除外区选择1只满足特殊召唤条件的怪兽。
 		local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_REMOVED,0,1,1,nil,e,tp)
 		if #g>0 then
-			-- 中断当前效果，使后续特殊召唤作为独立的效果处理节点，防止错失时点。
+			-- 插入效果处理间断，使后续特殊召唤作为独立的效果处理节点。
 			Duel.BreakEffect()
 			-- 把选择的怪兽以表侧守备表示特殊召唤到对方场上。
 			Duel.SpecialSummon(g:GetFirst(),0,tp,1-tp,false,false,POS_FACEUP_DEFENSE)

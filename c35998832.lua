@@ -75,7 +75,7 @@ function c35998832.drop(e,tp,eg,ep,ev,re,r,rp)
 			-- 获取非当前回合玩家的手牌组
 			local tg2=Duel.GetFieldGroup(1-turnp,LOCATION_HAND,0)
 			if tg1:GetCount()<1 or tg2:GetCount()<1 then return end
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使后续双方选卡送去墓地视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 洗切当前回合玩家的手牌
 			Duel.ShuffleHand(turnp)

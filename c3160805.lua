@@ -76,7 +76,7 @@ function c3160805.operation(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.SelectMatchingCard(tp,c3160805.tgfilter1,tp,LOCATION_HAND,0,1,1,nil,tp)
 		-- 将选择的卡送入墓地，并判断实际送墓数量是否不为0；只有送墓成功才继续执行后续检索，对应效果原文的“那之后”。
 		if Duel.SendtoGrave(g,REASON_EFFECT)~=0 then
-			-- 中断当前效果处理，使后续“从卡组加入手卡”的检索处理与刚才的送墓处理不在同一时点，避免错时点。
+			-- 插入效果处理间断，使后续“从卡组加入手卡”的检索处理与刚才的送墓处理不在同一时点。
 			Duel.BreakEffect()
 			-- 提示玩家选择要加入手卡的卡（从卡组检索时的选择提示）。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
@@ -94,7 +94,7 @@ function c3160805.operation(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.SelectMatchingCard(tp,c3160805.tgfilter2,tp,LOCATION_HAND,0,1,1,nil,tp)
 		-- 将选择的卡送入墓地，并判断实际送墓数量是否不为0；只有送墓成功才继续执行后续检索。
 		if Duel.SendtoGrave(g,REASON_EFFECT)~=0 then
-			-- 中断当前效果处理，使后续“从卡组加入手卡”的检索处理与送墓处理不在同一时点，避免错时点。
+			-- 插入效果处理间断，使后续“从卡组加入手卡”的检索处理与送墓处理不在同一时点。
 			Duel.BreakEffect()
 			-- 提示玩家选择要加入手卡的卡（从卡组检索时的选择提示）。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

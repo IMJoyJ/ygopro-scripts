@@ -121,7 +121,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从双方场上选择1张卡作为破坏对象。
 		local g=Duel.GetFieldGroup(tp,LOCATION_ONFIELD,LOCATION_ONFIELD):Select(tp,1,1,nil)
 		if #g>0 then
-			-- 中断当前效果链，使后续破坏处理与特殊召唤处理视为不同时进行，避免错失时点。
+			-- 插入效果处理间断，使后续破坏处理与特殊召唤处理视为不同时进行。
 			Duel.BreakEffect()
 			-- 手动展示被选为破坏对象的卡，并记录其被选为对象（广义）。
 			Duel.HintSelection(g)

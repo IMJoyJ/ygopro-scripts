@@ -48,7 +48,7 @@ function c39695323.spop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 确认该对象仍与效果关联后，将其以表侧守备表示特殊召唤，且特殊召唤成功（返回值不为0）时才执行后续处理。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE)~=0 then
-		-- 中断当前效果处理，使之后的效果（变守备）视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使之后的效果（变守备）视为不同时处理。
 		Duel.BreakEffect()
 		if c:IsRelateToEffect(e) and c:IsFaceup() then
 			-- 将这张卡（隆隆隆巨人）变为表侧守备表示。

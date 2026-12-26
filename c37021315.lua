@@ -68,7 +68,7 @@ function c37021315.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(c37021315.cfilter),tp,LOCATION_GRAVE,0,1,nil)
 		-- 弹出是/否选择，让玩家决定是否要执行“从自己墓地选1只怪兽加入手卡”的后续效果。
 		and Duel.SelectYesNo(tp,aux.Stringid(37021315,1)) then  --"是否从墓地把怪兽加入手卡？"
-		-- 中断当前效果链的处理，使特殊召唤和后续的回手处理变成不同时处理，避免错误时点/漏掉时点。
+		-- 插入效果处理间断，使特殊召唤和后续的回手处理变成不同时处理。
 		Duel.BreakEffect()
 		-- 显示选择提示：请选择要加入手牌的卡（HINTMSG_ATOHAND），供后续选择卡片时使用。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

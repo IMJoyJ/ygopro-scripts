@@ -66,7 +66,7 @@ function c49820233.damop(e,tp,eg,ep,ev,re,r,rp)
 			-- 选择对方场上的1只怪兽作为破坏对象。
 			local g=Duel.SelectMatchingCard(tp,nil,tp,0,LOCATION_MZONE,1,1,nil)
 			if g:GetCount()>0 then
-				-- 中断当前效果处理，使后续破坏与伤害处理视为不同时处理，避免错过时点。
+				-- 插入效果处理间断，使后续破坏与伤害处理视为不同时处理。
 				Duel.BreakEffect()
 				-- 为选中的怪兽显示被选为对象的动画，并记录其为对象。
 				Duel.HintSelection(g)

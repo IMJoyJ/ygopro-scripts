@@ -135,7 +135,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 检查这张卡是否仍与连锁相关、是否受王家长眠之谷影响，并尝试将其表侧表示特殊召唤。
 	if c:IsRelateToChain() and aux.NecroValleyFilter()(c) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0
 		and a:IsAttackable() and a:IsRelateToBattle() and not a:IsImmuneToEffect(e) then
-		-- 中断当前效果处理，使后续的攻击对象转移处理不与特殊召唤同时进行（防止错时点）。
+		-- 插入效果处理间断，使后续的攻击对象转移处理不与特殊召唤同时进行。
 		Duel.BreakEffect()
 		-- 将对方怪兽的攻击对象转移为这张卡。
 		Duel.ChangeAttackTarget(c)

@@ -87,7 +87,7 @@ function c43413875.operation(e,tp,eg,ep,ev,re,r,rp)
 		local tc=Duel.GetOperatedGroup():GetFirst()
 		-- 将抽到的卡展示给对方玩家确认。
 		Duel.ConfirmCards(1-tp,tc)
-		-- 中断当前效果处理，使后续的特殊召唤或送墓作为另外的效果处理，避免造成错误时点。
+		-- 插入效果处理间断，使后续的特殊召唤或送墓作为另外的效果处理。
 		Duel.BreakEffect()
 		if tc:IsType(TYPE_MONSTER) and tc:IsSetCard(0xe6) then
 			if tc:IsCanBeSpecialSummoned(e,0,tp,false,false)

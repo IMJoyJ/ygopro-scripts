@@ -72,7 +72,7 @@ function c32349062.disop1(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e2)
 		if c:IsRelateToEffect(e) and c:IsLocation(LOCATION_PZONE) then
-			-- 中断当前效果处理，使后续的破坏处理与之前的无效处理视为不同时点，避免错过时点。
+			-- 插入效果处理间断，使后续的破坏处理与之前的无效处理视为不同时点。
 			Duel.BreakEffect()
 			-- 以效果原因将这张卡破坏（此时其仍在灵摆区域）。
 			Duel.Destroy(c,REASON_EFFECT)

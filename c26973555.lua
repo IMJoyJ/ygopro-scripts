@@ -77,7 +77,7 @@ function c26973555.disop(e,tp,eg,ep,ev,re,r,rp)
 	-- 实际无效对方连锁；若无效成功且被无效效果发生在场上，则进行后续夺取控制权的处理。
 	if Duel.NegateActivation(ev) and Duel.GetChainInfo(ev,CHAININFO_TRIGGERING_LOCATION)==LOCATION_MZONE
 		and re:GetHandler():IsRelateToEffect(re) and not re:GetHandler():IsStatus(STATUS_BATTLE_DESTROYED) then
-		-- 使用Duel.BreakEffect将无效发动与获得控制权分为两个效果处理阶段，避免时点被抢占。
+		-- 使用Duel.BreakEffect将无效发动与获得控制权分为两个效果处理阶段。
 		Duel.BreakEffect()
 		-- 获得被无效效果的那只场上怪兽的控制权（交给这张卡的控制者）。
 		Duel.GetControl(re:GetHandler(),tp)

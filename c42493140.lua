@@ -109,7 +109,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	if not c:IsRelateToEffect(e) then return end
 	-- 特殊召唤此卡成功，且玩家选择‘是’（上升等级）时，执行后续等级上升处理。
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否上升等级？"
-		-- 中断当前效果处理，使后续等级上升效果视为独立处理，避免错过时点。
+		-- 插入效果处理间断，使后续等级上升效果视为独立处理。
 		Duel.BreakEffect()
 		-- 那之后，可以让这张卡的等级上升4星。
 		local e1=Effect.CreateEffect(c)

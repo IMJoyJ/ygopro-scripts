@@ -111,7 +111,7 @@ function c4997565.disop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e2)
 		-- 检查场上是否存在可被后续操作选择的昆虫族怪兽。
 		if Duel.IsExistingMatchingCard(c4997565.cfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) then
-			-- 中断当前效果处理，使后续处理与之前的无效处理分属不同时点，避免错过时点。
+			-- 插入效果处理间断，使后续处理与之前的无效处理分属不同时点。
 			Duel.BreakEffect()
 			-- 向玩家发出选择提示，要求选择要操作的昆虫族怪兽。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_OPERATECARD)  --"请选择要操作的卡"

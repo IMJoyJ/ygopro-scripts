@@ -88,7 +88,7 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 		local sg=g:Select(tp,1,1,nil)
 		-- 为选中的破坏对象播放选中动画，并记录这些卡被选为对象。
 		Duel.HintSelection(sg)
-		-- 中断当前效果处理，使后续的破坏处理与前段的无效处理不在同一时点，避免错误的连锁时点判定。
+		-- 插入效果处理间断，使后续的破坏处理与前段的无效处理不在同一时点。
 		Duel.BreakEffect()
 		-- 将选择的那张对方场上的卡以卡片效果破坏并送去墓地。
 		Duel.Destroy(sg,REASON_EFFECT)

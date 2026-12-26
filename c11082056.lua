@@ -58,7 +58,7 @@ function c11082056.activate(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Duel.SelectMatchingCard(tp,c11082056.spfilter,tp,LOCATION_EXTRA,0,1,1,nil,e,tp,code,nil)
 		local sc=sg:GetFirst()
 		if sc then
-			-- 中断当前效果处理，使后续特殊召唤视为另一次独立处理，避免错时点。
+			-- 插入效果处理间断，使后续特殊召唤视为另一次独立处理。
 			Duel.BreakEffect()
 			-- 将选中的融合怪兽以表侧表示特殊召唤到场上（无视召唤条件与苏生限制），随后完成正规召唤手续。
 			Duel.SpecialSummon(sc,0,tp,tp,true,false,POS_FACEUP)

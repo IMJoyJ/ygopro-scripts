@@ -98,7 +98,7 @@ function s.g2hop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从自己手卡中选择1张可以返回卡组的卡（不限卡种）。
 		local g=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,1,nil)
 		if #g>0 then
-			-- 中断当前效果处理，使追加的返回卡组效果作为独立处理，避免错失时点。
+			-- 插入效果处理间断，使追加的返回卡组效果作为独立处理。
 			Duel.BreakEffect()
 			-- 将所选手卡以效果原因返回持有者卡组最下面。
 			Duel.SendtoDeck(g,nil,SEQ_DECKBOTTOM,REASON_EFFECT)

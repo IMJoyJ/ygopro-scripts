@@ -51,7 +51,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		if (rc:IsType(TYPE_FIELD) or Duel.GetLocationCount(tp,LOCATION_SZONE)>0)
 			-- 确认该卡可以被盖放到魔法陷阱区（忽略魔陷区格子限制），并让玩家选择是否盖放。
 			and rc:IsSSetable(true) and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否盖放？"
-			-- 中断当前效果处理，使后续的盖放操作作为独立处理进行，避免时点被错过。
+			-- 插入效果处理间断，使后续的盖放操作作为独立处理进行。
 			Duel.BreakEffect()
 			-- 将目标卡以里侧表示盖放到自己场上（魔陷区或场地区，取决于卡种）。
 			Duel.SSet(tp,rc)

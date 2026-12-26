@@ -65,7 +65,7 @@ function c47158777.tgop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.IsExistingMatchingCard(c47158777.spfilter,tp,LOCATION_HAND,0,1,nil,e,tp)
 		-- 询问玩家是否发动“那之后”的特殊召唤效果。
 		and Duel.SelectYesNo(tp,aux.Stringid(47158777,2)) then  --"是否特殊召唤「破坏之剑士」怪兽？"
-		-- 中断当前效果处理，使后续特殊召唤视为另一次处理，避免错过时点。
+		-- 插入效果处理间断，使后续特殊召唤视为另一次处理。
 		Duel.BreakEffect()
 		-- 提示玩家选择要特殊召唤的「破坏之剑士」怪兽。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

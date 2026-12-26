@@ -140,7 +140,7 @@ function c40392714.spop2(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c40392714.thfilter,tp,LOCATION_DECK,0,nil)
 		-- 若卡组存在检索目标且玩家确认“是”，则执行追加检索操作（对应“那之后，可以从卡组把1只「方界帝 神火之德拉耆尼」加入手卡”）。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(40392714,0)) then  --"是否把1只「方界帝 神火之德拉耆尼」加入手卡？"
-			-- 中断当前效果处理，使之后的检索作为独立处理，避免错过时点（即“那之后”的另行动）。
+			-- 插入效果处理间断，使之后的检索作为独立处理。
 			Duel.BreakEffect()
 			-- 显示“请选择要加入手牌的卡”提示，准备从卡组选择检索目标。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

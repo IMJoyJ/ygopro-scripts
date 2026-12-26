@@ -30,7 +30,7 @@ function c45010690.operation(e,tp,eg,ep,ev,re,r,rp)
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
 	-- 玩家p以效果原因抽d张卡，若实际抽卡数为0则终止处理，不执行后续回卡组。
 	if Duel.Draw(p,d,REASON_EFFECT)==0 then return end
-	-- 中断当前效果处理，使抽卡和之后的回卡组视为不同时处理，避免错过时点。
+	-- 插入效果处理间断，使抽卡和之后的回卡组视为不同时处理。
 	Duel.BreakEffect()
 	-- 向玩家p显示选择提示“请选择要返回卡组的卡”。
 	Duel.Hint(HINT_SELECTMSG,p,HINTMSG_TODECK)  --"请选择要返回卡组的卡"

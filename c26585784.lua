@@ -69,7 +69,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		if aux.MustMaterialCheck(tc,tp,EFFECT_MUST_BE_XMATERIAL) and Duel.IsExistingMatchingCard(s.xyzfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp,tc)
 			-- 询问玩家是否要发动追加的超量召唤效果。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否超量召唤？"
-			-- 中断当前效果处理，使之后的超量召唤作为不同时点处理，避免错过时点。
+			-- 插入效果处理间断，使之后的超量召唤作为不同时点处理。
 			Duel.BreakEffect()
 			-- 给玩家显示提示消息，要求选择要超量召唤的卡片。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

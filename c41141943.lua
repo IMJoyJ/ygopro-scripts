@@ -99,7 +99,7 @@ function c41141943.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 将选中的怪兽由tp玩家特殊召唤到对方（1-tp）场上，表侧守备表示，返回实际特殊召唤成功的数量ct。
 	local ct=Duel.SpecialSummon(sg,0,tp,1-tp,false,false,POS_FACEUP_DEFENSE)
 	if ct>0 then
-		-- 中断当前效果处理链，使后续的抽卡处理与特殊召唤处理不同时进行，避免错失时点。
+		-- 插入效果处理间断，使后续的抽卡处理与特殊召唤处理不同时进行。
 		Duel.BreakEffect()
 		-- 自己按照实际特殊召唤成功的数量ct从卡组抽卡（效果抽卡，原因为REASON_EFFECT）。
 		Duel.Draw(tp,ct,REASON_EFFECT)

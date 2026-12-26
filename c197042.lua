@@ -103,7 +103,7 @@ function c197042.activate(e,tp,eg,ep,ev,re,r,rp)
 			{b2,aux.Stringid(197042,1)},  --"选卡除外"
 			{true,aux.Stringid(197042,2)})  --"什么都不做"
 		if op==1 then
-			-- 中断当前效果连锁，使得后续的超量召唤作为另一次效果处理独立进行，避免与前面除外处理错时点。
+			-- 插入效果处理间断，使得后续的超量召唤作为另一次效果处理独立进行。
 			Duel.BreakEffect()
 			-- 提示玩家选择要特殊召唤的卡片（显示“请选择要特殊召唤的卡”）。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

@@ -98,7 +98,7 @@ function s.lvop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.AdjustAll()
 		-- 检查额外卡组是否存在可同调召唤的符合条件的怪兽，并询问玩家是否进行同调召唤。
 		if Duel.IsExistingMatchingCard(s.syncfilter,tp,LOCATION_EXTRA,0,1,nil,tp) and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否同调召唤？"
-			-- 中断当前效果处理，使之后的同调召唤视为独立处理（避免错过时点）。
+			-- 插入效果处理间断，使之后的同调召唤视为独立处理。
 			Duel.BreakEffect()
 			-- 显示“请选择要特殊召唤的卡”的选择提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

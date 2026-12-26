@@ -44,7 +44,7 @@ function c49568943.activate(e,tp,eg,ep,ev,re,r,rp)
 		if fc then
 			-- 将对方原有的场地魔法卡以规则原因送去墓地（场地魔法被替换）。
 			Duel.SendtoGrave(fc,REASON_RULE)
-			-- 中断当前效果处理，使后续的放置动作作为新的效果处理，避免造成错时点。
+			-- 插入效果处理间断，使后续的放置动作作为新的效果处理。
 			Duel.BreakEffect()
 		end
 		-- 将选中的「群豪」场地魔法卡表侧表示放置到对方的场地区域。

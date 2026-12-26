@@ -117,7 +117,7 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	local tc=g:GetFirst()
 	if tc then
-		-- 中断当前效果处理，使后续特殊召唤与前段破坏处理分开，避免丢失时点。
+		-- 插入效果处理间断，使后续特殊召唤与前段破坏处理分开。
 		Duel.BreakEffect()
 		-- 将选择的怪兽以表侧攻击表示特殊召唤，并判断是否特殊召唤成功。
 		if Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)==1 then

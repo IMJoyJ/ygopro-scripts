@@ -72,7 +72,7 @@ function c48424886.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从己方手卡选择1张「影依」卡（后续将其送去墓地）。
 	local g=Duel.SelectMatchingCard(tp,c48424886.filter,tp,LOCATION_HAND,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 中断当前效果处理，使后续的送墓处理与之前的无效·破坏视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续的送墓处理与之前的无效·破坏视为不同时处理。
 		Duel.BreakEffect()
 		-- 将选择的「影依」卡从手卡送去墓地（对应“从自己手卡选1张「影依」卡送去墓地”）。
 		Duel.SendtoGrave(g,REASON_EFFECT)

@@ -98,7 +98,7 @@ function c38784726.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.ReleaseRitualMaterial(mat)
 		-- 将选中的墓地素材以效果原因、仪式素材原因送回持有者卡组并洗牌，作为解放的代替。
 		Duel.SendtoDeck(mat2,nil,SEQ_DECKSHUFFLE,REASON_EFFECT+REASON_MATERIAL+REASON_RITUAL)
-		-- 中断当前效果链，使接下来的仪式召唤视为另一次效果处理，避免错过时点。
+		-- 插入效果处理间断，使接下来的仪式召唤视为另一次效果处理。
 		Duel.BreakEffect()
 		-- 以仪式召唤形式将目标怪兽表侧表示特殊召唤到己方场上，无视苏生限制并完成仪式召唤手续。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

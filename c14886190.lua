@@ -70,7 +70,7 @@ function c14886190.activate(e,tp,eg,ep,ev,re,r,rp)
 			local gc=Duel.GetMatchingGroupCount(c14886190.gtfilter,tp,LOCATION_ONFIELD,0,nil)
 			-- 当「电脑堺门」数量在2张以上时，询问玩家是否让「电脑堺」怪兽攻击力上升。
 			if gc>=2 and Duel.SelectYesNo(tp,aux.Stringid(14886190,1)) then  --"是否把怪兽的攻击力上升？"
-				-- 中断当前效果链，使之后的处理视为另一起时点，避免错过时点。
+				-- 插入效果处理间断，使之后的处理视为另一起时点。
 				Duel.BreakEffect()
 				-- 那之后，自己场上的「电脑堺门」卡数量的以下效果各能适用。●2张以上：这个回合，自己场上的「电脑堺」怪兽的攻击力上升200。●3张以上：从自己卡组上面把3张卡送去墓地。●4张：从额外卡组把最多4只「电脑堺」怪兽特殊召唤（同名卡最多1张）。
 				local e1=Effect.CreateEffect(e:GetHandler())

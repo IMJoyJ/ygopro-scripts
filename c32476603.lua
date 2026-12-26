@@ -50,7 +50,7 @@ function c32476603.desop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetFieldGroup(tp,0,LOCATION_EXTRA)
 	-- 检查发动效果的这张卡仍与效果关联（可被破坏），且通过效果成功破坏此卡，并确认对方额外卡组有卡存在。
 	if e:GetHandler():IsRelateToEffect(e) and Duel.Destroy(e:GetHandler(),REASON_EFFECT)>0 and g:GetCount()>0 then
-		-- 中断当前效果处理，使此卡破坏与后续的除外处理视为不同时处理，避免错误时点。
+		-- 插入效果处理间断，使此卡破坏与后续的除外处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 向当前玩家确认对方额外卡组中的所有卡片。
 		Duel.ConfirmCards(tp,g)

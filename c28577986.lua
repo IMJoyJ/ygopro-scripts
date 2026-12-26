@@ -65,7 +65,7 @@ function c28577986.operation(e,tp,eg,ep,ev,re,r,rp)
 	local tg=sg:SelectSubGroup(tp,c28577986.gselect,false,1,ft,slv)
 	-- 将玩家选定的怪兽以表侧表示特殊召唤到自己场上。
 	Duel.SpecialSummon(tg,0,tp,tp,false,false,POS_FACEUP)
-	-- 中断当前效果，使特殊召唤与随后的送去墓地处理在时点上分离，避免卡时点。
+	-- 插入效果处理间断，使特殊召唤与随后的送去墓地处理在时点上分离。
 	Duel.BreakEffect()
 	-- 将对象怪兽因该效果送去墓地。
 	Duel.SendtoGrave(tc,REASON_EFFECT)

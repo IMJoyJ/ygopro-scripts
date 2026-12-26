@@ -51,7 +51,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 				-- 给出选择提示：请选择要加入手牌的卡。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
 				local sg2=g2:Select(tp,1,1,nil)
-				-- 中断当前效果链，使第二次加入手卡的处理与第一次加入手卡的处理视为不同时处理，以避免错过时点。
+				-- 插入效果处理间断，使第二次加入手卡的处理与第一次加入手卡的处理视为不同时处理。
 				Duel.BreakEffect()
 				-- 将第二次选中的教导卡加入手卡。
 				Duel.SendtoHand(sg2,nil,REASON_EFFECT)
@@ -125,7 +125,7 @@ function s.tgop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
 	local sg=g:FilterSelect(tp,s.tgfilter,1,1,nil)
 	if #sg>0 then
-		-- 中断当前效果处理，使送墓动作在独立时点处理，避免时点被占用。
+		-- 插入效果处理间断，使送墓动作在独立时点处理。
 		Duel.BreakEffect()
 		-- 将选中的1只怪兽从额外卡组送去墓地。
 		Duel.SendtoGrave(sg,REASON_EFFECT)

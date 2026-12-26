@@ -68,7 +68,7 @@ function c40591390.spop(e,tp,eg,ep,ev,re,r,rp)
 	g=Duel.GetMatchingGroup(c40591390.spfilter,tp,LOCATION_GRAVE,0,nil,e,tp)
 	-- 判断是否有符合条件的怪兽且玩家选择特殊召唤
 	if g:GetCount()~=0 and Duel.SelectYesNo(tp,aux.Stringid(40591390,1)) then  --"是否要特殊召唤？"
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使后续特殊召唤墓地怪兽视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 提示玩家选择要特殊召唤的怪兽
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

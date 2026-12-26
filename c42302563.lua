@@ -76,7 +76,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			if Duel.IsExistingMatchingCard(s.lvfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil)
 				-- 向玩家弹出是/否选择，确认是否发动“那之后”的降星效果；选择是才执行降星。
 				and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否下降等级？"
-				-- 中断当前效果处理，使降星处理变为独立结算（避免与特殊召唤视为同一时点，造成错时点）。
+				-- 插入效果处理间断，使降星处理变为独立结算。
 				Duel.BreakEffect()
 				-- 取得双方场上全部表侧表示且等级4星以上的怪兽作为降星对象组。
 				local lg=Duel.GetMatchingGroup(s.lvfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)

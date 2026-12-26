@@ -74,7 +74,7 @@ function c61245672.drop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(c61245672.cfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp,c)
 		-- 询问玩家是否发动“再让以下效果适用”的特殊召唤分支（显示“是否特殊召唤？”）。
 		and Duel.SelectYesNo(tp,aux.Stringid(61245672,1)) then  --"是否特殊召唤？"
-		-- 中断当前效果的处理，使后续的除外与特殊召唤视为不同时处理，防止错过时点。
+		-- 插入效果处理间断，使后续的除外与特殊召唤视为不同时处理。
 		Duel.BreakEffect()
 		-- 将场上的这张卡表侧表示除外；若除外成功且该卡进入除外状态，则继续执行特殊召唤。
 		if Duel.Remove(c,POS_FACEUP,REASON_EFFECT)~=0 and c:IsLocation(LOCATION_REMOVED) then

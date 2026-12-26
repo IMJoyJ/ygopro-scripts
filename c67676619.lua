@@ -93,7 +93,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.ConfirmCards(1-tp,c)
 		-- 检查自身是否可以进行通常召唤并询问玩家是否进行召唤
 		if c:IsSummonable(true,nil,1) and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then
-			-- 中断效果处理
+			-- 插入效果处理间断，使加入手牌与后续通常召唤自身视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 对自身进行通常召唤（至少使用1只祭品）
 			Duel.Summon(tp,c,true,nil,1)

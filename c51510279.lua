@@ -89,7 +89,7 @@ function c51510279.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从「什么都不做」「融合召唤」「仪式召唤」中选择一项适用的后续效果。
 	local op=Duel.SelectOption(tp,table.unpack(ops))
 	if opval[op]==1 then
-		-- 中断当前效果处理，使后续的融合召唤作为独立处理进行，避免与其他处理同时进行而错过时点。
+		-- 插入效果处理间断，使后续的融合召唤作为独立处理进行。
 		Duel.BreakEffect()
 		local sg=fsg1:Clone()
 		if fsg2 then sg:Merge(fsg2) end

@@ -56,7 +56,7 @@ function c42517468.activate(e,tp,eg,ep,ev,re,r,rp)
 	if groundcollapse and Duel.GetLocationCount(1-tp,LOCATION_MZONE)>0
 		-- 询问玩家是否选择让对方怪兽区域不能使用
 		and Duel.SelectYesNo(tp,aux.Stringid(42517468,0)) then  --"是否指定对方怪兽区域不能使用？"
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使后续封锁对方怪兽区域视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 选择对方一个可用的怪兽区域使其不能使用
 		local zone=Duel.SelectDisableField(tp,1,0,LOCATION_MZONE,0)

@@ -182,7 +182,7 @@ function c4538826.gyop(e,tp,eg,ep,ev,re,r,rp)
 		-- 累计送去对方墓地的卡片数量
 		dc=dc+Duel.GetOperatedGroup():FilterCount(c4538826.sgfilter,nil,1-tp)
 		if dc==0 then return end
-		-- 中断效果处理
+		-- 插入效果处理间断，使送去墓地与后续给予效果伤害视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 给与对方送去对方墓地的数量×300伤害
 		Duel.Damage(1-tp,dc*300,REASON_EFFECT)

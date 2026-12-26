@@ -130,7 +130,7 @@ function c18249921.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取当前手牌中所有可以送去墓地的卡，用于“选1张手卡送去墓地”的选择池。
 	local g=Duel.GetMatchingGroup(Card.IsAbleToGrave,tp,LOCATION_HAND,0,nil)
 	if res and #g>0 then
-		-- 中断当前效果处理，使后续“选1张手卡送去墓地”作为独立处理，避免与特殊召唤同时处理而错过时点。
+		-- 插入效果处理间断，使后续“选1张手卡送去墓地”作为独立处理。
 		Duel.BreakEffect()
 		-- 显示选择提示，让玩家选择1张手牌送去墓地。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

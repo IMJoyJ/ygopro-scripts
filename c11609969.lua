@@ -87,7 +87,7 @@ function c11609969.scop(e,tp,eg,ep,ev,re,r,rp)
 	-- 按下降后的当前刻度，取得自己场上满足破坏条件的怪兽。
 	local g=Duel.GetMatchingGroup(c11609969.filter,tp,LOCATION_MZONE,0,nil,c:GetLeftScale())
 	if g:GetCount()>0 then
-		-- 中断当前效果处理链，使后续的破坏处理视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续的破坏处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 把满足条件的怪兽全部以效果破坏。
 		Duel.Destroy(g,REASON_EFFECT)

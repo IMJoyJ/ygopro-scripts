@@ -60,7 +60,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
 			local tg=g:Select(tp,1,1,nil)
 			if tg:GetCount()>0 then
-				-- 中断当前效果处理，使后续的等级变更作为不同的处理时机，避免错过特殊召唤成功时的时点。
+				-- 插入效果处理间断，使后续的等级变更作为不同的处理时机。
 				Duel.BreakEffect()
 				-- 手动显示所选怪兽被选中的动画，并记录该卡被选择为对象（广义）。
 				Duel.HintSelection(tg)

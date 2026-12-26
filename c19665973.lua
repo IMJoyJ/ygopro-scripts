@@ -36,7 +36,7 @@ function c19665973.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 判断此卡仍与效果关联，并尝试以表侧表示特殊召唤到自己场上；仅当特殊召唤成功时继续后续处理。
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 then
-		-- 中断当前效果处理，使后续处理在时点上与特殊召唤分开，避免错失时点。
+		-- 插入效果处理间断，使后续处理在时点上与特殊召唤分开。
 		Duel.BreakEffect()
 		-- 跳过对方战斗阶段（包括结束步骤），实现‘那之后，战斗阶段结束’。
 		Duel.SkipPhase(1-tp,PHASE_BATTLE,RESET_PHASE+PHASE_BATTLE_STEP,1)

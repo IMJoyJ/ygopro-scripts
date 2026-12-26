@@ -60,7 +60,7 @@ function s.cgop(e,tp,eg,ep,ev,re,r,rp)
 	if tuner==1 and not c:IsType(TYPE_TUNER)
 		-- 询问玩家是否把这张卡也当作调整使用（仅在除外的是调整怪兽且这张卡尚不是调整时出现），提示文本为“是否把这张卡当作调整使用？”。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把这张卡当作调整使用？"
-		-- 中断当前效果处理，使后续“当作调整使用”的部分与前面的属性变更效果分开处理，避免造成错误的时点关系。
+		-- 插入效果处理间断，使后续“当作调整使用”的部分与前面的属性变更效果分开处理。
 		Duel.BreakEffect()
 		-- 把调整除外发动的场合，可以再把这张卡直到回合结束时当作调整使用。
 		local e2=Effect.CreateEffect(c)

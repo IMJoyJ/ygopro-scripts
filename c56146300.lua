@@ -78,7 +78,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 若选卡成功且成功把「蜂军风」移动到自己的魔法与陷阱区表侧表示放置，且这张卡仍与效果关联
 		if tc and Duel.MoveToField(tc,tp,tp,LOCATION_SZONE,POS_FACEUP,true)
 			and c:IsRelateToEffect(e) then
-			-- 中断当前效果处理，使放置与之后的特殊召唤视为不同时处理（避免错时点问题）
+			-- 插入效果处理间断，使放置与之后的特殊召唤视为不同时处理
 			Duel.BreakEffect()
 			-- 把这张卡从手卡以表侧表示特殊召唤到自己场上
 			Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)

@@ -49,7 +49,7 @@ function c5361816.desop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
 	-- 若存在可破坏的关联对象且实际破坏成功，则进入后续抽卡处理。
 	if g:GetCount()>0 and Duel.Destroy(g,REASON_EFFECT)~=0 then
-		-- 中断当前效果处理流程，使后续抽卡视为另一次效果处理，避免错过时点。
+		-- 插入效果处理间断，使后续抽卡视为另一次效果处理。
 		Duel.BreakEffect()
 		-- 自己从卡组抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

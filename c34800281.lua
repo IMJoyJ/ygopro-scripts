@@ -90,7 +90,7 @@ function c34800281.synop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.IsExistingMatchingCard(c34800281.synfilter,tp,LOCATION_EXTRA,0,1,nil,c,tp)
 		-- 询问玩家是否进行同调召唤；只有玩家选择“是”时才继续执行同调召唤。
 		and Duel.SelectYesNo(tp,aux.Stringid(34800281,2)) then  --"是否同调召唤？"
-		-- 中断当前效果处理，使后续的同调召唤作为独立处理插入，避免错过时点。
+		-- 插入效果处理间断，使后续的同调召唤作为独立处理插入。
 		Duel.BreakEffect()
 		-- 提示玩家从额外卡组选择要特殊召唤的同调怪兽（HINTMSG_SPSUMMON）。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

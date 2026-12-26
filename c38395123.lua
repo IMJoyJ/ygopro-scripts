@@ -87,7 +87,7 @@ function c38395123.activate(e,tp,eg,ep,ev,re,r,rp)
 		local og=Duel.GetOperatedGroup():Filter(Card.IsSummonable,nil,true,nil)
 		-- 若存在可通常召唤的怪兽，弹窗询问玩家是否选择其中1只进行召唤。
 		if og:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(38395123,0)) then  --"是否选加入手卡的怪兽召唤？"
-			-- 中断当前效果处理，使后续的召唤处理成为一个独立的时点（避免错过时点）。
+			-- 插入效果处理间断，使后续的召唤处理成为一个独立的时点。
 			Duel.BreakEffect()
 			-- 提示玩家选择要召唤的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SUMMON)  --"请选择要召唤的卡"
@@ -130,7 +130,7 @@ function c38395123.drop(e,tp,eg,ep,ev,re,r,rp)
 	if g:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then Duel.ShuffleDeck(tp) end
 	local ct=g:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA)
 	if ct>0 then
-		-- 中断效果处理，使抽卡视为独立时点处理，避免错时点。
+		-- 插入效果处理间断，使抽卡视为独立时点处理。
 		Duel.BreakEffect()
 		-- 玩家tp抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

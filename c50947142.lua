@@ -38,7 +38,7 @@ function c50947142.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.NegateActivation(ev)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) and c:IsCanTurnSet() then
-		-- 中断当前效果处理，使后续的盖放作为独立处理，避免错失时点。
+		-- 插入效果处理间断，使后续的盖放作为独立处理。
 		Duel.BreakEffect()
 		c:CancelToGrave()
 		-- 将此卡变为里侧守备表示，即直接盖放在场上。

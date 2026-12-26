@@ -59,7 +59,7 @@ function c21291696.thop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.IsExistingMatchingCard(c21291696.sumfilter,tp,LOCATION_HAND+LOCATION_MZONE,0,1,nil)
 			-- 询问玩家是否进行追加的通常召唤。
 			and Duel.SelectYesNo(tp,aux.Stringid(21291696,2)) then  --"是否进行召唤？"
-			-- 中断当前效果链，使后续的召唤处理在时点上与前面的检索处理分开，避免错过时点。
+			-- 插入效果处理间断，使后续的召唤处理在时点上与前面的检索处理分开。
 			Duel.BreakEffect()
 			-- 显示“请选择要召唤的卡”的提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SUMMON)  --"请选择要召唤的卡"

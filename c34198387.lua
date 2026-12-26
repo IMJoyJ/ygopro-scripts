@@ -53,7 +53,7 @@ function c34198387.spop(e,tp,eg,ep,ev,re,r,rp)
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0
 		-- 双方场地区域的表侧表示卡数量合计为2张，即双方场地区都存在表侧表示卡。
 		and Duel.GetFieldGroupCount(tp,LOCATION_FZONE,LOCATION_FZONE)==2 then
-			-- 中断当前效果处理，使后续赋予抗性视为另开处理，避免因同批处理而错过时点。
+			-- 插入效果处理间断，使后续赋予抗性视为另开处理。
 			Duel.BreakEffect()
 			-- 再在这个回合让这张卡不会被战斗·效果破坏。
 			local e1=Effect.CreateEffect(c)

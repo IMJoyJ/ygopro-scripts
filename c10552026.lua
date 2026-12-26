@@ -54,7 +54,7 @@ function c10552026.negop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c10552026.spfilter),tp,LOCATION_GRAVE,0,nil,e,tp)
 		-- 如果候选组非空，且玩家选择“是”，则执行后续的特殊召唤（询问玩家是否要特殊召唤）。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(10552026,1)) then  --"是否选「刚鬼」怪兽特殊召唤？"
-			-- 中断当前效果处理，使后续的特殊召唤在不同时点处理，避免错过时点。
+			-- 插入效果处理间断，使后续的特殊召唤与破坏视为「那之后」的不同时处理。
 			Duel.BreakEffect()
 			-- 向玩家提示“请选择要特殊召唤的卡”，并将选择提示信息存入缓存。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

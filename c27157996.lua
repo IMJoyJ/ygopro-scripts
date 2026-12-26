@@ -63,7 +63,7 @@ function c27157996.activate(e,tp,eg,ep,ev,re,r,rp)
 		ct=math.min(ct,ft)
 		-- 在可特召数量大于0、存在候选怪兽，且玩家确认要特殊召唤时，才进入选择与召唤流程。
 		if ct>0 and sg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(27157996,2)) then  --"是否选怪兽特殊召唤？"
-			-- 中断当前处理连锁，使随后的特殊召唤作为另一次处理进行，避免错过时点。
+			-- 插入效果处理间断，使随后的特殊召唤作为另一次处理进行。
 			Duel.BreakEffect()
 			-- 向玩家显示选择提示，要求从候选怪兽中选择要特殊召唤的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

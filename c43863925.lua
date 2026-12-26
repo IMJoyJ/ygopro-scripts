@@ -59,7 +59,7 @@ function c43863925.effop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)~=0
 		-- 判定特殊召唤后，我方场上是否表侧表示存在「救祓少女·埃莉丝」（16474916）。
 		and Duel.IsExistingMatchingCard(c43863925.cfilter,tp,LOCATION_ONFIELD,0,1,nil) then
-		-- 中断当前效果处理，使后续回复LP不被视为与特殊召唤同一时点的处理，避免错失时点。
+		-- 插入效果处理间断，使后续回复LP不被视为与特殊召唤同一时点的处理。
 		Duel.BreakEffect()
 		-- 我方回复800基本分，回复原因为效果。
 		Duel.Recover(tp,800,REASON_EFFECT)

@@ -59,7 +59,7 @@ end
 function c276357.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 尝试无效当前攻击，若无效成功（返回true）则继续执行后续的结束战斗阶段处理。
 	if Duel.NegateAttack() then
-		-- 中断当前连锁的效果处理，使之后的处理不与本次效果同时进行，避免错过时点。
+		-- 插入效果处理间断，使之后的处理不与本次效果同时进行。
 		Duel.BreakEffect()
 		-- 跳过对方（1-tp）的战斗阶段，且在该战斗步骤结束时重置，使战斗阶段直接结束。
 		Duel.SkipPhase(1-tp,PHASE_BATTLE,RESET_PHASE+PHASE_BATTLE_STEP,1)

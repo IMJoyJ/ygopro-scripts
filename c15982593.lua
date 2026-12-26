@@ -61,7 +61,7 @@ function s.ddop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.Draw(p,d,REASON_EFFECT)>0 and Duel.IsExistingMatchingCard(Card.IsFaceup,tp,0,LOCATION_MZONE,1,nil)
 		-- 弹出确认提示，询问自己是否要将对方攻击力最高的怪兽破坏（选择“是”才继续处理破坏）。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把对方攻击力最高的怪兽破坏？"
-		-- 中断当前效果，使之后的破坏处理与抽卡处理不在同一时点（避免错过时点）。
+		-- 插入效果处理间断，使之后的破坏处理与抽卡处理不在同一时点。
 		Duel.BreakEffect()
 		-- 获取对方场上的全部表侧表示怪兽作为候选组。
 		local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)

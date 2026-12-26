@@ -66,7 +66,7 @@ function c49966326.spop(e,tp,eg,ep,ev,re,r,rp)
 			local sg=Duel.GetMatchingGroup(c49966326.tgfilter2,tp,LOCATION_DECK,0,nil,type1)
 			-- 若存在可选卡片且玩家选择“是”，则进行追加送墓处理。
 			if #sg>0 and Duel.SelectYesNo(tp,aux.Stringid(49966326,1)) then  --"是否从卡组把卡送去墓地？"
-				-- 中断当前效果链，使后续追加送墓作为另一次效果处理，以免错过时点。
+				-- 插入效果处理间断，使后续追加送墓作为另一次效果处理。
 				Duel.BreakEffect()
 				-- 再次提示玩家选择要送去墓地的卡。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

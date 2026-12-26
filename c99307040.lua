@@ -106,7 +106,7 @@ function s.ssop(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Duel.GetMatchingGroup(aux.TRUE,tp,LOCATION_MZONE,LOCATION_MZONE,c)
 		-- 若场上存在其他怪兽，则询问玩家是否要把它们全部送去墓地。
 		if sg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把场上的其他怪兽全部送去墓地？"
-			-- 中断当前效果处理，使后续的送墓处理作为新的一步进行，以避免错过时点。
+			-- 插入效果处理间断，使后续的送墓处理作为新的一步进行。
 			Duel.BreakEffect()
 			-- 将选定的其他怪兽全部以效果（REASON_EFFECT）送去墓地。
 			Duel.SendtoGrave(sg,REASON_EFFECT)

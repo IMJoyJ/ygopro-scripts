@@ -73,7 +73,7 @@ function c13391185.thop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
 		-- 让玩家选择自己场上1张表侧表示的名字带有「圣剑」的装备魔法卡，用于破坏。
 		local dg=Duel.SelectMatchingCard(tp,c13391185.desfilter,tp,LOCATION_SZONE,0,1,1,nil)
-		-- 中断当前效果处理，使“回手牌”与“破坏装备卡”的处理在不同时点进行，避免错过时点。
+		-- 插入效果处理间断，使“回手牌”与“破坏装备卡”的处理在不同时点进行。
 		Duel.BreakEffect()
 		-- 将所选「圣剑」装备魔法卡以效果原因破坏。
 		Duel.Destroy(dg,REASON_EFFECT)

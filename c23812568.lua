@@ -114,7 +114,7 @@ function c23812568.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 计算实际因本效果特殊召唤成功的怪兽的原本攻击力合计值。
 		local atk=Duel.GetOperatedGroup():GetSum(Card.GetBaseAttack)
 		if atk==0 then return end
-		-- 中断当前效果处理，使伤害部分作为独立处理进行，避免错失时点或连锁点。
+		-- 插入效果处理间断，使伤害部分作为独立处理进行。
 		Duel.BreakEffect()
 		-- 给予发动玩家（自己）与攻击力合计等值的伤害，原因是效果伤害（REASON_EFFECT）。
 		Duel.Damage(tp,atk,REASON_EFFECT)

@@ -84,7 +84,7 @@ function c35817848.tdop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 检查对象卡仍与效果相关且将其返回持有者额外卡组顶端成功（返回值≠0），才继续后续抽卡处理。
 	if tc:IsRelateToEffect(e) and Duel.SendtoDeck(tc,nil,SEQ_DECKTOP,REASON_EFFECT)~=0 then
-		-- 中断当前效果处理，使“返回额外卡组”与之后的“抽卡”视为不同时处理，避免造成错误时点。
+		-- 插入效果处理间断，使“返回额外卡组”与之后的“抽卡”视为不同时处理。
 		Duel.BreakEffect()
 		-- 让自己抽1张卡，原因记为效果（REASON_EFFECT）。
 		Duel.Draw(tp,1,REASON_EFFECT)

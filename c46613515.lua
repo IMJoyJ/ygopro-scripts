@@ -80,7 +80,7 @@ function c46613515.drop(e,tp,eg,ep,ev,re,r,rp)
 		if tc:IsCanBeSpecialSummoned(e,0,tp,false,false) and Duel.SelectYesNo(tp,aux.Stringid(46613515,2)) then  --"是否把那只怪兽特殊召唤？"
 			-- 将抽到的那只怪兽展示给对手确认。
 			Duel.ConfirmCards(1-tp,tc)
-			-- 中断当前效果链，使后续的特殊召唤作为独立动作处理（避免错过时点）。
+			-- 插入效果处理间断，使后续的特殊召唤作为独立动作处理。
 			Duel.BreakEffect()
 			-- 将抽到的那只怪兽以表侧攻击表示特殊召唤到自己场上；若特殊召唤成功，且攻击怪兽不免疫这张卡的效果，则继续处理攻击转移。
 			if Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)~=0 and not Duel.GetAttacker():IsImmuneToEffect(e) then
