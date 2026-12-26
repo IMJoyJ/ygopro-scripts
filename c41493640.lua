@@ -75,7 +75,7 @@ function c41493640.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让操作玩家从手卡选择1张满足条件（地属性·3星且可以特殊召唤）的怪兽卡。
 	local g=Duel.SelectMatchingCard(tp,c41493640.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧守备表示特殊召唤到自己场上，且不检查召唤条件和苏生限制。
+		-- 将选择的怪兽以表侧守备表示特殊召唤到自己场上，且正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 	end
 end

@@ -74,7 +74,7 @@ end
 function c44308317.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧表示特殊召唤到自己场上（不检查召唤条件/苏生限制）。
+	-- 将这张卡以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 过滤函数：判断卡片为表侧表示且持有「冰结界」字段（0x2f）。

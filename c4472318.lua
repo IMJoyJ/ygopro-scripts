@@ -59,7 +59,7 @@ end
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 执行特殊召唤：将这张卡特殊召唤到tp的场上，表示形式为表侧表示，不检查召唤条件与苏生限制。
+		-- 执行特殊召唤：将这张卡特殊召唤到tp的场上，表示形式为表侧表示，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
@@ -137,6 +137,6 @@ function s.spop2(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		g=g:Select(tp,ft,ft,nil)
 	end
-	-- 将最终选定的卡组g以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+	-- 将最终选定的卡组g以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 end

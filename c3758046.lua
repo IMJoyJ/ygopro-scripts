@@ -73,7 +73,7 @@ function c3758046.spop(e,tp,eg,ep,ev,re,r,rp)
 		g=tg
 	end
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧表示特殊召唤到己方场上（不检查召唤条件、不检查苏生限制）。
+		-- 将选中的怪兽以表侧表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 		-- 下个回合的准备阶段，自己受到这个效果特殊召唤的怪兽数量×1000伤害。②：这张卡从场上送去墓地的场合才能发动。从卡组把1张「契约书」卡加入手卡。
 		local e1=Effect.CreateEffect(e:GetHandler())

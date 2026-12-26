@@ -93,7 +93,7 @@ function c44026393.spop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.IsPlayerCanSpecialSummonMonster(tp,44026394,0x101b,TYPES_TOKEN_MONSTER,0,0,3,RACE_MACHINE,ATTRIBUTE_WIND) then
 		-- 创建1只属于tp的「幻兽机衍生物」卡片（卡号44026394）。
 		local token=Duel.CreateToken(tp,44026394)
-		-- 将衍生物以正面表示特殊召唤到tp自己场上，不检查召唤条件与苏生限制。
+		-- 将衍生物以正面表示特殊召唤到tp自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

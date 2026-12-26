@@ -89,7 +89,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从手卡选择1只满足s.spfilter的怪兽。
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽特殊召唤到自己的主要怪兽区，表示形式为表侧攻击表示，不检查召唤条件和苏生限制。
+		-- 将选择的怪兽特殊召唤到自己的主要怪兽区，表示形式为表侧攻击表示，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

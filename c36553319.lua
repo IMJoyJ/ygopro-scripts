@@ -66,7 +66,7 @@ end
 function c36553319.ssop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 以表侧表示将此卡特殊召唤到自己的主要怪兽区（不检查召唤条件与苏生限制）。
+	-- 以表侧表示将此卡特殊召唤到自己的主要怪兽区（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- ③的发动目标处理：从双方场上选择1只可以除外的怪兽作为对象，并设置除外操作信息。

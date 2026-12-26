@@ -43,7 +43,7 @@ end
 function c36694815.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 以表侧攻击表示将这张卡从手卡特殊召唤到自己的场上（不进行召唤条件/苏生限制的检查）。
+		-- 以表侧攻击表示将这张卡从手卡特殊召唤到自己的场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
