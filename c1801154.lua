@@ -64,7 +64,7 @@ function c1801154.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得效果处理时仍然与效果关联的对象卡（即玩家选择的融合素材）。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
-		-- 将素材卡以表侧表示特殊召唤到tp场上，不检查召唤条件与苏生限制。
+		-- 将素材卡以表侧表示特殊召唤到tp场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

@@ -94,7 +94,7 @@ function c16802689.operation(e,tp,eg,ep,ev,re,r,rp)
 				and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 				-- 询问我方玩家是否将抽到的「花札卫」怪兽特殊召唤。
 				and Duel.SelectYesNo(tp,aux.Stringid(16802689,1)) then  --"是否特殊召唤？"
-				-- 将抽到的「花札卫」怪兽以表侧表示特殊召唤到我方场上（不检查召唤条件、不检查苏生限制）。
+				-- 将抽到的「花札卫」怪兽以表侧表示特殊召唤到我方场上（正常检查召唤条件与苏生限制）。
 				Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 			end
 		else

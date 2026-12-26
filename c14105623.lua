@@ -53,7 +53,7 @@ function c14105623.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从自己的手卡·卡组·墓地中选择1只满足spfilter的「异色眼」怪兽；使用王家长眠之谷过滤器，若该卡受王家长眠之谷影响则不能选择。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c14105623.spfilter),tp,LOCATION_HAND+LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的「异色眼」怪兽以表侧表示特殊召唤到自己的主要怪兽区，不检查召唤条件与苏生限制。
+		-- 将选中的「异色眼」怪兽以表侧表示特殊召唤到自己的主要怪兽区，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

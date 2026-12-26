@@ -86,7 +86,7 @@ function c16643334.spop1(e,tp,eg,ep,ev,re,r,rp)
 	-- 从手卡中筛选并选择1只满足条件的「光子」怪兽。
 	local g=Duel.SelectMatchingCard(tp,c16643334.spfilter1,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

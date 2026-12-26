@@ -71,7 +71,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 判断对象卡是否仍然与当前效果相关，并且不受王家长眠之谷的墓地效果限制。
 	if tc:IsRelateToEffect(e) and aux.NecroValleyFilter()(tc) then
-		-- 将对象怪兽以表侧表示特殊召唤到己方场上，不检查召唤条件与苏生限制。
+		-- 将对象怪兽以表侧表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

@@ -107,7 +107,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 特殊召唤前确认：这张卡仍能关联当前连锁，并且未受王家长眠之谷等效果限制。
 	if c:IsRelateToChain() and aux.NecroValleyFilter()(c) then
-		-- 将这张卡以表侧表示特殊召唤到自己场上，召唤方式为效果召唤，不检查召唤条件与苏生限制。
+		-- 将这张卡以表侧表示特殊召唤到自己场上，召唤方式为效果召唤，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

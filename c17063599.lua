@@ -49,7 +49,7 @@ end
 function c17063599.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 执行特殊召唤：将这张卡以表侧表示特殊召唤到我方场上（sumtype=0，不检查召唤条件与苏生限制）。
+	-- 执行特殊召唤：将这张卡以表侧表示特殊召唤到我方场上（sumtype=0，正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- ②效果的发动条件：这张卡在此次特殊召唤成功之前位于手牌，即这张卡是从手卡发动的特殊召唤。
