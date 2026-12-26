@@ -45,7 +45,7 @@ function c58990631.filter(c,tp,ep)
 	return c:IsFaceup() and c:IsAttackAbove(1000)
 		and ep~=tp
 end
--- 召唤成功时的非取对象效果的发动检查与目标登记：检查并登记要破坏的怪兽
+-- 召唤成功时的发动检查与目标登记（不取对象）：检查并登记要破坏的怪兽
 function c58990631.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=eg:GetFirst()
 	if chk==0 then return c58990631.filter(tc,tp,ep) end
@@ -66,7 +66,7 @@ end
 function c58990631.filter2(c,tp)
 	return c:IsFaceup() and c:IsAttackAbove(1000) and c:IsSummonPlayer(1-tp)
 end
--- 特殊召唤成功时的非取对象效果的发动检查与目标登记：检查并登记要破坏的怪兽群
+-- 特殊召唤成功时的发动检查与目标登记（不取对象）：检查并登记要破坏的怪兽群
 function c58990631.target2(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return eg:IsExists(c58990631.filter2,1,nil,tp) end
 	local g=eg:Filter(c58990631.filter2,nil,tp)

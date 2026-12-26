@@ -82,7 +82,7 @@ function c58793369.lvcon(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(c58793369.confilter,tp,LOCATION_MZONE,0,nil)
 	return eg:IsExists(c58793369.lvfilter,1,nil,nil) and #g-eg:Filter(c58793369.confilter,nil):FilterCount(Card.IsControler,nil,tp)>0
 end
--- 效果③（非取对象效果的发动检查与目标登记）：将召唤·特殊召唤的怪兽登记为内部关联卡片
+-- 效果③的发动检查与目标登记（不取对象）：将召唤·特殊召唤的怪兽登记为内部关联卡片
 function c58793369.lvtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录本次召唤·特殊召唤怪兽群的内部卡片关联（非规则上的取对象）

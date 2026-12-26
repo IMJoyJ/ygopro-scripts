@@ -16,7 +16,7 @@ end
 function c80723580.condition(e,tp,eg,ep,ev,re,r,rp)
 	return eg:GetCount()>=2
 end
--- 效果发动的发动检查与操作信息登记，检查场上是否存在怪兽，并向系统宣告将要破坏场上的所有怪兽
+-- 效果的发动检查与操作信息登记：检查场上是否存在怪兽，并向系统宣告将要破坏场上的所有怪兽
 function c80723580.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查场上是否存在至少1只怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end

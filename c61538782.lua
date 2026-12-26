@@ -20,7 +20,7 @@ function c61538782.eqcon(e,tp,eg,ep,ev,re,r,rp)
 	e:SetLabelObject(tc)
 	return tc:IsLocation(LOCATION_GRAVE) and tc:IsType(TYPE_MONSTER) and tc:IsReason(REASON_BATTLE) and not tc:IsForbidden()
 end
--- 效果发动（非取对象效果的发动检查与目标登记）：将被破坏的怪兽登记为内部关联卡片，并声明涉及移出墓地的操作信息。
+-- 效果的发动检查与目标登记（不取对象）：将被破坏的怪兽登记为内部关联卡片，并声明涉及移出墓地的操作信息。
 function c61538782.eqtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local tc=e:GetLabelObject()

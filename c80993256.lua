@@ -79,7 +79,7 @@ function c80993256.discost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- 发动无效效果的发动检查与操作信息登记：设置无效与破坏的操作信息
+-- 发动无效效果的检查与操作信息登记：设置无效与破坏的操作信息
 function c80993256.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置操作信息：使该连锁的发动无效

@@ -49,7 +49,7 @@ function c58116537.actcon(e,tp,eg,ep,ev,re,r,rp)
 	local sg=g:Filter(c58116537.cfilter,nil)
 	return sg and sg:GetClassCount(Card.GetAttribute)>=2
 end
--- 效果①的发动检查与操作信息登记：检查对方场上表侧表示怪兽的属性，并让玩家宣言其中1个属性
+-- 效果①的靶向/宣言处理：检查对方场上表侧表示怪兽的属性，并让玩家宣言其中1个属性
 function c58116537.acttg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 获取对方场上所有表侧表示的怪兽
 	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
@@ -92,7 +92,7 @@ end
 function c58116537.atkcon(e,tp,eg,ep,ev,re,r,rp)
 	return rp==1-tp
 end
--- 效果②的发动检查与操作信息登记：检查自己场上是否存在表侧表示的「战华」怪兽
+-- 效果②的靶向处理：检查自己场上是否存在表侧表示的「战华」怪兽
 function c58116537.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 若为检查可行性阶段，则需自己场上存在至少1只表侧表示的「战华」怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c58116537.atkfilter,tp,LOCATION_MZONE,0,1,nil) end

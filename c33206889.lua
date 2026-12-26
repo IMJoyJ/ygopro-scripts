@@ -70,7 +70,7 @@ function s.atkcon2(e,tp,eg,ep,ev,re,r,rp)
 	else return false end
 	return true
 end
--- ③效果（非取对象效果的发动检查与目标登记）：读取记录的对方怪兽，确认其仍在场上并登记内部卡片关联。
+-- ③效果的发动检查与目标登记（不取对象）：读取记录的对方怪兽，确认其仍在场上并登记内部卡片关联。
 function s.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=e:GetLabelObject()
 	if chk==0 then return tc:IsOnField() end

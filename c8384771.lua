@@ -32,7 +32,7 @@ function c8384771.condition(e,tp,eg,ep,ev,re,r,rp)
 	if a:IsControler(tp) then e:SetLabelObject(a) else e:SetLabelObject(d) end
 	return true
 end
--- 效果发动（非取对象效果的发动检查与目标登记）：将进行战斗的己方怪兽登记为内部关联卡片
+-- 效果的发动检查与目标登记（不取对象）：将进行战斗的己方怪兽登记为内部关联卡片
 function c8384771.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录Condition中己方怪兽的内部卡片关联（非规则上的取对象）

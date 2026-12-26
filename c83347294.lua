@@ -95,7 +95,7 @@ function c83347294.desfilter(c,e,tp)
 	return c:IsControler(tp) and c:IsLocation(LOCATION_HAND+LOCATION_MZONE+LOCATION_PZONE) and c:IsSetCard(0x99)
 		and c:IsDestructable(e) and not c:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
 end
--- 代替破坏效果的发动检查与操作信息登记：检查是否有「异色眼」卡被破坏，以及是否有可代替破坏的卡
+-- 代替破坏效果的适用检查与选择：检查是否有「异色眼」卡被破坏以及是否有可代替破坏的卡，并让玩家选择代替破坏的卡
 function c83347294.reptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return eg:IsExists(c83347294.repfilter,1,nil,tp)
 		-- 检查自己的手卡、怪兽区域或灵摆区域是否存在至少1张可以被破坏的「异色眼」卡

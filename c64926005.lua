@@ -18,7 +18,7 @@ function c64926005.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousPosition(POS_FACEUP_ATTACK) and c:IsPosition(POS_FACEUP_DEFENSE)
 end
--- 效果发动的发动检查与操作信息登记，由于是必发效果直接返回true，并设置破坏与抽卡的操作信息
+-- 效果的发动检查与操作信息登记：由于是必发效果直接返回true，并设置破坏与抽卡的操作信息
 function c64926005.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置破坏自身的操作信息

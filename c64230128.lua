@@ -62,7 +62,7 @@ function c64230128.damcon(e,tp,eg,ep,ev,re,r,rp)
 	return rc:IsRelateToBattle() and rc:IsStatus(STATUS_OPPO_BATTLE)
 		and rc:IsFaceup() and rc:IsCode(3285552) and rc:IsControler(tp)
 end
--- 伤害效果（非取对象效果的发动检查与目标登记）：将被战斗破坏的对方怪兽登记为内部关联卡片，并设置给与对方其原本攻击力数值伤害的操作信息。
+-- 伤害效果的发动检查与目标登记（不取对象）：将被战斗破坏的对方怪兽登记为内部关联卡片，并设置给与对方其原本攻击力数值伤害的操作信息。
 function c64230128.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local c=eg:GetFirst()

@@ -97,7 +97,7 @@ function s.descost(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 将选中的怪兽作为发动代价解放。
 	Duel.Release(g,REASON_COST)
 end
--- 效果②发动的发动检查与操作信息登记：确认对方场上是否存在怪兽，并设置连锁信息。
+-- 效果②的发动检查与操作信息登记：确认对方场上是否存在怪兽，并设置连锁信息。
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 发动检测：确认对方场上是否存在至少1只怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(aux.TRUE,tp,0,LOCATION_MZONE,1,nil) end

@@ -86,7 +86,7 @@ end
 function c54569495.damfilter(c)
 	return c:IsSetCard(0x12b) and c:IsType(TYPE_LINK)
 end
--- 效果②的发动检查与操作信息登记：检查自己墓地是否存在「海晶少女」连接怪兽
+-- 效果②的发动检查：检查自己墓地是否存在「海晶少女」连接怪兽
 function c54569495.damtg1(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己墓地是否存在「海晶少女」连接怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c54569495.damfilter,tp,LOCATION_GRAVE,0,1,nil) end

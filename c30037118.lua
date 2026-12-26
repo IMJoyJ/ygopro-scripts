@@ -30,12 +30,12 @@ function s.initial_effect(c)
 	e2:SetOperation(s.operation)
 	c:RegisterEffect(e2)
 end
--- ①效果（非取对象效果的发动检查与目标登记）：检查对方战斗怪兽是否仍与战斗相关且控制权可变更，若是则登记卡片关联与获得控制权的操作信息。
+-- ①效果的发动条件与取对象处理：检查对方战斗怪兽是否仍与战斗相关且控制权可变更，若是则将其设为对象并登记获得控制权的操作信息。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 获取与这张卡战斗的对方怪兽（即对方操控的战斗怪兽）。
 	local bc=Duel.GetBattleMonster(1-tp)
 	if chk==0 then return bc and bc:IsRelateToBattle() and bc:IsControlerCanBeChanged() end
-	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录内部卡片关联（非规则上的取对象），供处理时关联该战斗怪兽。
+	-- 将该战斗怪兽设置为当前效果的对象，建立与效果的关联。
 	Duel.SetTargetCard(bc)
 	-- 登记连锁信息：本效果将变更对象怪兽的控制权，数量为1，供后续时点判定使用。
 	Duel.SetOperationInfo(0,CATEGORY_CONTROL,bc,1,0,0)
@@ -77,11 +77,11 @@ function s.condition2(e,tp,eg,ep,ev,re,r,rp)
 	e:SetLabelObject(bc)
 	return bc and bc:IsControler(1-tp)
 end
--- ②效果（非取对象效果的发动检查与目标登记）：取条件阶段记录的战斗怪兽，若其仍与战斗相关且控制权可变更，则登记卡片关联与获得控制权的操作信息。
+-- ②效果的对象选择：取条件阶段记录的战斗对象，若其仍与战斗相关且控制权可变更，则将其设为对象并登记获得控制权的操作信息。
 function s.target2(e,tp,eg,ep,ev,re,r,rp,chk)
 	local bc=e:GetLabelObject()
 	if chk==0 then return bc and bc:IsRelateToBattle() and bc:IsControlerCanBeChanged() end
-	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录内部卡片关联（非规则上的取对象），供处理时获取该战斗怪兽。
+	-- 将记录的战斗对象（对方怪兽）设置为当前效果的对象。
 	Duel.SetTargetCard(bc)
 	-- 登记连锁信息：本效果将变更对象怪兽的控制权，数量为1。
 	Duel.SetOperationInfo(0,CATEGORY_CONTROL,bc,1,0,0)

@@ -81,7 +81,7 @@ function c55990317.repfilter(c,tp)
 	return c:IsControler(tp) and c:IsOnField()
 		and c:IsReason(REASON_EFFECT) and not c:IsReason(REASON_REPLACE)
 end
--- 代替破坏效果的发动检查与操作信息登记：检查是否有自己场上的卡被效果破坏，且此卡可以被除外
+-- 代替破坏效果的适用检查与选择：检查是否有自己场上的卡被效果破坏且此卡可以被除外，并询问玩家是否适用代替破坏
 function c55990317.desreptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return eg:IsExists(c55990317.repfilter,1,nil,tp)

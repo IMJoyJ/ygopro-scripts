@@ -25,7 +25,7 @@ end
 function c56001930.filter(c,atk)
 	return c:IsFaceup() and c:IsAttackBelow(atk-1)
 end
--- 效果发动的发动检查与操作信息登记，确认是否存在可破坏的怪兽，并建立与召唤怪兽的联系，设置破坏的操作信息
+-- 效果的发动检查与操作信息登记：确认是否存在可破坏的怪兽，建立与召唤怪兽的联系，并设置破坏的操作信息
 function c56001930.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=eg:GetFirst()
 	local atk=tc:GetAttack()
