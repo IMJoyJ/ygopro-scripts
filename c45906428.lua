@@ -94,7 +94,7 @@ function c45906428.activate(e,tp,eg,ep,ev,re,r,rp)
 			Duel.Remove(mat1,POS_FACEUP,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
 			-- 中断当前效果处理，使后续融合召唤处理视为不同时进行（避免时点合并，确保融合召唤成功时点独立）。
 			Duel.BreakEffect()
-			-- 以融合召唤方式将融合怪兽tc表侧表示特殊召唤到己方场上（不检查召唤条件/苏生限制，因为融合召唤本身已满足）。
+			-- 以融合召唤方式将融合怪兽tc表侧表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)
 		else
 			-- 在使用连锁素材的情况下，让玩家从连锁素材提供的替代素材mg3中选择融合怪兽tc所需的融合素材。

@@ -67,7 +67,7 @@ function c45286019.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c45286019.filter),tp,LOCATION_GRAVE+LOCATION_HAND,0,1,1,nil,e,tp)
 	local tc=g:GetFirst()
 	if tc then
-		-- 将选中的怪兽以表侧守备表示特殊召唤到己方场上（不检查召唤条件与苏生限制，因为已经用 IsCanBeSpecialSummoned 验证过）。
+		-- 将选中的怪兽以表侧守备表示特殊召唤到己方场上（正常检查召唤条件与苏生限制，且已用 IsCanBeSpecialSummoned 验证过）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 		-- 对应效果原文：这个效果特殊召唤的怪兽的效果无效化。
 		local e1=Effect.CreateEffect(e:GetHandler())

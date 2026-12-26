@@ -104,7 +104,7 @@ function c53143898.spop(e,tp,eg,ep,ev,re,r,rp)
 		and tc1:IsLocation(LOCATION_GRAVE) and tc2:IsRelateToEffect(e)
 		-- 额外判定墓地对象是否不受“王家长眠之谷”等效果影响（即仍可被特殊召唤），从而决定是否执行特殊召唤。
 		and aux.NecroValleyFilter()(tc2) then
-		-- 将墓地对象以表侧表示形式特殊召唤到己方场上（不检查召唤条件和苏生限制）。
+		-- 将墓地对象以表侧表示形式特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc2,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

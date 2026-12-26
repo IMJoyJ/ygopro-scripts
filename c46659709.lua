@@ -48,7 +48,7 @@ end
 function c46659709.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 以表侧守备表示将此卡特殊召唤到自己场上（不检查召唤条件、不检查苏生限制，作为效果处理）。
+	-- 以表侧守备表示将此卡特殊召唤到自己场上（正常检查召唤条件与苏生限制，作为效果处理）。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 end
 -- 定义检索筛选函数：选择卡组中持有‘银河’字段、是怪兽卡且能够加入手卡的卡片。
