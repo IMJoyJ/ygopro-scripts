@@ -57,7 +57,7 @@ function c4290468.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 第一个效果的处理：将对象怪兽的攻击力变为一半，持续到这个回合的结束阶段。
 function c4290468.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡（对方场上的那只怪兽）。
+	-- 取得效果发动时选择的对象卡（对方场上的那只怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) and tc:IsControler(1-tp) then
 		-- “对方场上表侧表示存在的1只怪兽的攻击力直到这个回合的结束阶段时变成一半数值。”

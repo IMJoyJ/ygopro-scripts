@@ -56,7 +56,7 @@ function c16021142.postg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ②的效果处理：取得对象怪兽，若对象仍与此效果关联（未离场/未失效），则将其表示形式变更（表侧攻击与表侧守备互换）。
 function c16021142.posop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得②效果处理时选择的对象怪兽。
+	-- 取得②效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象怪兽的表示形式进行变更（表侧攻击变为表侧守备，表侧守备变为表侧攻击）。

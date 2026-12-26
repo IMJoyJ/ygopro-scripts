@@ -88,7 +88,7 @@ function c23626223.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ③效果处理：将步骤中选择并仍与效果关联的对象卡进行破坏。
 function c23626223.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得这个效果处理时选择的对象卡。
+	-- 取得这个效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 以效果原因将对象卡破坏。

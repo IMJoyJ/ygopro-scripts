@@ -78,7 +78,7 @@ function c38026562.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：将作为对象的墓地二重怪兽以表侧表示特殊召唤到自己场上。
 function c38026562.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的1张对象卡。
+	-- 取得效果发动时选择的1张对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象怪兽以表侧表示特殊召唤到其持有者（自己）的场上，不检查召唤条件与苏生限制。

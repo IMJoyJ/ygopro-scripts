@@ -85,7 +85,7 @@ function c48086335.settg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：取得选择的对象，若其仍与效果相关，则赋予其可作为魔法卡盖放的效果并执行盖放，最后重置临时效果。
 function c48086335.setop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的那只墓地「古遗物」怪兽。
+	-- 获取效果发动时选择的那只墓地「古遗物」怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 在自己的魔法与陷阱卡区域盖放。

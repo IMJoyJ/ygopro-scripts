@@ -46,7 +46,7 @@ function c38528901.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：先破坏取对象的水属性怪兽，破坏成功后再从卡组选1只「冰结界」怪兽加入手卡，并向对方确认。
 function c38528901.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡（即要破坏的水属性怪兽）。
+	-- 取得效果发动时选择的对象卡（即要破坏的水属性怪兽）。
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象仍与效果相关且仍为表侧水属性怪兽，然后将其破坏；只有破坏成功才执行后续检索。
 	if tc:IsRelateToEffect(e) and c38528901.desfilter(tc) and Duel.Destroy(tc,REASON_EFFECT)~=0 then

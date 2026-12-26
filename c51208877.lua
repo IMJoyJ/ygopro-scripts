@@ -103,7 +103,7 @@ function c51208877.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果②处理时：取得对象怪兽，若仍与效果关联，则将其加入手卡。
 function c51208877.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽。
+	-- 取得效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象怪兽送去其持有者的手卡。

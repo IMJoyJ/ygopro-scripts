@@ -52,7 +52,7 @@ end
 -- 效果处理时，若这张卡仍在墓地且选择的怪兽仍表侧表示且与效果关联，则将这张卡装备给那只怪兽，并给这张卡附加装备对象限制效果。
 function c38679204.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的那只装备对象怪兽。
+	-- 取得效果发动时选择的那只装备对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- 将这张卡作为装备卡装备到对象怪兽上。

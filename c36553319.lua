@@ -83,7 +83,7 @@ function c36553319.rmtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ③的效果处理：将对象怪兽暂时除外，并在结束阶段将其返回场上，同时注册返回用效果。
 function c36553319.rmop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	-- 若对象仍与效果关联，则将其以效果原因暂时除外；成功后才继续设置结束阶段返回处理。
 	if tc:IsRelateToEffect(e) and Duel.Remove(tc,0,REASON_EFFECT+REASON_TEMPORARY)~=0 then

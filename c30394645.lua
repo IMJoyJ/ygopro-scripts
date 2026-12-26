@@ -124,7 +124,7 @@ function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ③效果处理：将对象卡加入手卡，并考虑「王家长眠之谷」等对墓地卡移动的限制。
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取③效果处理时选择的对象卡。
+	-- 获取③效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象卡仍与当前连锁相关，且不受「王家长眠之谷」等效果影响。
 	if tc:IsRelateToChain() and aux.NecroValleyFilter()(tc) then

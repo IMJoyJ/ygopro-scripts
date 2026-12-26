@@ -56,7 +56,7 @@ end
 -- 装备效果的执行：将选择的墓地怪兽作为装备卡装备给这张卡，并使其攻击力上升该怪兽攻击力一半的数值，同时为装备卡添加代号标记
 function c9161357.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象怪兽
+	-- 获取效果发动时选择的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将目标怪兽作为装备卡装备给这张卡，若装备失败则结束处理

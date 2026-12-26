@@ -53,7 +53,7 @@ end
 -- 效果处理：验证对象仍是表侧怪兽且与效果关联；选择并除外1张满足条件的怪兽；若除外成功且成功获得对象控制权，且两者原卡名相同，则对对象附加效果无效和效果无效化处理。
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象怪兽（当前连锁中第一个目标）。
+	-- 获取效果发动时选择的对象怪兽（当前连锁中第一个目标）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() and tc:IsType(TYPE_MONSTER) then
 		-- 向操作玩家显示‘请选择要除外的卡’的提示文字，用于选择除外卡。

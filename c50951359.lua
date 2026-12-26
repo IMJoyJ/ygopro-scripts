@@ -38,7 +38,7 @@ function c50951359.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：将仍与该效果关联的对象怪兽以表侧表示特殊召唤到己方场上。
 function c50951359.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的那1只对象怪兽。
+	-- 获取效果发动时选择的那1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象怪兽以表侧表示特殊召唤到己方场上。

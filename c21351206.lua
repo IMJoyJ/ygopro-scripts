@@ -82,7 +82,7 @@ end
 -- ②的实际处理：若此卡仍与效果关联且对象合法，则将此卡装备给对象怪兽；装备成功后设置一个只能装备给该对象怪兽的装备限制效果，并在标准重置时机消失。
 function c21351206.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc:IsFaceup() and tc:IsControler(tp) and tc:IsRelateToEffect(e) then
 		-- 尝试将此卡作为装备卡装备给对象怪兽；若装备失败则直接结束处理。

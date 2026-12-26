@@ -48,7 +48,7 @@ end
 -- 效果处理：获得选择的对象，若双方仍与效果相关且对象可被叠放，则将对象重叠在这张卡下方作为超量素材；若对象自身有超量素材，则先将那些素材按规则送去墓地。
 function c12744567.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc:IsRelateToEffect(e) and tc:IsType(TYPE_MONSTER) and not tc:IsImmuneToEffect(e) then
 		local og=tc:GetOverlayGroup()

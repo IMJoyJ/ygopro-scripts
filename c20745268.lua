@@ -39,7 +39,7 @@ function c20745268.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：取得效果对象，若对象仍与效果关联，则将其破坏。
 function c20745268.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得本连锁效果处理时选择的对象卡。
+	-- 取得本连锁效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 以效果原因破坏对象卡。

@@ -38,7 +38,7 @@ end
 -- 效果处理：以选择的怪兽的原本攻击力数值为上升值，为这张卡赋予攻击力上升效果，该效果持续到战斗阶段结束。
 function c50491121.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的1只对象怪兽。
+	-- 获取效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsFaceup() and c:IsRelateToEffect(e) and tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- 对应卡片效果原文：‘这张卡的攻击力直到战斗阶段结束时上升选择的怪兽的原本攻击力数值。’

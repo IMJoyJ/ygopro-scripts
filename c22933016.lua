@@ -49,7 +49,7 @@ function c22933016.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ①效果处理：将对象怪兽特殊召唤；若此卡是作为魔法卡发动，则给自己附加直到回合结束只能特殊召唤电子界族怪兽的自肃效果。
 function c22933016.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的第1张对象卡。
+	-- 取得效果发动时选择的第1张对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象怪兽以表侧表示特殊召唤到自己的主要怪兽区。
@@ -109,7 +109,7 @@ function c22933016.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ②效果处理：将作为对象的「“艾”」魔法·陷阱卡加入手牌。
 function c22933016.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡。
+	-- 取得效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象卡加入其持有者的手牌。

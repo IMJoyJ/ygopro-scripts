@@ -50,7 +50,7 @@ end
 -- 效果处理：将对象怪兽暂时除外，并封印其原本的怪兽区域。
 function c13629812.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的1只对象怪兽。
+	-- 取得效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	-- 计算对象怪兽所在怪兽区域的格子位置，转换为全局区域掩码，用于后续无效该区域。
 	local val=aux.SequenceToGlobal(tc:GetControler(),LOCATION_MZONE,tc:GetSequence())
