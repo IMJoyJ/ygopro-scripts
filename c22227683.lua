@@ -40,7 +40,7 @@ function c22227683.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 将本次连锁的操作信息设定为：把1张卡从发动者卡组送去墓地，供后续效果（如星尘龙等）检测。
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,tp,LOCATION_DECK)
 end
--- 效果①的解决处理：从卡组选择1只符合条件的「文具电子人」怪兽送去墓地；送去成功且此卡仍与战斗相关、表侧表示时，根据那只怪兽的等级，让此卡的攻击力·守备力在本次伤害计算期间上升等级×500。
+-- 效果①的处理：从卡组选1只符合条件的「文具电子人」怪兽送去墓地，成功且此卡仍在战斗中并表侧表示时，只在那次伤害计算时上升其等级×500的攻守；无论上述处理是否成功，都会注册直到回合结束时对方受到的战斗伤害变成0的残存效果。
 function c22227683.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 向操作者显示“请选择要送去墓地的卡”的提示，用于选择卡组中的卡。
@@ -63,7 +63,7 @@ function c22227683.operation(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetCode(EFFECT_UPDATE_DEFENSE)
 		c:RegisterEffect(e2)
 	end
-	-- 这个效果的发动后，直到回合结束时对方受到的战斗伤害变成0。②：这张卡战斗破坏对方怪兽的场合才能发动。从自己的手卡·墓地选2只等级不同的「文具电子人」怪兽守备表示特殊召唤。
+	-- 这个效果的发动后，直到回合结束时对方受到的战斗伤害变成0。
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_FIELD)
 	e3:SetCode(EFFECT_AVOID_BATTLE_DAMAGE)
@@ -71,7 +71,7 @@ function c22227683.operation(e,tp,eg,ep,ev,re,r,rp)
 	e3:SetTargetRange(0,1)
 	e3:SetValue(1)
 	e3:SetReset(RESET_PHASE+PHASE_END)
-	-- 将“对方玩家受到的战斗伤害变成0”的永续效果注册到场上，持续到结束阶段。
+	-- 注册直到回合结束时对方玩家受到的战斗伤害变成0的残存效果。
 	Duel.RegisterEffect(e3,tp)
 end
 -- 效果②第一只怪兽的过滤器：从手卡/墓地中选出满足「文具电子人」字段、是怪兽卡、可以以表侧守备表示特殊召唤，且能再选出一只等级不同的「文具电子人」怪兽作为第二只的卡。

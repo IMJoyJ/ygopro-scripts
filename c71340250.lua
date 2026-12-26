@@ -27,7 +27,7 @@ function c71340250.initial_effect(c)
 	e2:SetOperation(c71340250.spop)
 	c:RegisterEffect(e2)
 end
--- 过滤条件：自己场上的机械族怪兽，且解放后能腾出怪兽区域空位（若在主要怪兽区则无此限制）
+-- 过滤条件：机械族怪兽（对方场上需为表侧表示，适配可解放对方怪兽的效果）；若自己主要怪兽区无空位（ft==0），则必须位于自己主要怪兽区以腾出空位
 function c71340250.costfilter(c,tp,ft)
 	return c:IsRace(RACE_MACHINE) and (ft>0 or (c:IsControler(tp) and c:GetSequence()<5)) and (c:IsControler(tp) or c:IsFaceup())
 end
