@@ -130,6 +130,6 @@ function c2819435.spop(e,tp,eg,ep,ev,re,r,rp)
 	if not Duel.IsPlayerCanSpecialSummonMonster(tp,2819436,0xfa,TYPES_TOKEN_MONSTER,2000,2000,6,RACE_WYRM,ATTRIBUTE_WATER) then return end
 	-- 创建1只幻煌龙衍生物（卡号2819436），持有者和控制者均为tp。
 	local token=Duel.CreateToken(tp,2819436)
-	-- 将衍生物以表侧攻击表示特殊召唤到tp的场上（sumtype=0，不检查召唤条件、不检查苏生限制）。
+	-- 将衍生物以表侧攻击表示特殊召唤到tp的场上（sumtype=0，正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 end

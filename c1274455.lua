@@ -58,7 +58,7 @@ function c1274455.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从手牌选择1张满足spfilter的怪兽并返回所选卡组。
 	local g=Duel.SelectMatchingCard(tp,c1274455.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+		-- 将选中的怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
@@ -92,7 +92,7 @@ function c1274455.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得当前连锁中登记的第一张对象卡（即墓地的对象怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+		-- 将对象怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

@@ -34,7 +34,7 @@ end
 function c15721123.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧攻击表示特殊召唤到自己场上（不检查召唤条件与苏生限制），并判断是否特殊召唤成功；成功数大于0才继续赋予免疫效果。
+	-- 将这张卡以表侧攻击表示特殊召唤到自己场上（正常检查召唤条件与苏生限制），并判断是否特殊召唤成功；成功数大于0才继续赋予免疫效果。
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 then
 		-- 这个效果特殊召唤的这张卡不受以这张卡为对象的怪兽的效果影响。
 		local e1=Effect.CreateEffect(c)

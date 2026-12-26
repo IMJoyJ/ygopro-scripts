@@ -51,7 +51,7 @@ function c19186123.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得“幻影解放”①效果的对象卡（唯一的对象）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己场上（sumtype=0，不检查召唤条件/苏生限制）。
+		-- 将对象怪兽以表侧表示特殊召唤到自己场上（sumtype=0，正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

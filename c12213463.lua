@@ -59,7 +59,7 @@ end
 function c12213463.spop1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧攻击/守备表示特殊召唤到自己场上，不检查召唤条件和苏生限制。
+	-- 将这张卡以表侧攻击/守备表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 定义过滤条件：是「蔷薇龙」怪兽、不是「白蔷薇龙」本人、且可以被特殊召唤。

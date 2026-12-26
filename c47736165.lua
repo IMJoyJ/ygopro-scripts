@@ -102,7 +102,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从自己墓地·除外状态选择1只满足条件的「水晶机巧」怪兽（使用王家长眠之谷过滤，排除不能移动的卡）。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter),tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的「水晶机巧」怪兽以表侧表示特殊召唤到自己的怪兽区域（不检查召唤条件与苏生限制）。
+		-- 将选中的「水晶机巧」怪兽以表侧表示特殊召唤到自己的怪兽区域（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

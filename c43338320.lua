@@ -98,7 +98,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 	-- 从自己的手牌/墓地选择1只满足s.filter的「莫忘」怪兽；同时用aux.NecroValleyFilter规避“王家长眠之谷”对墓地移动的限制。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.filter),tp,LOCATION_GRAVE+LOCATION_HAND,0,1,1,nil,e,tp,tc:GetLevel())
-	-- 将选中的「莫忘」怪兽表侧表示特殊召唤到自己场上（不检查召唤条件、不检查苏生限制）。
+	-- 将选中的「莫忘」怪兽表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 end
 -- ③效果的发动条件：必须是自己回合的结束阶段才能发动。

@@ -92,7 +92,7 @@ function c21985407.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从手牌选择1只符合条件的龙族·光属性·7星怪兽。
 	local g=Duel.SelectMatchingCard(tp,c21985407.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if #g>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件，不检查苏生限制）。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

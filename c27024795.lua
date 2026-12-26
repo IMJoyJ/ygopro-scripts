@@ -79,7 +79,7 @@ function c27024795.spop(e,tp,eg,ep,ev,re,r,rp)
 		if tg:GetCount()>0 then
 			-- 中断当前效果处理，使随后的特殊召唤与前段的送墓处理不视为同时进行，以避免错过时点。
 			Duel.BreakEffect()
-			-- 将选中的‘极神’怪兽以表侧表示特殊召唤到己方场上，不检查召唤条件也不检查苏生限制。
+			-- 将选中的‘极神’怪兽以表侧表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 			Duel.SpecialSummon(tg,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end
@@ -113,7 +113,7 @@ function c27024795.spop2(e,tp,eg,ep,ev,re,r,rp)
 	-- 从己方额外卡组中选择1只满足spfilter2条件的‘极神’怪兽作为特殊召唤对象。
 	local g=Duel.SelectMatchingCard(tp,c27024795.spfilter2,tp,LOCATION_EXTRA,0,1,1,nil,e,tp)
 	if #g>0 then
-		-- 将选中的‘极神’怪兽以表侧表示特殊召唤到己方场上，不检查召唤条件也不检查苏生限制。
+		-- 将选中的‘极神’怪兽以表侧表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

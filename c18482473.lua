@@ -123,7 +123,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 				-- 向对方玩家展示加入手卡的怪兽，以确认卡片信息。
 				Duel.ConfirmCards(1-tp,tc)
 			elseif spchk then
-				-- 将选择的「元素英雄」怪兽以表侧攻击表示特殊召唤到自己场上（不检查召唤条件，不检查苏生限制）。
+				-- 将选择的「元素英雄」怪兽以表侧攻击表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 				Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 			end
 		end

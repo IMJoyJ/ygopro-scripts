@@ -54,7 +54,7 @@ function c23850421.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取当前连锁的第一个效果对象，即被选择的那只墓地暗属性怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 由tp玩家以表侧表示将对象怪兽特殊召唤到自己场上，不检查召唤条件与苏生限制。
+		-- 由tp玩家以表侧表示将对象怪兽特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

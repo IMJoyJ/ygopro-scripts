@@ -69,7 +69,7 @@ function c32335697.activate(e,tp,eg,ep,ev,re,r,rp)
 			e1:SetCode(EFFECT_CHANGE_LEVEL)
 			e1:SetValue(tc:GetLevel())
 			token:RegisterEffect(e1)
-			-- 将衍生物以表侧表示特殊召唤到己方场上（不检查召唤条件/苏生限制）。
+			-- 将衍生物以表侧表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end

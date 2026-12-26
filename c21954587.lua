@@ -58,7 +58,7 @@ end
 function c21954587.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 以自身效果的方式将这张卡特殊召唤，不检查召唤条件与苏生限制，表示形式为表侧攻击表示。
+	-- 以自身效果的方式将这张卡特殊召唤，正常检查召唤条件与苏生限制，表示形式为表侧攻击表示。
 	Duel.SpecialSummon(c,SUMMON_VALUE_SELF,tp,tp,false,false,POS_FACEUP)
 end
 -- ②的诱发条件：这张卡以①的效果（自身效果）特殊召唤成功时才能发动，通过召唤类型判断确实是①的效果。

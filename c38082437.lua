@@ -59,7 +59,7 @@ function c38082437.opa(e,tp,eg,ep,ev,re,r,rp)
 		-- 显示‘请选择要特殊召唤的卡’的提示信息，用于引导玩家选择。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		local tc=g:Select(tp,1,1,nil):GetFirst()
-		-- 将选择的「变形斗士」怪兽以表侧攻击表示特殊召唤到自己的主要怪兽区，不检查召唤条件与苏生限制。
+		-- 将选择的「变形斗士」怪兽以表侧攻击表示特殊召唤到自己的主要怪兽区，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

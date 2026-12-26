@@ -66,7 +66,7 @@ function c19221310.spop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=g:GetFirst()
 	-- 将选择的卡以效果原因送去墓地，并检查是否成功送墓、该卡确实在墓地、以及这张卡仍与效果关联，以决定是否继续特殊召唤。
 	if Duel.SendtoGrave(tc,REASON_EFFECT)~=0 and tc:IsLocation(LOCATION_GRAVE) and c:IsRelateToEffect(e) then
-		-- 将这张卡以表侧攻击表示特殊召唤到自己场上；不检查召唤条件与苏生限制。
+		-- 将这张卡以表侧攻击表示特殊召唤到自己场上；正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

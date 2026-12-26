@@ -68,7 +68,7 @@ function c21715135.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 玩家从卡组选择1张满足filter条件的「我我我」怪兽。
 	local g=Duel.SelectMatchingCard(tp,c21715135.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽正面表示特殊召唤到玩家tp的场上（不检查召唤条件，不检查苏生限制，sumtype为0）。
+		-- 将选中的怪兽正面表示特殊召唤到玩家tp的场上（正常检查召唤条件与苏生限制，sumtype为0）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

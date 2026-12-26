@@ -34,7 +34,7 @@ function c18063928.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从手牌中选择1张满足c18063928.filter条件的4星怪兽（不取对象，仅在处理时选择）。
 	local g=Duel.SelectMatchingCard(tp,c18063928.filter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

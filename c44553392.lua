@@ -57,7 +57,7 @@ function c44553392.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 显示“请选择要特殊召唤的卡”的选择提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			local sg1=sg:Select(tp,1,1,nil)
-			-- 将选中的「维萨斯-斯塔弗罗斯特」以表侧表示特殊召唤到己方场上（不检查召唤条件与苏生限制）。
+			-- 将选中的「维萨斯-斯塔弗罗斯特」以表侧表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(sg1,0,tp,tp,false,false,POS_FACEUP)
 		elseif not tc:IsOriginalCodeRule(65815684) and #ag>0
 			-- 在破坏对象的原本卡名不是「维舍斯-阿修特罗德」且己方场上有「维舍斯-阿修特罗德」时，询问玩家是否选择怪兽上升攻击力。

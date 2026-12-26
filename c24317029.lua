@@ -30,7 +30,7 @@ function c24317029.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从己方卡组中选出1张符合过滤条件且可以特殊召唤的怪兽卡。
 	local g=Duel.SelectMatchingCard(tp,c24317029.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选出的怪兽以表侧表示特殊召唤到己方场上，不进行召唤条件检查、也不进行苏生限制检查。
+		-- 将选出的怪兽以表侧表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

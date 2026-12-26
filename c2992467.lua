@@ -73,7 +73,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local p=c:GetReasonCard():GetSummonPlayer()
 	if c:IsRelateToChain()
-		-- 执行特殊召唤：由效果发动者将这张卡特殊召唤到连接召唤玩家的对方场上（表侧守备，不检查召唤条件与苏生限制），成功时继续执行后续处理。
+		-- 执行特殊召唤：由效果发动者将这张卡特殊召唤到连接召唤玩家的对方场上（表侧守备，正常检查召唤条件与苏生限制），成功时继续执行后续处理。
 		and Duel.SpecialSummon(c,SUMMON_VALUE_SELF,tp,1-p,false,false,POS_FACEUP_DEFENSE)>0 then
 		c:RegisterFlagEffect(id,RESET_EVENT+RESETS_WITHOUT_TEMP_REMOVE,0,1)
 	end

@@ -130,7 +130,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从卡组中选择1张符合条件的「弹丸」怪兽。
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到我方场上（不检查召唤条件与苏生限制）。
+		-- 将选择的怪兽以表侧表示特殊召唤到我方场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

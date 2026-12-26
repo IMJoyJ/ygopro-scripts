@@ -71,7 +71,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			local sg=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 			-- 特殊召唤后洗切手卡（因手卡被展示过且发生了移动，重置手卡顺序）。
 			Duel.ShuffleHand(tp)
-			-- 将选择的怪兽以表侧表示特殊召唤到己方场上，不检查召唤条件、不检查苏生限制。
+			-- 将选择的怪兽以表侧表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 			Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end

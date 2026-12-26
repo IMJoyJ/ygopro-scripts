@@ -60,7 +60,7 @@ function c34130561.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从自己的手卡·墓地选择1只满足spfilter条件（龙族·5星且可守备表示特殊召唤）且不受王家长眠之谷影响的怪兽，作为特殊召唤对象；选择结果存入g。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c34130561.spfilter),tp,LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的1只怪兽以表侧守备表示特殊召唤到自己场上，不进行召唤条件检查和苏生限制检查，完成②效果的处理。
+		-- 将选择的1只怪兽以表侧守备表示特殊召唤到自己场上，正常检查召唤条件与苏生限制，完成②效果的处理。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 	end
 end

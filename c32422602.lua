@@ -55,7 +55,7 @@ end
 function c32422602.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 以不检查召唤条件、不检查苏生限制的方式，将这张卡以表侧表示特殊召唤到发动者/控制者的场上。
+		-- 将这张卡以表侧表示特殊召唤到发动者/控制者的场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

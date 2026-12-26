@@ -94,7 +94,7 @@ function c1683982.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从卡组中选择1张符合条件的爬虫类族怪兽。
 	local g=Duel.SelectMatchingCard(tp,c1683982.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧攻击表示特殊召唤到自己场上（不检查召唤条件，不检查苏生限制）。
+		-- 将选择的怪兽以表侧攻击表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

@@ -75,7 +75,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.SendtoGrave(gc,REASON_EFFECT)~=0 and gc:IsLocation(LOCATION_GRAVE)
 			-- 继续确认：墓地对象仍与该效果有关联、对象是怪兽类型，且墓地的对象不受「王家长眠之谷」等使其无法特殊召唤的效果影响，才执行特召。
 			and tc:IsRelateToEffect(e) and tc:IsType(TYPE_MONSTER) and aux.NecroValleyFilter()(tc) then
-			-- 将墓地的对象怪兽以表侧攻击表示特殊召唤到己方场上（不检查召唤条件，不检查苏生限制）。
+			-- 将墓地的对象怪兽以表侧攻击表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end

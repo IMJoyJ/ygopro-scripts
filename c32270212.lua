@@ -63,7 +63,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		-- 让玩家从候选集合中选择1至ct张卡，并通过 aux.dncheck 确保所选卡片卡名互不相同。
 		local sg=g:SelectSubGroup(tp,aux.dncheck,false,1,ct)
-		-- 将选中的怪兽以表侧表示特殊召唤到自己的场上（不检查召唤条件，不检查苏生限制）。
+		-- 将选中的怪兽以表侧表示特殊召唤到自己的场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 	end
 	if e:IsHasType(EFFECT_TYPE_ACTIVATE) then

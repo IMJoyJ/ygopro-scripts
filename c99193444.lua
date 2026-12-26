@@ -71,7 +71,7 @@ end
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧表示特殊召唤到自己场上（不检查召唤条件/苏生限制，无特殊召唤类型）。
+	-- 将这张卡以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制，无特殊召唤类型）。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- ②效果的COST过滤：从卡组中选择1只「海皇」或「水精鳞」怪兽且能够作为COST送入墓地。

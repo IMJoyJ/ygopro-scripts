@@ -126,7 +126,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	tc:SetMaterial(Group.FromCards(c))
 	-- 将场上的「纯爱妖精」叠放在所选择的超量怪兽下方，作为其超量素材。
 	Duel.Overlay(tc,Group.FromCards(c))
-	-- 将选择的超量怪兽以超量召唤方式表侧表示特殊召唤到自己的场上（不检查召唤条件/苏生限制），并完成超量召唤手续。
+	-- 将选择的超量怪兽以超量召唤方式表侧表示特殊召唤到自己的场上（正常检查召唤条件与苏生限制），并完成超量召唤手续。
 	Duel.SpecialSummon(tc,SUMMON_TYPE_XYZ,tp,tp,false,false,POS_FACEUP)
 	tc:CompleteProcedure()
 	-- 如果展示的速攻魔法卡不受此效果影响且可以作为超量素材，则将该速攻魔法也叠放在超量怪兽下方，作为其超量素材。

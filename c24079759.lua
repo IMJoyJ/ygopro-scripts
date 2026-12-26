@@ -42,7 +42,7 @@ function c24079759.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 实际去除场上1个超量素材（双方各算1区域），并确认这张卡仍然存在于合法区域且与效果有联系。
 	if Duel.RemoveOverlayCard(tp,1,1,1,1,REASON_EFFECT)~=0 and c:IsRelateToEffect(e) then
-		-- 将这张卡以表侧表示特殊召唤到其持有者的主要怪兽区（不检查召唤条件、不检查苏生限制）。
+		-- 将这张卡以表侧表示特殊召唤到其持有者的主要怪兽区（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

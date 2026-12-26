@@ -64,7 +64,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			Duel.BreakEffect()
 			-- 创建“行车时间表衍生物”的衍生物卡片，卡号为id+o。
 			local token=Duel.CreateToken(tp,id+o)
-			-- 将衍生物特殊召唤到对方场上（1-tp），表侧表示，不检查召唤条件。
+			-- 将衍生物特殊召唤到对方场上（1-tp），表侧表示，正常检查召唤条件与苏生限制。
 			Duel.SpecialSummon(token,0,tp,1-tp,false,false,POS_FACEUP)
 		end
 	end

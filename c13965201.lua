@@ -66,7 +66,7 @@ function c13965201.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 向玩家发送选择要特殊召唤的卡的提示消息。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		local sg=g:Select(tp,1,1,nil)
-		-- 将选择的「不知火」怪兽以表侧表示特殊召唤到自己的场上（不检查召唤条件与苏生限制）。
+		-- 将选择的「不知火」怪兽以表侧表示特殊召唤到自己的场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 	end
 	if not e:IsHasType(EFFECT_TYPE_ACTIVATE) then return end

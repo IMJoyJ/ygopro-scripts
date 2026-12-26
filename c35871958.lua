@@ -82,7 +82,7 @@ function c35871958.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从自己卡组中选择1张满足spfilter条件的「鬼计」怪兽，作为即将特殊召唤的卡。
 	local g=Duel.SelectMatchingCard(tp,c35871958.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以里侧守备表示特殊召唤到自己的怪兽区（不检查召唤条件、不限制苏生，若失败则数量为0）。
+		-- 将选择的怪兽以里侧守备表示特殊召唤到自己的怪兽区（正常检查召唤条件与苏生限制，若失败则数量为0）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)
 		-- 将里侧守备表示特殊召唤的卡展示给对方玩家确认，以符合规则中里侧特殊召唤需向对手公开卡片的流程。
 		Duel.ConfirmCards(1-tp,g)

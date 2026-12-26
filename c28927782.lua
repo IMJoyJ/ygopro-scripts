@@ -81,7 +81,7 @@ function c28927782.efop(e,tp,eg,ep,ev,re,r,rp)
 		-- 获取特殊召唤分支选定的连锁对象（魔陷区的龙骑兵团怪兽卡）。
 		local tc=Duel.GetFirstTarget()
 		if tc and tc:IsRelateToEffect(e) then
-			-- 将对象龙骑兵团怪兽卡以表侧守备表示特殊召唤到自己的主要怪兽区（不检查召唤条件，不检查苏生限制）。
+			-- 将对象龙骑兵团怪兽卡以表侧守备表示特殊召唤到自己的主要怪兽区（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 		end
 	else

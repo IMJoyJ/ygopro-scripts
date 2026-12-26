@@ -60,7 +60,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,id+o,0,TYPES_TOKEN_MONSTER,0,0,1,RACE_FIEND,ATTRIBUTE_LIGHT) then
 		-- 创建「刻魔衍生物」（卡号为id+o，恶魔族·光·1星·攻/守0）的Token，控制者为tp。
 		local token=Duel.CreateToken(tp,id+o)
-		-- 将token以表侧攻击表示特殊召唤到tp场上（不检查召唤条件与苏生限制）。
+		-- 将token以表侧攻击表示特殊召唤到tp场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 	end
 	-- 这个回合，自己不用恶魔族怪兽不能攻击宣言。②：这张卡在墓地存在的状态，自己场上的表侧表示的「刻魔」怪兽被对方的效果破坏的场合才能发动。这张卡在自己场上盖放。
