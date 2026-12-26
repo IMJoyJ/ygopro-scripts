@@ -33,7 +33,7 @@ function c94561645.activate(e,tp,eg,ep,ev,re,r,rp)
 		if tc:IsType(TYPE_MONSTER) and tc:IsSummonable(true,nil)
 			-- 若抽到的卡是怪兽且可以通常召唤，则提示玩家选择是否进行通常召唤
 			and Duel.SelectYesNo(tp,aux.Stringid(94561645,0)) then  --"是否表侧攻击表示通常召唤？"
-			-- 中断当前效果处理，使后续的召唤处理不与抽卡同时进行（防止错时点）
+			-- 插入效果处理间断，使后续的召唤处理不与抽卡同时进行
 			Duel.BreakEffect()
 			-- 让玩家将该怪兽表侧攻击表示通常召唤（无视每回合通常召唤次数限制）
 			Duel.Summon(tp,tc,true,nil)

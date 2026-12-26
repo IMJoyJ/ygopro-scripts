@@ -99,7 +99,7 @@ function s.tgop(e,tp,eg,ep,ev,re,r,rp)
 		-- 选择自己场上1只表侧表示且符合条件的“太阳神之翼神龙”。
 		local sg2=Duel.SelectMatchingCard(tp,s.tgfilter2,tp,LOCATION_MZONE,0,1,1,nil)
 		if #sg2>0 then
-			-- 中断当前效果链，使“翼神龙”被送墓的时点不会被前一个送墓动作的连锁错过。
+			-- 插入效果处理间断，使「翼神龙」送墓与前一个送墓动作视为「那之后」的不同时处理。
 			Duel.BreakEffect()
 			-- 将选中的“太阳神之翼神龙”以效果送去墓地。
 			Duel.SendtoGrave(sg2,REASON_EFFECT)

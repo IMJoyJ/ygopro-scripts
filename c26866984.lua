@@ -77,7 +77,7 @@ function c26866984.spop(e,tp,eg,ep,ev,re,r,rp)
 		if (ct>=2 and g:GetCount()>0) or ct==3 then
 			-- 当解放数量达到2只以上且对方场上有卡时，询问玩家是否发动破坏效果；若选是则进入破坏处理。
 			if ct>=2 and g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(26866984,1)) then  --"是否选对方场上1张卡破坏？"
-				-- 中断当前效果处理，使后续的破坏结算视为另开连锁，避免错时点。
+				-- 插入效果处理间断，使后续的破坏结算视为不同时处理。
 				Duel.BreakEffect()
 				-- 弹出选择提示，告知玩家选择要破坏的卡。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
@@ -89,7 +89,7 @@ function c26866984.spop(e,tp,eg,ep,ev,re,r,rp)
 			end
 			-- 当解放数量为3只且玩家可以抽卡时，询问玩家是否发动‘自己抽2张’的效果；若选是则进入抽卡处理。
 			if ct==3 and Duel.IsPlayerCanDraw(tp,2) and Duel.SelectYesNo(tp,aux.Stringid(26866984,2)) then  --"是否从卡组抽2张？"
-				-- 中断当前效果处理，使后续的抽卡结算视为另开连锁，避免错时点。
+				-- 插入效果处理间断，使后续的抽卡结算视为不同时处理。
 				Duel.BreakEffect()
 				-- 让自己以效果原因从卡组抽2张卡。
 				Duel.Draw(tp,2,REASON_EFFECT)

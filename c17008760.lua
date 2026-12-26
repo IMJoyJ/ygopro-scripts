@@ -38,7 +38,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 				and tc:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
 				-- 弹出‘是否把那张卡盖放？’的选择，只有玩家同意才执行后续特殊召唤。
 				and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否把那张卡盖放？"
-				-- 中断当前效果处理，使之后的特殊召唤不与取除素材视为同时处理，以避免错过召唤成功的时点。
+				-- 插入效果处理间断，使之后的特殊召唤不与取除素材视为同时处理。
 				Duel.BreakEffect()
 				-- 将该怪兽卡以里侧守备表示特殊召唤到自己场上（不附加召唤类型，但检查召唤条件和苏生限制）。
 				Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)

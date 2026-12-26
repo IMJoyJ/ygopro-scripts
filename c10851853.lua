@@ -87,7 +87,7 @@ function s.activate2(e,tp,eg,ep,ev,re,r,rp)
 	local tg=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
 	-- 如果关联对象仍有剩余，且成功将对象卡放置到持有者卡组底部，则继续执行后续抽卡。
 	if #tg>0 and aux.PlaceCardsOnDeckBottom(tp,tg)>0 then
-		-- 中断当前效果处理流程，使回卡组与抽卡不在同一时点处理，避免错过抽卡时点。
+		-- 插入效果处理间断，使回卡组与抽卡不在同一时点处理。
 		Duel.BreakEffect()
 		-- 自己从卡组抽1张卡，抽卡原因标记为效果。
 		Duel.Draw(tp,1,REASON_EFFECT)

@@ -49,7 +49,7 @@ function c27104921.operation(e,tp,eg,ep,ev,re,r,rp)
 		local ct=c:GetCounter(0x61)
 		-- 当指示物数量为1时，询问玩家是否宣言卡名并使同名卡的效果无效化。
 		if ct==1 and Duel.SelectYesNo(tp,aux.Stringid(27104921,0)) then  --"是否宣言卡名无效化？"
-			-- 中断当前效果链处理，使后续的宣言卡名/特殊召唤等操作视为新的效果处理时点，避免错过时点并保证连锁正确。
+			-- 插入效果处理间断，使后续的宣言卡名/特殊召唤等操作视为新的效果处理时点。
 			Duel.BreakEffect()
 			-- 向玩家发送选择提示：请宣言一个卡名（用于Duel.AnnounceCard的交互）。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CODE)  --"请宣言一个卡名"

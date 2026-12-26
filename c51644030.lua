@@ -68,7 +68,7 @@ function c51644030.atkop2(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e1)
 		if c:IsRelateToEffect(e) and not tc:IsHasEffect(EFFECT_REVERSE_UPDATE) then
-			-- 中断当前效果处理，使之后的“除外自己”与之前的“下降攻击力”不在同一时点处理，避免错过时点。
+			-- 插入效果处理间断，使之后的“除外自己”与之前的“下降攻击力”不在同一时点处理。
 			Duel.BreakEffect()
 			-- 以“效果+暂时”的原因将此卡除外；若除外成功，则继续设置下个准备阶段返回的处理。
 			if Duel.Remove(c,0,REASON_EFFECT+REASON_TEMPORARY)~=0 then

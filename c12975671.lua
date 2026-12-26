@@ -98,7 +98,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		if tc:IsLocation(LOCATION_HAND) and c:IsRelateToChain() and c:IsFaceup() and c:IsType(TYPE_MONSTER)
 			-- 判断此卡是否能够变成里侧守备表示，并询问玩家是否要变成里侧守备表示；若玩家选择是，则继续处理。
 			and c:IsCanTurnSet() and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否变成里侧守备表示？"
-			-- 中断当前效果处理，使后续的变里侧守备表示作为独立处理（避免错过时点）。
+			-- 插入效果处理间断，使后续的变里侧守备表示作为独立处理。
 			Duel.BreakEffect()
 			-- 将这张卡变成里侧守备表示。
 			Duel.ChangePosition(c,POS_FACEDOWN_DEFENSE)

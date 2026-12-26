@@ -75,7 +75,7 @@ function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 		-- 将对象怪兽表侧表示除外并判断自身是否仍与连锁有联系
 		and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and c:IsRelateToChain()
 		and (tc:IsLocation(LOCATION_REMOVED) or tc:IsType(TYPE_TOKEN)) then
-		-- 中断当前效果
+		-- 插入效果处理间断，使除外怪兽与后续移动位置等处理视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 计算自身从对方视角来看的区域列序号
 		local seq=4-aux.MZoneSequence(c:GetSequence())
@@ -120,7 +120,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 原本持有者从额外卡组选择1只「具象天使」怪兽
 		local g=Duel.SelectMatchingCard(p,s.spfilter,p,LOCATION_EXTRA,0,1,1,nil,e,p,p)
 		if g:GetCount()>0 then
-			-- 中断当前效果
+			-- 插入效果处理间断，使后续从额外卡组特殊召唤怪兽视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 原本持有者将选中的怪兽表侧表示特殊召唤
 			Duel.SpecialSummon(g,0,p,p,false,false,POS_FACEUP)

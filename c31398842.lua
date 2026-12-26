@@ -97,7 +97,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			and not tc:IsHasEffect(EFFECT_NECRO_VALLEY)
 			-- 询问玩家是否将该超量怪兽特殊召唤
 			and Duel.SelectYesNo(tp,aux.Stringid(id,3)) then  --"是否特殊召唤？"
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使后续特殊召唤该超量怪兽视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 将该超量怪兽表侧守备表示特殊召唤
 			Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE)

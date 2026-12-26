@@ -73,7 +73,7 @@ function s.tdop(e,tp,eg,ep,ev,re,r,rp)
 			-- 让对方玩家从自身场上选择1张可解放的卡
 			local sg=Duel.SelectReleaseGroupEx(1-tp,nil,1,1,REASON_RULE,false,nil)
 			if sg:GetCount()>0 then
-				-- 中断当前效果处理，使解放动作与回卡组动作视为不同时处理（避免错时点问题）
+				-- 插入效果处理间断，使解放动作与回卡组动作视为不同时处理
 				Duel.BreakEffect()
 				-- 显示对方选中的要解放的卡被选中的动画效果
 				Duel.HintSelection(sg)

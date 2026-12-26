@@ -44,7 +44,7 @@ function c48497555.activate(e,tp,eg,ep,ev,re,r,rp)
 	end
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) and c:IsCanTurnSet() then
-		-- 中断当前效果的连续处理，使接下来的盖放操作与之前的破坏处理分为不同时点，以正确触发时点（避免错过时点）。
+		-- 插入效果处理间断的连续处理，使接下来的盖放操作与之前的破坏处理分为不同时点，以正确触发时点。
 		Duel.BreakEffect()
 		c:CancelToGrave()
 		-- 将本卡变为里侧表示，即直接盖放到魔法与陷阱区域。

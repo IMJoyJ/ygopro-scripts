@@ -49,7 +49,7 @@ function c39761138.rmop(e,tp,eg,ep,ev,re,r,rp)
 		-- 将选择的卡片以表侧表示除外（除外原因为效果）。
 		Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)
 		if e:GetLabel()==1 then
-			-- 中断当前效果处理，使追加伤害与前面除外处理作为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使追加伤害与前面除外处理作为不同时处理。
 			Duel.BreakEffect()
 			-- 给予对方玩家500点效果伤害。
 			Duel.Damage(1-tp,500,REASON_EFFECT)

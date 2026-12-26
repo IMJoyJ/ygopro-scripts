@@ -58,7 +58,7 @@ function c51916032.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取对方魔法与陷阱区域里侧表示且位于通常魔陷区的所有卡片。
 	local cg=Duel.GetMatchingGroup(c51916032.cffilter,tp,0,LOCATION_SZONE,nil)
 	if cg:GetCount()>0 then
-		-- 中断当前效果，使后续特殊召唤处理与之前的检索确认处理视为不同时点，避免错过时点。
+		-- 插入效果处理间断，使后续特殊召唤处理与之前的检索确认处理视为不同时点。
 		Duel.BreakEffect()
 		-- 让对方玩家确认那些里侧表示的卡片。
 		Duel.ConfirmCards(tp,cg)

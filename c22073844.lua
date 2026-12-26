@@ -102,7 +102,7 @@ function c22073844.desop(e,tp,eg,ep,ev,re,r,rp)
 		local dg=Duel.GetOperatedGroup()
 		local dam=dg:FilterCount(c22073844.damfilter,nil)*800
 		if dam>0 then
-			-- 中断当前效果处理，使后续伤害处理与之前的破坏分步进行，避免错过时点。
+			-- 插入效果处理间断，使后续伤害处理与之前的破坏分步进行。
 			Duel.BreakEffect()
 			-- 给与对方玩家（1-tp）相当于 dam 点的效果伤害。
 			Duel.Damage(1-tp,dam,REASON_EFFECT)

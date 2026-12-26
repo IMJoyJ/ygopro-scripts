@@ -44,7 +44,7 @@ function c49776811.ctop(e,tp,eg,ep,ev,re,r,rp)
 		local dg=Duel.GetMatchingGroup(Card.IsType,tp,LOCATION_DECK,0,nil,TYPE_MONSTER)
 		-- 若拼图指示物为1个且卡组存在怪兽，询问玩家是否从卡组选1只怪兽在卡组最上面放置
 		if ct==1 and dg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(49776811,0)) then  --"是否从卡组选1只怪兽在卡组最上面放置？"
-			-- 中断当前效果处理，使之后的处理视为不同时处理（避免错过时点）
+			-- 插入效果处理间断，使之后的处理视为不同时处理
 			Duel.BreakEffect()
 			-- 提示玩家「请选择要放置在卡组最上面的怪兽」
 			Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(49776811,4))  --"请选择要放置在卡组最上面的怪兽"
@@ -61,7 +61,7 @@ function c49776811.ctop(e,tp,eg,ep,ev,re,r,rp)
 		end
 		-- 若拼图指示物为2个且自己可以抽卡，询问玩家是否从卡组抽1张
 		if ct==2 and Duel.IsPlayerCanDraw(tp,1) and Duel.SelectYesNo(tp,aux.Stringid(49776811,1)) then  --"是否从卡组抽1张？"
-			-- 中断当前效果处理，使之后的抽卡视为不同时处理（避免错过时点）
+			-- 插入效果处理间断，使之后的抽卡视为不同时处理
 			Duel.BreakEffect()
 			-- 自己以效果从卡组抽1张
 			Duel.Draw(tp,1,REASON_EFFECT)
@@ -70,7 +70,7 @@ function c49776811.ctop(e,tp,eg,ep,ev,re,r,rp)
 		local mg=Duel.GetMatchingGroup(c49776811.mfilter,tp,LOCATION_DECK,0,nil)
 		-- 若拼图指示物为3个且卡组存在可加入手卡的怪兽，询问玩家是否从卡组把1只怪兽加入手卡
 		if ct==3 and mg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(49776811,2)) then  --"是否从卡组把1只怪兽加入手卡？"
-			-- 中断当前效果处理，使之后的处理视为不同时处理（避免错过时点）
+			-- 插入效果处理间断，使之后的处理视为不同时处理
 			Duel.BreakEffect()
 			-- 提示玩家「请选择要加入手牌的卡」
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
@@ -86,7 +86,7 @@ function c49776811.ctop(e,tp,eg,ep,ev,re,r,rp)
 		local cg=Duel.GetMatchingGroup(Card.IsAbleToHand,tp,LOCATION_DECK,0,nil)
 		-- 若拼图指示物为4个且卡组存在可加入手卡的卡，询问玩家是否从卡组选1张卡加入手卡
 		if ct==4 and cg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(49776811,3)) then  --"是否从卡组选1张卡加入手卡？"
-			-- 中断当前效果处理，使之后的处理视为不同时处理（避免错过时点）
+			-- 插入效果处理间断，使之后的处理视为不同时处理
 			Duel.BreakEffect()
 			-- 提示玩家「请选择要加入手牌的卡」
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

@@ -31,7 +31,7 @@ function c33543890.extraop(e,tp)
 	local g=Duel.GetMatchingGroup(c33543890.tgfilter,tp,LOCATION_REMOVED,0,nil)
 	-- 判断是否存在符合条件的除外“龙辉巧”怪兽，并让玩家决定是否执行送墓效果。
 	if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(33543890,1)) then  --"是否选除外的怪兽回到墓地？"
-		-- 中断当前效果处理，使后续“回到墓地”的操作与特殊召唤处理分离开，避免时点被占用或错过。
+		-- 插入效果处理间断，使后续“回到墓地”的操作与特殊召唤处理分离开。
 		Duel.BreakEffect()
 		-- 向玩家显示“选择要送去墓地的卡”的提示消息，为接下来的选卡操作提供界面提示。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

@@ -105,7 +105,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 			and tc:IsCanBeSpecialSummoned(e,0,tp,false,false)
 			-- 询问玩家是否将加入手卡的那只怪兽特殊召唤
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否特殊召唤？"
-			-- 中断当前效果处理，使后续的特殊召唤与加入手卡不作为同时处理（避免错时点）
+			-- 插入效果处理间断，使后续的特殊召唤与加入手卡不作为同时处理
 			Duel.BreakEffect()
 			-- 将加入手卡的那只怪兽以正面攻击表示特殊召唤到自己场上
 			Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)

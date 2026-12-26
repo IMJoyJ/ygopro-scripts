@@ -64,7 +64,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 显示“请选择要特殊召唤的卡”的提示，让对方选择要特殊召唤的怪兽。
 			Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			local sc2=g:Select(1-tp,1,1,nil):GetFirst()
-			-- 中断当前效果链路，使对方随后的特殊召唤视为不同时处理，避免与此前的处理错开时点造成规则问题。
+			-- 插入效果处理间断路，使对方随后的特殊召唤视为不同时处理。
 			Duel.BreakEffect()
 			-- 将对方选择的怪兽以表侧攻击表示或里侧守备表示特殊召唤到对方对应的镜像纵列主要怪兽区域。
 			Duel.SpecialSummon(sc2,0,1-tp,1-tp,false,false,POS_FACEUP_ATTACK+POS_FACEDOWN_DEFENSE,2^sq)

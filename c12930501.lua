@@ -125,7 +125,7 @@ function c12930501.spop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.IsExistingMatchingCard(c12930501.tgfilter,tp,0,LOCATION_MZONE,1,nil)
 			-- 询问当前玩家是否选择对方场上1只怪兽送去墓地，对应“那之后，可以选对方场上1只怪兽送去墓地”。
 			and Duel.SelectYesNo(tp,aux.Stringid(12930501,2)) then  --"是否选对方怪兽送去墓地？"
-			-- 中断当前效果处理，使后续“送对方怪兽去墓地”的处理不视为同一效果中的连续处理，避免错过时点。
+			-- 插入效果处理间断，使后续“送对方怪兽去墓地”的处理不视为同一效果中的连续处理。
 			Duel.BreakEffect()
 			-- 弹出选择提示，告知玩家要选择送去墓地的对方怪兽。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

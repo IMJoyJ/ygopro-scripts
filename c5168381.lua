@@ -49,7 +49,7 @@ function c5168381.activate(e,tp,eg,ep,ev,re,r,rp)
 	if tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)>0 and g:GetCount()>0
 		-- 询问玩家是否从卡组把1只恶魔族怪兽送去墓地。
 		and Duel.SelectYesNo(tp,aux.Stringid(5168381,0)) then  --"是否从卡组把1只恶魔族怪兽送去墓地？"
-		-- 中断当前效果处理，使后续操作视为不同时处理，避免错时点。
+		-- 插入效果处理间断，使后续操作视为不同时处理。
 		Duel.BreakEffect()
 		-- 提示玩家选择要送去墓地的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

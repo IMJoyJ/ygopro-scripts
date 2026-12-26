@@ -48,7 +48,7 @@ function c34688023.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从自己的手卡中选择1张可以返回卡组的卡。
 	local g=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 中断当前效果，使之后返回卡组的处理视为不同时处理，避免错时点。
+		-- 插入效果处理间断，使之后返回卡组的处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 让玩家选择将选中的卡返回卡组最上面还是最下面，选择0代表返回最上面。
 		if Duel.SelectOption(tp,aux.Stringid(34688023,1),aux.Stringid(34688023,2))==0 then  --"回卡组最上面/回卡组最下面"

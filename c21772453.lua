@@ -84,7 +84,7 @@ function c21772453.operation(e,tp,eg,ep,ev,re,r,rp)
 			local g=Duel.GetMatchingGroup(c21772453.desfilter,tp,0,LOCATION_ONFIELD,nil)
 			-- 当对方场上有魔法·陷阱卡时，询问玩家是否选择破坏其中1张，只有选择“是”才继续执行破坏。
 			if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(21772453,1)) then  --"是否选对方场上1张魔法·陷阱卡破坏？"
-				-- 中断当前效果处理，使后续的破坏操作作为独立效果处理，避免因连续操作导致错过时点。
+				-- 插入效果处理间断，使后续的破坏操作作为独立效果处理。
 				Duel.BreakEffect()
 				local sg=g:Select(tp,1,1,nil)
 				-- 手动展示被选定为破坏对象的卡，并记录该卡被选为对象（广义）。

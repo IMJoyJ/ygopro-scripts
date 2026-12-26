@@ -104,7 +104,7 @@ function c3828844.spop(e,tp,eg,ep,ev,re,r,rp)
 		if c:IsLocation(LOCATION_HAND+LOCATION_DECK) or (not c:IsLocation(LOCATION_GRAVE) and c:IsFacedown()) then return end
 		-- 询问玩家是否将这张被解放的卡叠放在特召怪兽下面作为超量素材（对应“那之后，可以把这张卡在那只怪兽下面重叠作为超量素材”）。
 		if Duel.SelectYesNo(tp,aux.Stringid(3828844,2)) then  --"是否把这张卡重叠作为超量素材？"
-			-- 中断当前效果处理，使后续的叠放处理与特殊召唤视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续的叠放处理与特殊召唤视为不同时处理。
 			Duel.BreakEffect()
 			if not tc:IsImmuneToEffect(e) then
 				-- 将这张卡作为超量素材叠放到已特殊召唤的怪兽下面，完成叠放操作。

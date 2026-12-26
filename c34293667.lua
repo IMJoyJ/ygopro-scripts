@@ -94,7 +94,7 @@ function c34293667.tgop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c34293667.thfilter),tp,LOCATION_GRAVE,0,nil)
 		-- 若存在可加入手卡的墓地水属性怪兽，则询问发动玩家是否选择1只加入手卡。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(34293667,1)) then  --"是否从墓地选1只水属性怪兽加入手卡？"
-			-- 中断当前效果处理，使‘从卡组送墓’与‘从墓地加入手卡’视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使‘从卡组送墓’与‘从墓地加入手卡’视为不同时处理。
 			Duel.BreakEffect()
 			-- 向发动玩家显示‘请选择要加入手牌的卡’的提示，用于卡片选择界面。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

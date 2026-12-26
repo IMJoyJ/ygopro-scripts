@@ -79,7 +79,7 @@ function c4682617.activate(e,tp,eg,ep,ev,re,r,rp)
 		local ft=math.min((Duel.GetLocationCount(tp,LOCATION_MZONE)),sg:GetClassCount(Card.GetCode))
 		-- 当实际加入手卡数量大于0、可特殊召唤上限大于0，且玩家确认选择“是”时，才执行特殊召唤处理。
 		if sct>0 and ft>0 and Duel.SelectYesNo(tp,aux.Stringid(4682617,0)) then  --"是否特殊召唤？"
-			-- 中断当前效果处理，使后续的特殊召唤作为独立处理，避免错过时点（相当于分步处理）。
+			-- 插入效果处理间断，使后续的特殊召唤作为独立处理。
 			Duel.BreakEffect()
 			-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 			if Duel.IsPlayerAffectedByEffect(tp,59822133) then ft=1 end

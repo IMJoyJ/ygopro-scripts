@@ -79,7 +79,7 @@ function c31588572.setop(e,tp,eg,ep,ev,re,r,rp)
 		-- 统计我方场上的卡数量，用于判断是否存在可破坏的卡。
 		local ct=Duel.GetMatchingGroupCount(aux.TRUE,tp,LOCATION_ONFIELD,0,nil)
 		if ct>0 then
-			-- 中断当前效果，使后续破坏处理视作不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续破坏处理视作不同时处理。
 			Duel.BreakEffect()
 			-- 向玩家发送选择提示，要求选择要破坏的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

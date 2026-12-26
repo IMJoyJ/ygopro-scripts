@@ -79,7 +79,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetLabel()==1 then
 		-- 让对手回复1000基本分，仅当回复成功执行（大于0）时才继续后续跳过战斗阶段的操作。
 		if Duel.Recover(1-tp,1000,REASON_EFFECT)>0 then
-			-- 中断当前效果处理，使得回复基本分与跳过战斗阶段作为不同步骤处理，避免错过相关时点。
+			-- 插入效果处理间断，使得回复基本分与跳过战斗阶段作为不同步骤处理。
 			Duel.BreakEffect()
 			-- 跳过对方的战斗阶段，使战斗阶段强制结束。
 			Duel.SkipPhase(1-tp,PHASE_BATTLE,RESET_PHASE+PHASE_BATTLE_STEP,1)

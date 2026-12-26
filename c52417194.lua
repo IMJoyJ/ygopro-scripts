@@ -36,7 +36,7 @@ function c52417194.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	-- 洗切对方玩家的卡组，使送回卡组的手牌随机混合。
 	Duel.ShuffleDeck(p)
-	-- 中断当前效果处理，让后续抽卡与前一步回卡组洗切视为不同时处理，以避免错误的时点遗漏。
+	-- 插入效果处理间断，让后续抽卡与前一步回卡组洗切视为不同时处理。
 	Duel.BreakEffect()
 	-- 让对方玩家抽2张卡，作为效果处理的一部分（受效果抽卡限制等影响）。
 	Duel.Draw(p,2,REASON_EFFECT)

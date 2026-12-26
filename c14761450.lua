@@ -90,7 +90,7 @@ function c14761450.spop(e,tp,eg,ep,ev,re,r,rp)
 		local op=Duel.SelectOption(tp,table.unpack(ops))+1
 		local sel=opval[op]
 		if sel==0 then return end
-		-- 中断当前效果链，使特殊召唤成功后的等级下降选择作为另一次处理，确保“那之后”的时点正确，不导致错时点。
+		-- 插入效果处理间断，使特殊召唤后的等级下降选择视为「那之后」的不同时处理。
 		Duel.BreakEffect()
 		-- 那之后，可以让这张卡的等级下降1星或者2星。
 		local e1=Effect.CreateEffect(c)

@@ -51,7 +51,7 @@ function c16691074.atkop(e,tp,eg,ep,ev,re,r,rp)
 		local g1=Duel.GetMatchingGroup(aux.NecroValleyFilter(c16691074.spfilter1),tp,LOCATION_HAND+LOCATION_GRAVE,0,nil,e,tp)
 		-- 若存在符合条件的怪兽且我方玩家选择“是”（确认特殊召唤），则继续后续处理。
 		if g1:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(16691074,2)) then  --"是否要特殊召唤？"
-			-- 中断当前效果处理，使后续特殊召唤作为独立时点，避免错失时点。
+			-- 插入效果处理间断，使后续特殊召唤作为独立时点。
 			Duel.BreakEffect()
 			-- 显示选择提示，要求玩家选择要特殊召唤的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

@@ -66,7 +66,7 @@ function c47660516.activate(e,tp,eg,ep,ev,re,r,rp)
 		sc:CompleteProcedure()
 		-- 检查对方场上是否存在任意超量素材，若有则继续后续追加素材的处理。
 		if Duel.GetOverlayCount(tp,0,1)~=0 then
-			-- 中断当前效果处理，使后续转移对方素材的处理被视为不同时点，避免错失时点。
+			-- 插入效果处理间断，使后续转移对方素材的处理被视为不同时点。
 			Duel.BreakEffect()
 			-- 获取对方场上的全部超量素材，作为可以转移的候选集合。
 			local g1=Duel.GetOverlayGroup(tp,0,1)

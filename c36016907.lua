@@ -107,7 +107,7 @@ function c36016907.spop2(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetValue(LOCATION_REMOVED)
 		tc:RegisterEffect(e1,true)
 		if c:IsFaceup() and c:IsRelateToEffect(e) and c:IsAbleToRemove() then
-			-- 中断当前效果处理，使后续的除外处理与之前的特殊召唤处理不在同一时点，避免错过时点。
+			-- 插入效果处理间断，使后续的除外处理与之前的特殊召唤处理不在同一时点。
 			Duel.BreakEffect()
 			-- 将这张卡以表侧表示暂时除外（REASON_TEMPORARY），若除外成功且该卡仍为这张卡本身，则准备在结束阶段将其返回。
 			if Duel.Remove(c,0,REASON_EFFECT+REASON_TEMPORARY)~=0 and c:GetOriginalCode()==id then

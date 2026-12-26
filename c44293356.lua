@@ -114,7 +114,7 @@ function s.negop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.SelectMatchingCard(tp,Card.IsReleasableByEffect,tp,0,LOCATION_MZONE,1,1,nil)
 		local tc=g:GetFirst()
 		if tc then
-			-- 中断当前效果处理，使后续解放处理作为独立事件，避免错过时点。
+			-- 插入效果处理间断，使后续解放处理作为独立事件。
 			Duel.BreakEffect()
 			-- 手动展示被选中的解放对象并登记其为对象，保证后续解放事件正常触发。
 			Duel.HintSelection(g)

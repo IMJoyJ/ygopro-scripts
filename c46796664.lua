@@ -59,7 +59,7 @@ function c46796664.disop(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():RegisterFlagEffect(46796664,RESET_EVENT+RESETS_STANDARD,0,1)
 	-- 若无效连锁失败，则中止后续破坏操作。
 	if not Duel.NegateEffect(ev) then return end
-	-- 中断当前效果处理，使之后的破坏处理视为另一次处理，避免造成错误时点。
+	-- 插入效果处理间断，使之后的破坏处理视为另一次处理。
 	Duel.BreakEffect()
 	-- 将这张卡自身以效果破坏。
 	Duel.Destroy(e:GetHandler(),REASON_EFFECT)

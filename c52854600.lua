@@ -93,7 +93,7 @@ function s.spop2(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e1,true)
 		-- 完成分步特殊召唤，使特殊召唤正式成功。
 		Duel.SpecialSummonComplete()
-		-- 中断当前效果处理，使后续扣血与特殊召唤不同时处理，避免错失时点。
+		-- 插入效果处理间断，使后续扣血与特殊召唤不同时处理。
 		Duel.BreakEffect()
 		-- 自己失去基本分，数值为特殊召唤的「天威」连接怪兽的连接标记数量×1000。
 		Duel.SetLP(tp,Duel.GetLP(tp)-tc:GetLink()*1000)

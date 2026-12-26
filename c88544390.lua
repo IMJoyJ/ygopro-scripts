@@ -51,7 +51,7 @@ function c88544390.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 若此卡仍存在于手卡且特殊召唤成功，则询问玩家是否让其等级上升1星
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 and Duel.SelectYesNo(tp,aux.Stringid(88544390,2)) then  --"是否上升等级？"
-		-- 中断当前效果处理，使后续的等级上升处理不与特殊召唤同时进行（防止错时点）
+		-- 插入效果处理间断，使后续的等级上升处理不与特殊召唤同时进行
 		Duel.BreakEffect()
 		-- 可以让这张卡的等级上升1星。
 		local e1=Effect.CreateEffect(c)
@@ -85,7 +85,7 @@ function c88544390.spoperation(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c88544390.filter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	-- 若成功特殊召唤选中的怪兽，则询问玩家是否让该怪兽的等级上升1星
 	if g:GetCount()>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)~=0 and Duel.SelectYesNo(tp,aux.Stringid(88544390,2)) then  --"是否上升等级？"
-		-- 中断当前效果处理，使后续的等级上升处理不与特殊召唤同时进行（防止错时点）
+		-- 插入效果处理间断，使后续的等级上升处理不与特殊召唤同时进行
 		Duel.BreakEffect()
 		local tc=g:GetFirst()
 		-- 可以让那只怪兽的等级上升1星。

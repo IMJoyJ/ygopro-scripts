@@ -42,7 +42,7 @@ function c22747316.activate(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c22747316.filter),tp,LOCATION_GRAVE,0,nil,code)
 		-- 若存在可选的同名卡，且玩家确认要选择一张加入手卡，则继续后续处理。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(22747316,0)) then  --"是否要选择一张同名卡加入手卡？"
-			-- 中断当前效果处理，使后续加入手卡的处理与之前的无效、破坏处理视为不同时处理，避免产生错误时点。
+			-- 插入效果处理间断，使后续加入手卡的处理与之前的无效、破坏处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 向玩家显示“请选择要加入手牌的卡”的选择提示，并进入选卡界面。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

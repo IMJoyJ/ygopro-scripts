@@ -107,7 +107,7 @@ function s.tdop(e,tp,eg,ep,ev,re,r,rp)
 			-- 弹出特殊召唤选卡提示框，提示对方玩家选择一张要特殊召唤的卡片。
 			Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			local sg=g:Select(1-tp,1,1,nil)
-			-- 中断当前效果处理，使后续对方玩家的特殊召唤作为独立时点处理，避免错过相关时点。
+			-- 插入效果处理间断，使后续对方玩家的特殊召唤作为独立时点处理。
 			Duel.BreakEffect()
 			-- 对方玩家将选择的同名怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件与苏生限制，由对方玩家操作）。
 			Duel.SpecialSummon(sg,0,1-tp,1-tp,false,false,POS_FACEUP)

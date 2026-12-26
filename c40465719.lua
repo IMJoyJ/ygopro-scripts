@@ -31,7 +31,7 @@ function c40465719.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Draw(p,d,REASON_EFFECT)
 	-- 抽卡后洗切玩家p的手牌，使新抽到的卡随机排列。
 	Duel.ShuffleHand(p)
-	-- 中断当前效果处理，使后续选择除外或送墓处理与抽卡处理视为不同时处理，从而不错过时点。
+	-- 插入效果处理间断，使后续选择除外或送墓处理与抽卡处理视为不同时处理。
 	Duel.BreakEffect()
 	-- 向玩家tp显示选择提示'请选择要除外的卡'，用于后续选择通常怪兽。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"

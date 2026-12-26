@@ -60,7 +60,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 取对方卡组最上方1张卡，作为准备除外的对象。
 		local g1=Duel.GetDecktopGroup(1-tp,1)
 		if #g1>0 then
-			-- 中断当前效果处理，使后续的除外效果视为另一次处理，避免与检索效果错时点联动。
+			-- 插入效果处理间断，使后续的除外效果视为另一次处理。
 			Duel.BreakEffect()
 			-- 禁用紧接着的自动洗切检查，因为这是从卡组顶端除外，不应触发卡组洗切。
 			Duel.DisableShuffleCheck()

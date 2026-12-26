@@ -95,7 +95,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.ReleaseRitualMaterial(mat)
 		-- 将额外卡组中作为解放代替的「影灵衣」怪兽送去墓地，送墓原因视为效果、仪式素材。
 		Duel.SendtoGrave(mat2,REASON_EFFECT+REASON_MATERIAL+REASON_RITUAL)
-		-- 中断当前效果处理，使素材处理与特殊召唤不在同一时点，避免错过时点。
+		-- 插入效果处理间断，使素材处理与特殊召唤不在同一时点。
 		Duel.BreakEffect()
 		-- 将仪式怪兽以表侧表示进行仪式召唤（SUMMON_TYPE_RITUAL），不检查苏生限制。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

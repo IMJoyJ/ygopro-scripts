@@ -58,7 +58,7 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 		-- 向玩家显示“请选择要返回手牌的卡”的选择提示，并写入选卡缓存。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"
 		local sg=g:Select(tp,1,1,nil)
-		-- 中断当前效果处理，使接下来的回手处理与前面的无效处理视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使接下来的回手处理与前面的无效处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 将选择的卡送回持有者手卡，处理原因为效果。
 		Duel.SendtoHand(sg,nil,REASON_EFFECT)

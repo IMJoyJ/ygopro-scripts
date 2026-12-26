@@ -48,7 +48,7 @@ function c38988538.negop(e,tp,eg,ep,ev,re,r,rp)
 		e:GetHandler():RegisterFlagEffect(38988538,RESET_EVENT+RESETS_STANDARD,0,1)
 		-- 尝试无效对方连锁的效果，若成功则进行后续破坏自身处理。
 		if Duel.NegateEffect(ev) then
-			-- 中断当前连锁处理，使无效效果与之后的破坏处理视为不同时进行，避免错过时点。
+			-- 插入效果处理间断，使无效效果与之后的破坏处理视为不同时进行。
 			Duel.BreakEffect()
 			-- 将这张灵摆区域的卡以效果破坏送去墓地。
 			Duel.Destroy(e:GetHandler(),REASON_EFFECT)

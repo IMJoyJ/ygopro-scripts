@@ -59,7 +59,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)~=0
 		-- 在特殊召唤成功后，询问玩家是否发动追加效果：让那只怪兽的等级上升1星。只有选择“是”才进入等级上升处理。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否上升等级？"
-		-- 中断当前效果处理，使后面的等级上升效果作为单独的处理进行，避免错过时点。
+		-- 插入效果处理间断，使后面的等级上升效果作为单独的处理进行。
 		Duel.BreakEffect()
 		-- 那之后，可以让那只怪兽的等级上升1星。
 		local e1=Effect.CreateEffect(e:GetHandler())

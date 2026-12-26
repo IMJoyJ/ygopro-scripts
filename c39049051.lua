@@ -80,7 +80,7 @@ function c39049051.activate(e,tp,eg,ep,ev,re,r,rp)
 		local hg=Duel.GetMatchingGroup(c39049051.drfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
 		-- 若存在符合条件的龙族怪兽且玩家选择“是”，则执行龙族怪兽回手处理。
 		if hg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(39049051,2)) then  --"是否把龙族怪兽全部回到持有者手卡？"
-			-- 中断当前效果处理，使后续回手处理成为独立效果处理（避免时点被错过）。
+			-- 插入效果处理间断，使后续回手处理成为独立效果处理。
 			Duel.BreakEffect()
 			-- 将选中的龙族怪兽全部送回持有者手卡（效果处理）。
 			Duel.SendtoHand(hg,nil,REASON_EFFECT)

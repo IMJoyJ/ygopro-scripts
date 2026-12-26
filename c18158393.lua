@@ -61,7 +61,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 		and re:GetHandler():IsRelateToEffect(re)
 		-- 弹出“是否把那张无效的卡破坏？”的确认提示，由玩家选择是否破坏。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,0)) then  --"是否把那张无效的卡破坏？"
-		-- 用BreakEffect将后续的破坏处理与之前的无效处理分离，避免时点被占用，使破坏不作为同一效果处理。
+		-- 用BreakEffect将后续的破坏处理与之前的无效处理分离，使破坏不作为同一效果处理。
 		Duel.BreakEffect()
 		-- 以效果原因破坏被无效的那张卡（eg即连锁发动的卡）。
 		Duel.Destroy(eg,REASON_EFFECT)

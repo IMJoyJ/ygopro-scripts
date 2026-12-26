@@ -115,7 +115,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 					tc:SetMaterial(mat1)
 					-- 将融合素材送去墓地
 					Duel.SendtoGrave(mat1,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-					-- 中断当前效果处理
+					-- 插入效果处理间断，使融合素材送墓与后续融合召唤视为不同时处理
 					Duel.BreakEffect()
 					-- 将融合怪兽特殊召唤
 					Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)
@@ -171,7 +171,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 			-- 选择要特殊召唤的兽族怪兽
 			local sg=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_HAND,0,1,ft,nil,e,tp)
 			if sg:GetCount()>0 then
-				-- 中断当前效果处理
+				-- 插入效果处理间断，使后续从手牌特殊召唤怪兽视为「那之后」的不同时处理
 				Duel.BreakEffect()
 				-- 洗切手牌
 				Duel.ShuffleHand(tp)

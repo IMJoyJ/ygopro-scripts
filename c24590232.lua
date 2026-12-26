@@ -46,7 +46,7 @@ function c24590232.activate(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(c24590232.filter1,tp,LOCATION_EXTRA,0,1,nil,e,tp)
 		-- 向玩家确认是否适用“等级合计最多8以下，除外墓地怪兽并同调召唤”的后续效果。
 		and Duel.SelectYesNo(tp,aux.Stringid(24590232,0)) then  --"是否要把同调怪兽特殊召唤？"
-		-- 中断当前效果处理，使无效攻击与后续同调召唤分属不同时点，避免引起时点遗漏。
+		-- 插入效果处理间断，使无效攻击与后续同调召唤分属不同时点。
 		Duel.BreakEffect()
 		-- 显示“请选择要特殊召唤的卡”的选择提示。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

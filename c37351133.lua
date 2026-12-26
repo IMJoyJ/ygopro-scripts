@@ -77,7 +77,7 @@ function c37351133.spop2(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(aux.NegateMonsterFilter,tp,0,LOCATION_MZONE,1,nil)
 		-- 弹出选择框，让玩家决定是否发动追加的无效效果。
 		and Duel.SelectYesNo(tp,aux.Stringid(37351133,2)) then  --"是否选对方怪兽效果无效？"
-		-- 中断当前连锁的效果处理，使后续的无效处理作为另一个效果处理节点，避免错过时点或造成同一组处理冲突。
+		-- 插入效果处理间断，使后续的无效处理作为另一个效果处理节点。
 		Duel.BreakEffect()
 		-- 发送选择提示信息，告知玩家当前需要选择一张要无效的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISABLE)  --"请选择要无效的卡"

@@ -83,12 +83,12 @@ function c49158617.activate(e,tp,eg,ep,ev,re,r,rp)
 			local op=Duel.SelectOption(tp,table.unpack(ops))
 			local sel=opval[op]
 			if sel==1 then
-				-- 中断当前效果处理，使后续抽卡另开时点处理，避免错过时点。
+				-- 插入效果处理间断，使后续抽卡另开时点处理。
 				Duel.BreakEffect()
 				-- 执行追加效果：发动者从卡组抽1张卡。
 				Duel.Draw(tp,1,REASON_EFFECT)
 			elseif sel==2 then
-				-- 中断当前效果处理，使后续除外另开时点处理，避免错过时点。
+				-- 插入效果处理间断，使后续除外另开时点处理。
 				Duel.BreakEffect()
 				-- 向玩家显示“请选择要除外的卡”的提示。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"

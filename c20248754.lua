@@ -87,7 +87,7 @@ function c20248754.rmop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 条件判断：对象仍与效果关联且除外成功，并且卡组有可检索的「海造贼」魔法·陷阱卡，然后询问玩家是否检索。
 	if tc:IsRelateToEffect(e) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and Duel.IsExistingMatchingCard(c20248754.thfilter,tp,LOCATION_DECK,0,1,nil) and Duel.SelectYesNo(tp,aux.Stringid(20248754,1)) then  --"是否从卡组把「海造贼」魔法·陷阱卡加入手卡？"
-		-- 中断当前效果链，使后续检索处理不再与除外效果视为同时处理（避免错失时点）。
+		-- 插入效果处理间断，使后续检索处理不再与除外效果视为同时处理。
 		Duel.BreakEffect()
 		-- 向玩家显示选择提示：请选择要加入手牌的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

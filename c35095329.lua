@@ -108,7 +108,7 @@ function s.spop2(e,tp,eg,ep,ev,re,r,rp)
 		-- 从场上双方所有卡中选择1张要破坏的卡。
 		local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
 		if g:GetCount()>0 then
-			-- 中断当前效果处理，使后续的破坏处理与之前的特殊召唤不同时进行，避免错过时点。
+			-- 插入效果处理间断，使后续的破坏处理与之前的特殊召唤不同时进行。
 			Duel.BreakEffect()
 			-- 显示选中卡的被选为对象动画，并记录其为对象。
 			Duel.HintSelection(g)

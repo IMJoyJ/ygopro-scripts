@@ -72,7 +72,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,id+o,0,TYPES_TOKEN_MONSTER,0,2000,4,RACE_WARRIOR,ATTRIBUTE_FIRE,POS_FACEUP_DEFENSE,1-tp)
 		-- 且对方场上有空位时，才执行后续衍生物特招。
 		and Duel.GetLocationCount(1-tp,LOCATION_MZONE)>0 then
-		-- 中断当前效果处理，使衍生物的特殊召唤视为不同时进行的后续处理，以避免错过时点。
+		-- 插入效果处理间断，使衍生物的特殊召唤视为不同时进行的后续处理。
 		Duel.BreakEffect()
 		-- 创建1只「黄铁衍生物」token给当前玩家。
 		local token=Duel.CreateToken(tp,id+o)

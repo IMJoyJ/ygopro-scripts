@@ -82,7 +82,7 @@ function c26684111.activate(e,tp,eg,ep,ev,re,r,rp)
 			if fc then
 				-- 若己方场地区已有卡片，则按规则将其送去墓地（为发动新的场地魔法做准备）。
 				Duel.SendtoGrave(fc,REASON_RULE)
-				-- 中断当前效果处理，使后续操作视为另一次处理，避免时点被遗漏。
+				-- 插入效果处理间断，使后续操作视为另一次处理。
 				Duel.BreakEffect()
 			end
 			-- 将选中的「天空的圣域」以表侧表示放置到己方场地区域，并立即适用其效果。

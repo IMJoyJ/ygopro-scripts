@@ -146,7 +146,7 @@ function c21949879.thop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c21949879.thfilter,tp,LOCATION_PZONE,0,nil)
 		-- 确认这张卡确实回到手卡、灵摆区域存在可选卡片且玩家选择“是”时，才执行后续的回手处理。
 		if c:IsLocation(LOCATION_HAND) and g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(21949879,3)) then  --"是否选自己的灵摆区域1张卡回到手卡？"
-			-- 中断当前效果链，让后续“选择灵摆区卡片回手”的处理被视为一个独立效果处理，避免错过时点。
+			-- 插入效果处理间断，让后续“选择灵摆区卡片回手”的处理被视为一个独立效果处理。
 			Duel.BreakEffect()
 			-- 给出选择提示：请选择要返回手牌的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"

@@ -43,7 +43,7 @@ function c15939448.operation(e,tp,eg,ep,ev,re,r,rp)
 		-- 效果处理时重新统计当前我方场上表侧表示且为昆虫族的怪兽数量，以保证送去墓地的张数与实际数量一致。
 		local ct=Duel.GetMatchingGroupCount(c15939448.filter,tp,LOCATION_MZONE,0,nil)
 		if ct>0 then
-			-- 中断当前效果处理，使后续的卡组送墓不视为与变更守备表示同时处理，避免错过相关时点。
+			-- 插入效果处理间断，使后续的卡组送墓不视为与变更守备表示同时处理。
 			Duel.BreakEffect()
 			-- 将对方卡组最上方ct张卡以效果原因送去墓地。
 			Duel.DiscardDeck(1-tp,ct,REASON_EFFECT)

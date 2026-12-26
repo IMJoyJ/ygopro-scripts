@@ -130,7 +130,7 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 		-- 选择场上1至超量素材数量张可返回手牌的卡。
 		local sg=Duel.SelectMatchingCard(tp,Card.IsAbleToHand,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,ct,nil)
 		if #sg>0 then
-			-- 中断当前效果链，使后续的返回手牌处理作为独立处理进行，避免错过时点。
+			-- 插入效果处理间断，使后续的返回手牌处理作为独立处理进行。
 			Duel.BreakEffect()
 			-- 显示被选中回手的卡的动画，并将这些卡记录为本效果的关联对象。
 			Duel.HintSelection(sg)

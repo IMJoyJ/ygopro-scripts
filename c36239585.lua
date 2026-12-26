@@ -116,7 +116,7 @@ function c36239585.setop(e,tp,eg,ep,ev,re,r,rp)
 		if ct>0 and Duel.IsExistingMatchingCard(c36239585.posfilter,tp,0,LOCATION_MZONE,1,nil)
 			-- 询问玩家是否发动“那之后”的选择效果：把对方表侧怪兽变成里侧守备表示。
 			and Duel.SelectYesNo(tp,aux.Stringid(36239585,2)) then  --"是否选对方怪兽变成里侧守备表示？"
-			-- 中断当前效果，使之后的表示形式变更处理视为另一段处理，避免错过时点。
+			-- 插入效果处理间断，使之后的表示形式变更处理视为另一段处理。
 			Duel.BreakEffect()
 			-- 给玩家显示“请选择要改变表示形式的怪兽”的提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_POSCHANGE)  --"请选择要改变表示形式的怪兽"

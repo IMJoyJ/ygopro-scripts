@@ -52,7 +52,7 @@ function c36849933.drop(e,tp,eg,ep,ev,re,r,rp)
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
 	-- 执行抽卡效果，若抽到卡则继续处理
 	if Duel.Draw(p,d,REASON_EFFECT)~=0 then
-		-- 中断当前效果处理流程
+		-- 插入效果处理间断，使抽卡与后续丢弃手牌视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 提示玩家选择要丢弃的手牌
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISCARD)  --"请选择要丢弃的手牌"
@@ -132,7 +132,7 @@ function c36849933.rsop(e,tp,eg,ep,ev,re,r,rp)
 		tc:SetMaterial(mat)
 		-- 解放仪式召唤所需素材
 		Duel.ReleaseRitualMaterial(mat)
-		-- 中断当前效果处理流程
+		-- 插入效果处理间断，使解放仪式素材与后续仪式召唤视为不同时处理
 		Duel.BreakEffect()
 		-- 将选中的仪式怪兽特殊召唤
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

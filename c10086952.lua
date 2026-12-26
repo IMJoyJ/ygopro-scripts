@@ -198,7 +198,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 	if tc and Duel.SendtoHand(tc,nil,REASON_EFFECT)~=0 and tc:IsSummonable(true,nil) then
 		-- 把加入手卡的怪兽给对方观看确认
 		Duel.ConfirmCards(1-tp,tc)
-		-- 中断效果处理，使之后的上级召唤视为不同时处理（避免错过时点）
+		-- 插入效果处理间断，使之后的上级召唤视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		if tc:IsSummonable(true,nil) and (not tc:IsMSetable(true,nil)
 			-- 若该怪兽不能盖放，或玩家选择了表侧攻击表示，则进入上级召唤处理

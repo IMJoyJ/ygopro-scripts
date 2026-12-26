@@ -143,7 +143,7 @@ function s.fsop(e,tp,eg,ep,ev,re,r,rp)
 				tc:SetMaterial(mat)
 				-- 将选择的融合素材以效果+素材+融合的理由送去墓地。
 				Duel.SendtoGrave(mat,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-				-- 中断当前效果处理，使后续的融合召唤成为不同时处理，以避免错过时点。
+				-- 插入效果处理间断，使后续的融合召唤成为不同时处理。
 				Duel.BreakEffect()
 				-- 以融合召唤的方式将选定的融合怪兽特殊召唤到自己场上。
 				Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

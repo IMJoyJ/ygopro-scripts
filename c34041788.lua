@@ -63,7 +63,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_HAND,0,1,nil,e,tp)
 			-- 询问玩家是否发动追加效果：从手卡特殊召唤魔法师族怪兽。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,0)) then  --"是否特殊召唤？"
-			-- 中断当前效果链，使后续特殊召唤处理视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续特殊召唤处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 弹出选择提示：让玩家从手卡选择要特殊召唤的怪兽。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

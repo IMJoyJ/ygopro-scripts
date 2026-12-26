@@ -68,7 +68,7 @@ function c26692769.operation(e,tp,eg,ep,ev,re,r,rp)
 		-- 从卡组选择1张满足条件的「幻影」魔法·陷阱卡。
 		local tc=Duel.SelectMatchingCard(tp,c26692769.setfilter,tp,LOCATION_DECK,0,1,1,nil):GetFirst()
 		if tc then
-			-- 中断当前效果，使后续的盖放处理视为不同时处理，避免错失时点。
+			-- 插入效果处理间断，使后续的盖放处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选择的「幻影」魔法·陷阱卡盖放到自己的魔法与陷阱区域。
 			Duel.SSet(tp,tc)

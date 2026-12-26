@@ -78,7 +78,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		and ct>0 and (ct==1 or not Duel.IsPlayerAffectedByEffect(tp,59822133)) and ct<=Duel.GetLocationCount(tp,LOCATION_MZONE)
 		-- 检查所有同调素材都满足可特殊召唤的条件且数量一致，并询问玩家是否要特殊召唤那一组素材。
 		and mg:FilterCount(aux.NecroValleyFilter(s.mgfilter),nil,e,tp,c)==ct and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把同调素材怪兽特殊召唤？"
-		-- 中断当前效果处理，使后续特殊召唤处理与之前的除外处理视为不同时处理（避免错失时点）。
+		-- 插入效果处理间断，使后续特殊召唤处理与之前的除外处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 遍历同调素材组中的每张怪兽卡。
 		for tc in aux.Next(mg) do

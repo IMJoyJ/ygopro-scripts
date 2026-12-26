@@ -58,7 +58,7 @@ function c62560742.operation(e,tp,eg,ep,ev,re,r,rp)
 		and mg:FilterCount(aux.NecroValleyFilter(c62560742.mgfilter),nil,e,tp,tc)==ct
 		-- 询问玩家是否选择将那一组同调素材特殊召唤。
 		and Duel.SelectYesNo(tp,aux.Stringid(62560742,1)) then  --"是否要把素材特殊召唤？"
-		-- 中断当前效果处理，使后续的特殊召唤处理与送去墓地不视为同时进行（防止错时点）。
+		-- 插入效果处理间断，使后续的特殊召唤处理与送去墓地不视为同时进行。
 		Duel.BreakEffect()
 		-- 将作为同调素材的一组怪兽在自己场上表侧表示特殊召唤。
 		Duel.SpecialSummon(mg,0,tp,tp,false,false,POS_FACEUP)

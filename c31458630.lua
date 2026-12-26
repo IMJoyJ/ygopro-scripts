@@ -101,7 +101,7 @@ function c31458630.activate(e,tp,eg,ep,ev,re,r,rp)
 			tc:SetMaterial(mat1)
 			-- 将选中的融合素材以效果、素材和融合召唤的理由送去墓地。
 			Duel.SendtoGrave(mat1,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果处理，使素材送墓与融合召唤成为先后两个独立时点，避免错过时点。
+			-- 插入效果处理间断，使素材送墓与融合召唤成为先后两个独立时点。
 			Duel.BreakEffect()
 			-- 将选中的融合怪兽以融合召唤方式表侧表示特殊召唤到自己场上。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)
@@ -139,7 +139,7 @@ function c31458630.drop(e,tp,eg,ep,ev,re,r,rp)
 	-- 确认此卡仍与此效果关联，并以效果原因成功将其送回持有者卡组最下面。
 	if c:IsRelateToEffect(e) and Duel.SendtoDeck(c,nil,SEQ_DECKBOTTOM,REASON_EFFECT)>0
 		and c:IsLocation(LOCATION_DECK) then
-		-- 中断效果处理，使抽卡在回卡组后作为独立时点处理，避免错过时点。
+		-- 插入效果处理间断，使抽卡在回卡组后作为独立时点处理。
 		Duel.BreakEffect()
 		-- 玩家tp以效果原因抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

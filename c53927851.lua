@@ -108,7 +108,7 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 		and rc:IsRelateToChain(ev) and rc:IsType(TYPE_MONSTER) and rc:IsDestructable()
 		-- 询问玩家是否选择使用追加破坏效果，将选择结果作为是否破坏的目标条件。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,3)) then  --"是否把卡破坏？"
-		-- 中断当前效果处理，使后续的破坏处理与之前的无效处理不再视为同一时点，避免错过时点。
+		-- 插入效果处理间断，使后续的破坏处理与之前的无效处理不再视为同一时点。
 		Duel.BreakEffect()
 		-- 以效果原因破坏那只对方怪兽，将其送去墓地。
 		Duel.Destroy(rc,REASON_EFFECT)

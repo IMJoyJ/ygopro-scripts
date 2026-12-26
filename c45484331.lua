@@ -88,7 +88,7 @@ function c45484331.thop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从自己的手卡中选择1张能够返回卡组的卡（用于放回卡组最下面）。
 		local sg=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,1,nil)
 		if sg:GetCount()>0 then
-			-- 中断当前效果处理，使后续的处理与前面的检索加入手牌处理不在同一时点，避免错过时点。
+			-- 插入效果处理间断，使后续的处理与前面的检索加入手牌处理不在同一时点。
 			Duel.BreakEffect()
 			-- 洗切手卡，重置手卡顺序状态。
 			Duel.ShuffleHand(tp)

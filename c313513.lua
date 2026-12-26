@@ -75,7 +75,7 @@ function c313513.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 取得己方场上所有应该被破坏的怪兽（里侧表示或不是「古代的机械巨人」的怪兽）。
 			local dg=Duel.GetMatchingGroup(c313513.dfilter,tp,LOCATION_MZONE,0,nil)
 			if dg:GetCount()>0 then
-				-- 中断当前效果处理，使接下来的破坏作为独立效果处理，避免错过时点。
+				-- 插入效果处理间断，使接下来的破坏作为独立效果处理。
 				Duel.BreakEffect()
 				-- 以效果破坏这些怪兽。
 				Duel.Destroy(dg,REASON_EFFECT)

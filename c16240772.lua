@@ -90,7 +90,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			if patk~=0 and sc:IsAttack(0) then dg:AddCard(sc) end
 		end
 		if #dg>0 then
-			-- 再次中断效果处理，使攻击力变化与之后的破坏处理分开处理，避免错过时点/合并处理。
+			-- 再次插入效果处理间断，使攻击力变化与之后的破坏处理分开处理。
 			Duel.BreakEffect()
 			-- 将因攻击力变为0的怪兽以效果原因破坏。
 			Duel.Destroy(dg,REASON_EFFECT)

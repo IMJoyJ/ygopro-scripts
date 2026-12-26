@@ -93,7 +93,7 @@ function c2665273.drop(e,tp,eg,ep,ev,re,r,rp)
 			end
 		end
 		if sg:GetCount()>0 then
-			-- 中断当前效果处理，使后续叠放及相关送墓处理视为不同时进行，避免错过时点
+			-- 插入效果处理间断，使后续叠放及相关送墓处理视为不同时进行
 			Duel.BreakEffect()
 			-- 遍历本次选出的所有要作为超量素材的卡
 			for tc in aux.Next(sg) do

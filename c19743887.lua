@@ -107,7 +107,7 @@ function s.cfop(e,tp,eg,ep,ev,re,r,rp,ac)
 	if not ac:IsLocation(LOCATION_MZONE) or not ac:IsControler(1-tp) then return end
 	-- 若存在可选手卡，则询问玩家是否选择给对方观看手卡。
 	if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否给对方观看手卡？"
-		-- 中断当前效果处理，使后续展示手卡与效果适用按不同时点处理，避免错过时点。
+		-- 插入效果处理间断，使后续展示手卡与效果适用按不同时点处理。
 		Duel.BreakEffect()
 		-- 展示对象怪兽被选中/处理的动画提示，并记录该卡为本效果处理中的对象。
 		Duel.HintSelection(Group.FromCards(ac))

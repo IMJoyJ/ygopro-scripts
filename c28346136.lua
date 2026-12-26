@@ -100,7 +100,7 @@ function c28346136.op(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.GetLocationCountFromEx(tp,tp,c,sc)>0 and aux.MustMaterialCheck(c,tp,EFFECT_MUST_BE_XMATERIAL)
 		-- 询问玩家是否将返回额外卡组的那只怪兽在这张卡上重叠并当作超量召唤特殊召唤，选择「是」才继续处理。
 		and Duel.SelectYesNo(tp,aux.Stringid(28346136,4)) then  --"是否把那只怪兽特殊召唤？"
-		-- 中断当前效果处理，使之后的特殊召唤处理视为另开连锁，避免错过时点。
+		-- 插入效果处理间断，使之后的特殊召唤处理视为不同时处理。
 		Duel.BreakEffect()
 		local mg=c:GetOverlayGroup()
 		if mg:GetCount()~=0 then

@@ -32,7 +32,7 @@ function c14315573.activate(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetAttacker()
 	-- 判定攻击怪兽是否仍与效果相关（未离场或失去对象联系），并尝试无效攻击；两者均成功才继续。
 	if tc:IsRelateToEffect(e) and Duel.NegateAttack() then
-		-- 中断当前效果处理，将后续处理视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，将后续处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 跳过对方玩家的战斗阶段，使战斗阶段结束；该跳过效果在战斗步骤结束时重置。
 		Duel.SkipPhase(1-tp,PHASE_BATTLE,RESET_PHASE+PHASE_BATTLE_STEP,1)

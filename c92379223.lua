@@ -90,7 +90,7 @@ function c92379223.activate(e,tp,eg,ep,ev,re,r,rp)
 			if og:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then Duel.ShuffleDeck(tp) end
 			local ct=og:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA)
 			if ct==3 then
-				-- 中断效果处理
+				-- 插入效果处理间断，使返回卡组与后续破坏场上其他卡视为「那之后」的不同时处理
 				Duel.BreakEffect()
 				-- 获取场上除此卡以外的所有卡片组
 				local g=Duel.GetMatchingGroup(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,e:GetHandler())
@@ -119,7 +119,7 @@ function c92379223.activate(e,tp,eg,ep,ev,re,r,rp)
 			if og:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then Duel.ShuffleDeck(tp) end
 			local ct=og:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA)
 			if ct==3 then
-				-- 中断效果处理
+				-- 插入效果处理间断，使返回卡组与后续基本分减半并回复视为「那之后」的不同时处理
 				Duel.BreakEffect()
 				-- 将对方基本分变成一半
 				Duel.SetLP(1-tp,math.ceil(Duel.GetLP(1-tp)/2))

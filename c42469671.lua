@@ -63,7 +63,7 @@ function c42469671.desop(e,tp,eg,ep,ev,re,r,rp)
 	if dc~=0 and Duel.IsTurnPlayer(tp) and Duel.IsMainPhase() and Duel.IsPlayerCanDraw(tp,dc)
 		-- 询问是否适用抽卡及限制攻击效果
 		and Duel.SelectYesNo(tp,aux.Stringid(42469671,0)) then  --"是否抽卡？"
-		-- 中断效果处理
+		-- 插入效果处理间断，使后续抽卡及限制攻击视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 抽被破坏送去对方墓地的怪兽数量的卡
 		Duel.Draw(tp,dc,REASON_EFFECT)

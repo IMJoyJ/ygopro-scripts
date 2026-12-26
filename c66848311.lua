@@ -68,7 +68,7 @@ function s.controp(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 判断对象仍与效果关联且为怪兽卡，获得其控制权成功后若其仍在怪兽区域且对方场上存在其他表侧表示怪兽，则询问玩家是否降低攻击力
 	if tc:IsRelateToEffect(e) and tc:IsType(TYPE_MONSTER) and Duel.GetControl(tc,tp)>0 and tc:IsLocation(LOCATION_MZONE) and Duel.GetMatchingGroupCount(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)>0 and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否降低攻击力？"
-		-- 中断当前效果处理，使降低攻击力与获得控制权不视为同时处理（避免错时点）
+		-- 插入效果处理间断，使降低攻击力与获得控制权不视为同时处理
 		Duel.BreakEffect()
 		-- 取得对方场上全部表侧表示怪兽
 		local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)

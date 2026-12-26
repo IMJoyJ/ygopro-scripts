@@ -123,7 +123,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			end
 			-- 将选中的融合素材返回持有者卡组并洗牌，原因是效果、融合素材与融合召唤。
 			Duel.SendtoDeck(mat1,nil,SEQ_DECKSHUFFLE,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果处理，使随后的融合召唤视为不同时处理，避免错失时点。
+			-- 插入效果处理间断，使随后的融合召唤视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选择的融合怪兽以表侧表示特殊召唤到己方场上，特殊召唤方式为融合召唤。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

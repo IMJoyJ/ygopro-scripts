@@ -55,7 +55,7 @@ function s.flipop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(Card.IsFacedown,tp,0,LOCATION_MZONE,nil)
 	-- 将这些怪兽全部变为表侧守备表示，并返回实际改变表示形式的怪兽数量ct。
 	local ct=Duel.ChangePosition(g,POS_FACEUP_DEFENSE)
-	-- 中断当前效果处理，使“翻卡”与“抽卡”被视为不同时处理，避免错过时点。
+	-- 插入效果处理间断，使“翻卡”与“抽卡”被视为不同时处理。
 	Duel.BreakEffect()
 	-- 让对方玩家（1-tp）抽出ct张卡，抽卡原因视为效果。
 	Duel.Draw(1-tp,ct,REASON_EFFECT)

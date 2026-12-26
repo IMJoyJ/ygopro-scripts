@@ -69,7 +69,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		if not tc:IsHasEffect(EFFECT_REVERSE_UPDATE) and Duel.IsExistingMatchingCard(s.desfilter,tp,0,LOCATION_MZONE,1,nil,atk)
 			-- 询问玩家是否把怪兽破坏（可选处理）
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把怪兽破坏？"
-			-- 中断当前效果处理，使之后的破坏视为不同时处理（避免错时点）
+			-- 插入效果处理间断，使之后的破坏视为不同时处理
 			Duel.BreakEffect()
 			-- 检索对方场上所有持有比对象怪兽攻击力低的原本攻击力的表侧表示怪兽
 			local sg=Duel.GetMatchingGroup(s.desfilter,tp,0,LOCATION_MZONE,nil,atk)

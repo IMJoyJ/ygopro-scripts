@@ -47,7 +47,7 @@ function c35100834.activate(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(c35100834.eqfilter,tp,LOCATION_HAND+LOCATION_DECK,0,nil,tp)
 	-- 若存在可装备的「零件」怪兽、自己魔陷区有空位，且玩家选择发动后续装备效果，则继续执行装备操作。
 	if g:GetCount()>0 and Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.SelectYesNo(tp,aux.Stringid(35100834,0)) then  --"是否装备？"
-		-- 中断当前效果处理，使后续装备操作视为在不同时点处理，避免错过时点。
+		-- 插入效果处理间断，使后续装备操作视为在不同时点处理。
 		Duel.BreakEffect()
 		-- 向玩家显示“请选择要装备的卡”的提示，并准备进入装备卡选择界面。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"

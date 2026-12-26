@@ -117,7 +117,7 @@ function c32247099.spop(e,tp,eg,ep,ev,re,r,rp)
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE)~=0
 		-- 进一步判断攻击宣言的怪兽是否对此效果免疫；若免疫，则不能强制将其攻击对象转移。
 		and not Duel.GetAttacker():IsImmuneToEffect(e) then
-		-- 中断当前效果处理，使后续“攻击对象转移”作为新的处理环节，避免与特殊召唤成功时点产生冲突（制造错时点）。
+		-- 插入效果处理间断，使后续“攻击对象转移”作为新的处理环节。
 		Duel.BreakEffect()
 		-- 把当前攻击对象的攻击目标转移为tc（特殊召唤成功的怪兽），完成“那之后，攻击对象转移为那只怪兽”。
 		Duel.ChangeAttackTarget(tc)

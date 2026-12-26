@@ -66,7 +66,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			if teg:GetCount()>0 then
 				-- 洗切手卡，因为从手卡选了卡后需要重新洗切。
 				Duel.ShuffleHand(tp)
-				-- 中断当前效果链，使之后加入额外卡组的处理与之前的检索处理视为不同时点，避免错过时点。
+				-- 插入效果处理间断，使之后加入额外卡组的处理与之前的检索处理视为不同时点。
 				Duel.BreakEffect()
 				-- 将选择的灵摆怪兽表侧加入其持有者的额外卡组。
 				Duel.SendtoExtraP(teg,nil,REASON_EFFECT)

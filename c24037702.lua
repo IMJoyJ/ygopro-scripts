@@ -44,7 +44,7 @@ function c24037702.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 判断对象卡仍然与效果关联（未被移除或转移），并且将其加入持有者手牌的操作成功。
 	if tc:IsRelateToEffect(e) and Duel.SendtoHand(tc,nil,REASON_EFFECT)>0
 		and tc:IsLocation(LOCATION_HAND) then
-		-- 中断当前效果处理，使“加入手牌”与“除外卡组”两部分效果视为不同时处理，以符合“那之后”的时序并避免错过时点。
+		-- 插入效果处理间断，使“加入手牌”与“除外卡组”两部分效果视为不同时处理，以符合“那之后”的时序。
 		Duel.BreakEffect()
 		local ol=tc:GetOriginalLevel()
 		-- 以加入手牌的那只怪兽的原本等级为数量，获取玩家卡组顶对应张数的卡。

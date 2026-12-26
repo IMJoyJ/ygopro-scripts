@@ -45,7 +45,7 @@ function c3868277.activate(e,tp,eg,ep,ev,re,r,rp)
 	if g:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then Duel.ShuffleDeck(tp) end
 	local ct=g:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA)
 	if ct==3 then
-		-- 中断当前效果处理，使后续抽卡处理与回卡组处理不同时进行，避免错过时点。
+		-- 插入效果处理间断，使后续抽卡处理与回卡组处理不同时进行。
 		Duel.BreakEffect()
 		-- 自己玩家以效果原因抽2张卡。
 		Duel.Draw(tp,2,REASON_EFFECT)

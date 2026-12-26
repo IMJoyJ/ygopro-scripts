@@ -55,7 +55,7 @@ function c29143457.activate(e,tp,eg,ep,ev,re,r,rp)
 	end
 	-- 若存在至少1只可融合召唤的候选融合怪兽，且玩家选择发动融合召唤效果，则继续进行处理。
 	if (sg1:GetCount()>0 or (sg2~=nil and sg2:GetCount()>0)) and Duel.SelectYesNo(tp,aux.Stringid(29143457,1)) then  --"是否融合召唤？"
-		-- 中断当前效果处理，使后续的融合召唤动作作为独立处理，避免造成错误的时点。
+		-- 插入效果处理间断，使后续的融合召唤动作作为独立处理。
 		Duel.BreakEffect()
 		local sg=sg1:Clone()
 		if sg2 then sg:Merge(sg2) end

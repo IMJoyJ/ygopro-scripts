@@ -111,7 +111,7 @@ function c32557233.activate2(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 			-- 追加条件之二：墓地存在至少1只满足spfilter2且不受王家长眠之谷影响的植物族怪兽，可选为追加特殊召唤对象。
 			and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(c32557233.spfilter2),tp,LOCATION_GRAVE,0,1,nil,e,tp) then
-			-- 中断当前效果处理，使追加的特殊召唤作为新的处理节点，避免时点被占用（错开特召时点）。
+			-- 插入效果处理间断，使追加的特殊召唤作为新的处理节点。
 			Duel.BreakEffect()
 			-- 向玩家发送选择提示，提示内容为‘请选择要特殊召唤的卡’，用于选择追加特殊召唤对象。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

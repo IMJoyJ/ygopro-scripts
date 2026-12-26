@@ -71,7 +71,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 玩家从卡组选择1只符合条件的「不可见之手」怪兽。
 		local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 		if g:GetCount()>0 then
-			-- 中断当前效果处理，使后续的特殊召唤不与回卡组视为同时处理（防止错时点）。
+			-- 插入效果处理间断，使后续的特殊召唤不与回卡组视为同时处理。
 			Duel.BreakEffect()
 			-- 将选择的怪兽以表侧守备表示特殊召唤到自己场上。
 			Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_DEFENSE)

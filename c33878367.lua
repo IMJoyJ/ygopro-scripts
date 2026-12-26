@@ -56,7 +56,7 @@ function c33878367.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 获取己方场上所有表侧表示且种族或属性与特殊召唤怪兽相同的怪兽，作为可能被送去墓地的候选集合。
 		local sg=Duel.GetMatchingGroup(c33878367.tgfilter,tp,LOCATION_MZONE,0,nil,tc:GetRace(),tc:GetAttribute())
 		if sg:GetCount()>0 then
-			-- 中断当前效果处理，使后续送墓处理与特殊召唤不在同一时点结算，避免错过时点。
+			-- 插入效果处理间断，使后续送墓处理与特殊召唤不在同一时点结算。
 			Duel.BreakEffect()
 			-- 向玩家显示选择提示：请选择要送去墓地的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

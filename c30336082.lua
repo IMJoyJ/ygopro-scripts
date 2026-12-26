@@ -77,7 +77,7 @@ function c30336082.thop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 and Duel.SendtoHand(g,nil,REASON_EFFECT)~=0 and g:GetFirst():IsLocation(LOCATION_HAND) then
 		-- 确认对方查看加入手牌的卡
 		Duel.ConfirmCards(1-tp,g)
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使加入手牌与后续丢弃手卡视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 选择丢弃的手卡
 		local dg=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_HAND,0,1,1,nil)

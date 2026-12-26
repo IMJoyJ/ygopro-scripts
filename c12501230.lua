@@ -93,7 +93,7 @@ function s.ctop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE)
 		e1:SetValue(atk)
 		c:RegisterEffect(e1)
-		-- 中断连锁处理，使“攻击力上升”和“那之后放置指示物”分别处理，以符合原文的先后顺序并避免错过时点。
+		-- 插入效果处理间断，使“攻击力上升”和“那之后放置指示物”分别处理，以符合原文的先后顺序。
 		Duel.BreakEffect()
 		if c:IsCanAddCounter(0x67,1) then c:AddCounter(0x67,1) end
 	end

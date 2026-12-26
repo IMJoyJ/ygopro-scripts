@@ -132,7 +132,7 @@ function s.drop2(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetTargetsRelateToChain()
 	-- 若没有可处理的对象卡，或无法将对象卡放回卡组底端，则效果处理中止；否则继续抽卡。
 	if #g==0 or aux.PlaceCardsOnDeckBottom(tp,g)==0 then return end
-	-- 使用Duel.BreakEffect中断当前效果，使后续抽卡作为独立连锁处理，避免错过时点。
+	-- 使用Duel.BreakEffect插入效果处理间断，使后续抽卡作为独立的处理步骤。
 	Duel.BreakEffect()
 	-- 自己抽1张卡，完成③效果。
 	Duel.Draw(tp,1,REASON_EFFECT)

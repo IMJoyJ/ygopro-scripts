@@ -93,7 +93,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 		or not g:IsExists(Card.IsLocation,1,nil,LOCATION_DECK+LOCATION_EXTRA) then return end
 	-- 若送回卡组的怪兽中有在卡组的，则洗切卡组
 	if g:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then Duel.ShuffleDeck(tp) end
-	-- 中断当前效果处理
+	-- 插入效果处理间断，使返回卡组与后续抽卡视为「那之后」的不同时处理
 	Duel.BreakEffect()
 	-- 抽1张卡
 	Duel.Draw(tp,1,REASON_EFFECT)

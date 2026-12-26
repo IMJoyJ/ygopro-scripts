@@ -55,7 +55,7 @@ function c49936169.activate(e,tp,eg,ep,ev,re,r,rp)
 		local tg=Duel.GetMatchingGroup(c49936169.cfilter,tp,LOCATION_HAND,0,nil)
 		-- 若没有可洗回卡组的手牌怪兽、不能抽卡或玩家选择“否”，则结束效果，不进行后续洗牌抽卡。
 		if #tg<=0 or not Duel.IsPlayerCanDraw(tp) or not Duel.SelectYesNo(tp,aux.Stringid(49936169,0)) then return end  --"是否选手卡回到卡组并抽卡？"
-		-- 中断当前效果处理，使后续的洗牌抽卡与前面的回手、回复视为不同时点，避免错过时点。
+		-- 插入效果处理间断，使后续的洗牌抽卡与前面的回手、回复视为不同时点。
 		Duel.BreakEffect()
 		-- 显示“请选择要返回卡组的卡”的选择提示。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"

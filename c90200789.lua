@@ -87,7 +87,7 @@ function c90200789.operation(e,tp,eg,ep,ev,re,r,rp)
 	local tc=g:GetFirst()
 	-- 若成功将选定的怪兽以表侧表示特殊召唤
 	if tc and Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP) then
-		-- 中断当前效果处理，使后续的建立对象关系处理不与特殊召唤同时发生（防止错时点）
+		-- 插入效果处理间断，使后续的建立对象关系处理不与特殊召唤同时发生
 		Duel.BreakEffect()
 		c:SetCardTarget(tc)
 	end

@@ -74,7 +74,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		if g2:GetCount()>0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 			-- 询问玩家是否把该同名怪兽也特殊召唤。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否再把同名怪兽特殊召唤？"
-			-- 中断当前效果处理，使后续特殊召唤作为独立处理，避免错过时点。
+			-- 插入效果处理间断，使后续特殊召唤作为独立处理。
 			Duel.BreakEffect()
 			-- 显示选择提示：请玩家选择要特殊召唤的同名怪兽。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

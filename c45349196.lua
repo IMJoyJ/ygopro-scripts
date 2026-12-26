@@ -76,7 +76,7 @@ function c45349196.damop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象卡仍与效果关联且给与对方的伤害实际成立（伤害值不为0），才继续处理“那之后”回卡组。
 	if tc:IsRelateToEffect(e) and Duel.Damage(1-tp,tc:GetBaseAttack(),REASON_EFFECT)~=0 then
-		-- 中断当前效果处理，使伤害与回卡组作为不同时点的两个处理，避免错过时点并确保顺序。
+		-- 插入效果处理间断，使伤害与回卡组作为不同时点的两个处理。
 		Duel.BreakEffect()
 		-- 将对象怪兽送回持有者卡组并洗切，原因为效果处理（对应“那之后，那只怪兽回到卡组”）。
 		Duel.SendtoDeck(tc,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)

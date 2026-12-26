@@ -69,7 +69,7 @@ function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 			-- 让发动者宣言一个数字（1到当前上限），作为实际翻开的卡数量。
 			ct=Duel.AnnounceNumber(tp,table.unpack(tbl))
 		end
-		-- 中断当前效果处理，使后续的翻开与除外处理成为独立的效果处理段，避免错过时点。
+		-- 插入效果处理间断，使后续的翻开与除外处理成为独立的效果处理段。
 		Duel.BreakEffect()
 		-- 将对方卡组顶ct张卡展示给双方确认。
 		Duel.ConfirmDecktop(1-tp,ct)

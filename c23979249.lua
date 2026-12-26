@@ -98,7 +98,7 @@ function c23979249.drop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.Draw(p,d,REASON_EFFECT)~=0 then
 		-- 规则层面：洗切玩家手牌
 		Duel.ShuffleHand(tp)
-		-- 规则层面：中断当前效果处理
+		-- 规则层面：插入效果处理间断，使抽卡与后续丢弃手牌视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 规则层面：丢弃玩家一张手牌
 		Duel.DiscardHand(tp,nil,1,1,REASON_EFFECT+REASON_DISCARD)

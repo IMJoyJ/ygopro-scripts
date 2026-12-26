@@ -83,7 +83,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			{b4,aux.Stringid(id,4),4},  --"特殊召唤"
 			{b5,aux.Stringid(id,5),5})  --"结束"
 		if i>1 and op~=5 then
-			-- 中断当前效果处理，使后续处理作为独立连锁，避免错过时点。
+			-- 插入效果处理间断，使后续处理作为独立的处理步骤。
 			Duel.BreakEffect()
 		end
 		if op==1 then

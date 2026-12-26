@@ -61,7 +61,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetValue(1)
 		-- 把“鱼族怪兽不会被战斗破坏”的场上永续效果注册到当前玩家，持续至回合结束。
 		Duel.RegisterEffect(e1,tp)
-		-- 中断当前效果处理，使后续效果视为不同时处理，避免因同一效果处理导致时点被错过。
+		-- 插入效果处理间断，使后续效果视为不同时处理。
 		Duel.BreakEffect()
 	end
 	if ct>3 then

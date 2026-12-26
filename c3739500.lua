@@ -98,7 +98,7 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	-- 破坏这些卡，并判断是否有卡被破坏。
 	if Duel.Destroy(sg,REASON_EFFECT)>0
 		and c:IsRelateToChain() and c:IsFaceup() and c:IsType(TYPE_MONSTER) then
-		-- 中断当前效果处理，使随后的攻击力上升不作为同一时点处理，避免错过时点。
+		-- 插入效果处理间断，使随后的攻击力上升不作为同一时点处理。
 		Duel.BreakEffect()
 		-- 那之后，这张卡的攻击力上升2900。
 		local e1=Effect.CreateEffect(c)

@@ -60,7 +60,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsPlayerCanSpecialSummonMonster(tp,id+o,0,TYPES_TOKEN_MONSTER,3000,3000,10,RACE_MACHINE,ATTRIBUTE_EARTH,POS_FACEUP,1-tp)
 			-- 弹出是否特殊召唤衍生物的确认询问。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否特殊召唤衍生物？"
-			-- 中断当前效果链，使后续的衍生物特殊召唤作为独立效果处理，避免时点被占用。
+			-- 插入效果处理间断，使后续的衍生物特殊召唤作为独立效果处理。
 			Duel.BreakEffect()
 			-- 创建“行车时间表衍生物”的衍生物卡片，卡号为id+o。
 			local token=Duel.CreateToken(tp,id+o)

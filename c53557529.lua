@@ -68,7 +68,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(s.spfilter2,tp,LOCATION_DECK,0,1,nil,e,tp)
 			-- 询问玩家是否再特殊召唤1只「空牙团」怪兽；选择“是”才执行追加特殊召唤。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否再特殊召唤？"
-			-- 中断当前效果处理，使追加的特殊召唤被视为不同时处理，避免错失时点。
+			-- 插入效果处理间断，使追加的特殊召唤被视为不同时处理。
 			Duel.BreakEffect()
 			-- 向玩家发送选择提示消息：请选择要特殊召唤的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

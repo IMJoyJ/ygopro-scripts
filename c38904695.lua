@@ -83,7 +83,7 @@ function c38904695.disop(e,tp,eg,ep,ev,re,r,rp)
 		end
 		-- 判断自己手卡是否为0，若是则询问玩家是否将对象卡也破坏，对应原文“自己手卡是0张的场合，可以再把那张卡破坏”。
 		if Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)==0 and Duel.SelectYesNo(tp,aux.Stringid(38904695,1)) then  --"是否破坏？"
-			-- 中断当前效果处理，使随后的破坏处理作为独立处理，避免错失时点。
+			-- 插入效果处理间断，使随后的破坏处理作为独立处理。
 			Duel.BreakEffect()
 			-- 以效果处理为原因将对象卡破坏。
 			Duel.Destroy(tc,REASON_EFFECT)

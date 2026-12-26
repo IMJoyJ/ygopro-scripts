@@ -62,7 +62,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 让当前玩家从卡组中选择1只符合条件的暗属性天使族怪兽。
 		local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 		if g:GetCount()>0 then
-			-- 中断当前效果链，使后续的加入手卡处理被视为与之前的送墓处理不同时进行，避免因同时处理而错过时点。
+			-- 插入效果处理间断，使后续的加入手卡处理被视为与之前的送墓处理不同时进行。
 			Duel.BreakEffect()
 			-- 将选中的暗属性天使族怪兽以效果原因送回持有者手卡。
 			Duel.SendtoHand(g,nil,REASON_EFFECT)

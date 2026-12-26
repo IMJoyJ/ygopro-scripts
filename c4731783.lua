@@ -173,7 +173,7 @@ function s.dract(e,tp,eg,ep,ev,re,r,rp)
 	-- 执行抽卡：让目标玩家抽取ct张卡，抽卡原因为效果。
 	local dc=Duel.Draw(p,ct,REASON_EFFECT)
 	if dc>0 then
-		-- 中断当前效果，使抽卡与后续回卡组的处理不在同一时点，避免错过时点。
+		-- 插入效果处理间断，使抽卡与后续回卡组的处理不在同一时点。
 		Duel.BreakEffect()
 		-- 显示选择提示，让玩家选择要返回卡组的卡。
 		Duel.Hint(HINT_SELECTMSG,p,HINTMSG_TODECK)  --"请选择要返回卡组的卡"

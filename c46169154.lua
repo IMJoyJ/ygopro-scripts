@@ -70,7 +70,7 @@ function c46169154.tgop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c46169154.tgfilter,tp,LOCATION_DECK,0,1,1,nil)
 	-- 若成功选择了卡并实际将其送入墓地，则继续执行后续的攻击力上升处理；否则不处理。
 	if #g>0 and Duel.SendtoGrave(g,REASON_EFFECT)>0 then
-		-- 中断当前效果链，使之后的攻击力上升处理作为独立效果处理，避免错过时点（对应“那之后”的另起处理）。
+		-- 插入效果处理间断，使之后的攻击力上升处理作为独立效果处理。
 		Duel.BreakEffect()
 		-- 收集当前自己场上所有满足atkfilter条件的表侧表示「战吼」怪兽，准备对其赋予攻击力上升效果。
 		local sg=Duel.GetMatchingGroup(c46169154.atkfilter,tp,LOCATION_MZONE,0,nil)

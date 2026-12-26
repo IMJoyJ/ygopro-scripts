@@ -148,7 +148,7 @@ function s.efop(e,tp,eg,ep,ev,re,r,rp)
 			local sg=Duel.GetMatchingGroup(s.thfilter,tp,LOCATION_DECK,0,nil)
 			-- 如果存在可检索的卡且玩家选择“是”，则继续检索处理；否则跳过。
 			if #sg>0 and Duel.SelectYesNo(tp,aux.Stringid(id,4)) then  --"是否把魔法·陷阱卡加入手卡？"
-				-- 中断当前效果链，使后续检索处理视为独立的效果处理，避免错过时点。
+				-- 插入效果处理间断，使后续检索处理视为独立的效果处理。
 				Duel.BreakEffect()
 				-- 弹出选择提示，选择要加入手卡的「杀手级调整曲」魔陷。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

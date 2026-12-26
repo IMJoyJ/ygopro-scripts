@@ -50,7 +50,7 @@ function c11228035.activate(e,tp,eg,ep,ev,re,r,rp)
 		if tc:IsAbleToDeck() and aux.NecroValleyFilter()(tc)
 			-- 询问玩家“是否要让选择的怪兽回到额外卡组？”，由玩家确认是否执行后续返回动作。
 			and Duel.SelectYesNo(tp,aux.Stringid(11228035,0)) then  --"是否要让选择的怪兽回到额外卡组？"
-			-- 中断当前效果处理，使后续的返回额外卡组处理与之前的攻击力上升处理视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续的返回额外卡组处理与之前的攻击力上升处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选择的超量怪兽返回持有者额外卡组，处理原因为效果。
 			Duel.SendtoDeck(tc,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)

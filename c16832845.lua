@@ -79,7 +79,7 @@ function c16832845.activate(e,tp,eg,ep,ev,re,r,rp)
 		local og=Duel.GetOperatedGroup():Filter(c16832845.spfilter,nil,e,tp)
 		-- 若存在可特殊召唤的魔法师族怪兽，且发动玩家选择“是”（是否特殊召唤），则继续执行；否则不再进行特殊召唤。
 		if og:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(16832845,0)) then  --"是否把魔法师族怪兽在自己场上特殊召唤？"
-			-- 中断当前效果处理，使后续的特殊召唤与之前的除外分开处理，以避免错过时点或连锁时点问题。
+			-- 插入效果处理间断，使后续的特殊召唤与之前的除外分开处理。
 			Duel.BreakEffect()
 			local sg=og:GetMaxGroup(Card.GetLevel)
 			if sg:GetCount()>1 then

@@ -75,7 +75,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		local tc=g2:GetFirst()
 		-- 将2只对象怪兽返回卡组并洗牌，且特殊召唤对象怪兽仍与效果相关时继续处理。
 		if Duel.SendtoDeck(g1,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)>0 and tc:IsRelateToEffect(e) then
-			-- 中断当前效果，使之后的特殊召唤与回卡组视为不同时处理（避免错过时点）。
+			-- 插入效果处理间断，使之后的特殊召唤与回卡组视为不同时处理。
 			Duel.BreakEffect()
 			-- 将剩下1只对象怪兽在自己场上表侧表示特殊召唤（分步处理）。
 			Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP)

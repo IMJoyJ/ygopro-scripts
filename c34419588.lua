@@ -125,7 +125,7 @@ function c34419588.thop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.IsExistingMatchingCard(c34419588.sumfilter,tp,LOCATION_HAND,0,1,nil)
 			-- 若存在可召唤的恶魔族怪兽，则询问玩家“是否把恶魔族怪兽召唤？”。
 			and Duel.SelectYesNo(tp,aux.Stringid(34419588,2)) then  --"是否把恶魔族怪兽召唤？"
-			-- 中断当前效果处理，使后续召唤在独立时点结算（避免错失时点）。
+			-- 插入效果处理间断，使后续召唤在独立时点结算。
 			Duel.BreakEffect()
 			-- 提示玩家选择要召唤的卡（“请选择要召唤的卡”）。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SUMMON)  --"请选择要召唤的卡"

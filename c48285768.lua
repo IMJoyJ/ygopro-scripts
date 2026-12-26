@@ -104,7 +104,7 @@ function c48285768.rmop(e,tp,eg,ep,ev,re,r,rp)
 		if ct>=2 and Duel.IsExistingMatchingCard(c48285768.exfilter,tp,LOCATION_EXTRA,0,1,nil)
 			-- 弹出是否发动追加效果的选择框，提示文字为“是否再把融合怪兽送去墓地？”；玩家选择“是”才继续执行后续送墓。
 			and Duel.SelectYesNo(tp,aux.Stringid(48285768,2)) then  --"是否再把融合怪兽送去墓地？"
-			-- 调用Duel.BreakEffect中断当前效果处理，使后续的追加送墓在时点上与前一步的除外处理分开，防止错过时点。
+			-- 调用Duel.BreakEffect()插入效果处理间断，使后续的追加送墓在时点上与前一步的除外处理分开。
 			Duel.BreakEffect()
 			-- 显示选择提示框，提示文字为“请选择要送去墓地的卡”，为选择额外卡组的融合怪兽做准备。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

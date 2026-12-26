@@ -50,7 +50,7 @@ function c33776843.operation(e,tp,eg,ep,ev,re,r,rp)
 	if tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)~=0 and tc:IsPreviousLocation(LOCATION_MZONE) then
 		local atk=math.max(0,tc:GetTextAttack())
 		if atk>0 then
-			-- 中断效果连锁，使破坏与伤害处理分离，避免错过时点。
+			-- 插入效果处理间断，使破坏与伤害处理分离。
 			Duel.BreakEffect()
 			-- 给予对方玩家该怪兽原本攻击力数值的效果伤害。
 			Duel.Damage(1-tp,atk,REASON_EFFECT)

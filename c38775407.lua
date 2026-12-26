@@ -120,7 +120,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从卡组选择1张满足s.filter的「千年」怪兽卡。
 		local g=Duel.SelectMatchingCard(tp,s.filter,tp,LOCATION_DECK,0,1,1,nil)
 		if g:GetCount()>0 then
-			-- 中断当前连锁的效果处理，使后续加入手卡的处理作为独立时点，避免与之前特殊召唤同时处理而错失时点。
+			-- 插入效果处理间断，使后续加入手卡的处理作为独立时点。
 			Duel.BreakEffect()
 			-- 将选中的「千年」怪兽卡加入持有者的手卡。
 			Duel.SendtoHand(g,nil,REASON_EFFECT)

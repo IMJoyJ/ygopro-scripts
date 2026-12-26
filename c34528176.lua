@@ -133,7 +133,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(s.spfilter),tp,LOCATION_GRAVE,0,1,nil,e,tp)
 		-- 弹出是否特殊召唤的确认询问，让玩家选择是否要追加从墓地特殊召唤调整怪兽。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否特殊召唤？"
-		-- 中断当前效果处理，使之后的特殊召唤作为另一次特殊召唤处理（避免错过时点）。
+		-- 插入效果处理间断，使之后的特殊召唤作为另一次特殊召唤处理。
 		Duel.BreakEffect()
 		-- 提示操作者选择要特殊召唤的卡片（显示“请选择要特殊召唤的卡”）。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

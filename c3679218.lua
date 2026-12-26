@@ -82,7 +82,7 @@ function c3679218.spop(e,tp,eg,ep,ev,re,r,rp)
 		and e:GetLabel()==1 and Duel.IsPlayerCanDraw(tp,1)
 		-- 向玩家询问“是否抽卡？”，若同意则继续执行抽卡处理。
 		and Duel.SelectYesNo(tp,aux.Stringid(3679218,1)) then  --"是否抽卡？"
-		-- 中断当前效果链，使后续抽卡处理与之前的特殊召唤视为不同时处理，避免引起错误的时点。
+		-- 插入效果处理间断，使后续抽卡处理与之前的特殊召唤视为不同时处理。
 		Duel.BreakEffect()
 		-- 洗切玩家的卡组，确保卡组顺序随机后再进行抽卡。
 		Duel.ShuffleDeck(tp)

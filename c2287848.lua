@@ -109,7 +109,7 @@ function c2287848.drop(e,tp,eg,ep,ev,re,r,rp)
 	if g:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then Duel.ShuffleDeck(tp) end
 	local ct=g:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA)
 	if ct>0 then
-		-- 中断当前效果处理，使之后的抽卡与返回卡组洗切分开处理，避免错失时点。
+		-- 插入效果处理间断，使之后的抽卡与返回卡组洗切分开处理。
 		Duel.BreakEffect()
 		-- 玩家tp因效果抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

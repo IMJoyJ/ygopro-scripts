@@ -133,7 +133,7 @@ function c53318263.thop(e,tp,eg,ep,ev,re,r,rp)
 	local dg=Duel.GetDecktopGroup(p,ct)
 	-- 若对方手卡数大于0，且卡组顶对应数量的卡均能里侧除外，则执行里侧除外；实际除外数量必须等于手卡数才继续后续。
 	if ct>0 and dg:FilterCount(Card.IsAbleToRemove,nil,tp,POS_FACEDOWN)==ct and Duel.Remove(dg,POS_FACEDOWN,REASON_EFFECT)==ct then
-		-- 中断当前效果处理，使后续操作视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续操作视为不同时处理。
 		Duel.BreakEffect()
 		-- 取得上一次卡片操作中被实际操作的卡组，即刚被里侧除外的卡。
 		local og=Duel.GetOperatedGroup()

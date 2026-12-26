@@ -37,7 +37,7 @@ function c25259669.sumop(e,tp,eg,ep,ev,re,r,rp)
 		-- 若选中的卡数量大于0且特殊召唤成功，则继续后续判断。
 		if g:GetCount()>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)>0
 			and c:IsRelateToEffect(e) and c:IsPosition(POS_FACEUP_ATTACK) then
-			-- 中断当前效果处理，使后续的表示形式变更视为另一次处理，避免错失时点。
+			-- 插入效果处理间断，使后续的表示形式变更视为另一次处理。
 			Duel.BreakEffect()
 			-- 将哥布林德伯格从表侧攻击表示变为表侧守备表示。
 			Duel.ChangePosition(c,POS_FACEUP_DEFENSE)

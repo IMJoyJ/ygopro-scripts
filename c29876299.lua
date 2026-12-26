@@ -139,7 +139,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 			-- 选择要丢弃的手牌
 			local dg=Duel.SelectMatchingCard(p,Card.IsDiscardable,p,LOCATION_HAND,0,1,1,nil,REASON_EFFECT+REASON_DISCARD)
 			if dg:GetCount()>0 then
-				-- 中断当前效果处理
+				-- 插入效果处理间断，使后续丢弃手牌送墓视为「那之后」的不同时处理
 				Duel.BreakEffect()
 				-- 洗切玩家手牌
 				Duel.ShuffleHand(p)
@@ -154,7 +154,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.SelectMatchingCard(tp,Card.IsReleasableByEffect,tp,0,LOCATION_MZONE,1,1,nil)
 		local tc=g:GetFirst()
 		if tc then
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使后续解放对方怪兽视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 显示选中的怪兽被解放的动画
 			Duel.HintSelection(g)

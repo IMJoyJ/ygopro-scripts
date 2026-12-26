@@ -85,7 +85,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 		local sc=Duel.SelectMatchingCard(tp,s.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp,tc:GetCode()):GetFirst()
 		-- 如果选到了怪兽且特殊召唤成功，并且该怪兽表侧表示且攻击力大于0，则执行后续扣LP处理。
 		if sc and Duel.SpecialSummon(sc,0,tp,tp,false,false,POS_FACEUP)>0 and aux.nzatk(sc) then
-			-- 中断当前效果处理，使后续的LP损失作为另一时点处理，避免与特殊召唤在同一时点并行错过时点。
+			-- 插入效果处理间断，使后续的LP损失作为另一时点处理。
 			Duel.BreakEffect()
 			-- 获取当前基本分，为扣LP做准备。
 			local lp=Duel.GetLP(tp)

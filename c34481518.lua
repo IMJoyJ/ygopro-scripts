@@ -75,7 +75,7 @@ function s.damop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.Damage(p,d,REASON_EFFECT)>0 then
 		local c=e:GetHandler()
 		if c:IsRelateToEffect(e) and c:IsFaceup() then
-			-- 中断当前效果处理，使后续的攻击力上升效果在时点上分开处理，避免错过时点。
+			-- 插入效果处理间断，使后续的攻击力上升效果在时点上分开处理。
 			Duel.BreakEffect()
 			-- 那之后，这张卡的攻击力上升1000。
 			local e1=Effect.CreateEffect(c)

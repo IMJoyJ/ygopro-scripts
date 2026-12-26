@@ -98,7 +98,7 @@ end
 function s.disop(e,tp,eg,ep,ev,re,r,rp)
 	-- 判断对方是否成功抽2张卡
 	if Duel.Draw(1-tp,2,REASON_EFFECT)>0 then
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使对方抽卡与后续丢弃手牌视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 提示对方选择要丢弃的手牌
 		Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_DISCARD)  --"请选择要丢弃的手牌"

@@ -86,7 +86,7 @@ function c39552584.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c39552584.spfilter),tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,1,nil,e,tp)
 	-- 若成功特殊召唤，则中断当前效果并执行丢弃手卡
 	if #g>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)>0 then
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使特殊召唤与后续双方丢弃手卡视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 己方丢弃1张手卡
 		Duel.DiscardHand(tp,aux.TRUE,1,1,REASON_EFFECT+REASON_DISCARD,nil)

@@ -111,7 +111,7 @@ function c1621413.disop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c1621413.spfilter),tp,LOCATION_GRAVE,0,nil,e,tp)
 		-- 当存在可选择的怪兽且玩家选择‘是’时，执行特殊召唤
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(1621413,2)) then  --"是否选怪兽特殊召唤？"
-			-- 中断当前效果处理，使接下来的特殊召唤视为独立处理，避免错过时点
+			-- 插入效果处理间断，使接下来的特殊召唤视为独立处理
 			Duel.BreakEffect()
 			-- 显示‘选择要特殊召唤的怪兽’的提示
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

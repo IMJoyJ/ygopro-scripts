@@ -51,7 +51,7 @@ function c46382143.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 判断特殊召唤是否成功且被召唤的怪兽仍位于主要怪兽区，同时此卡仍在场上、与效果相关且可以作为超量素材。
 	if tc and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)>0 and tc:IsLocation(LOCATION_MZONE)
 		and c:IsLocation(LOCATION_ONFIELD) and c:IsRelateToEffect(e) and c:IsCanOverlay() then
-		-- 中断当前效果处理，使后续的叠放处理视为另一次效果处理，避免错过时点。
+		-- 插入效果处理间断，使后续的叠放处理视为另一次效果处理。
 		Duel.BreakEffect()
 		c:CancelToGrave()
 		-- 将此卡叠放在特殊召唤成功的「No.」超量怪兽下面作为其超量素材。

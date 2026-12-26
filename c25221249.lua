@@ -60,7 +60,7 @@ function c25221249.activate(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c25221249.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	-- 若特殊召唤成功且这张卡成功放置了1个指示物，则继续执行后面跳过战斗阶段的处理。
 	if #g>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)~=0 and e:GetHandler():AddCounter(0x51,1)~=0 then
-		-- 中断当前效果链，使后续的跳过战斗阶段处理视为不同时处理，避免因同时处理而错过时点。
+		-- 插入效果处理间断，使后续的跳过战斗阶段处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 跳过对方玩家的战斗阶段，使战斗阶段直接结束。
 		Duel.SkipPhase(1-tp,PHASE_BATTLE,RESET_PHASE+PHASE_BATTLE_STEP,1)

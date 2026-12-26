@@ -140,7 +140,7 @@ function c24484270.spop(e,tp,eg,ep,ev,re,r,rp)
 			Duel.HintSelection(mat1)
 			-- 将融合素材以效果、融合素材的理由返回卡组并洗牌。
 			Duel.SendtoDeck(mat1,nil,SEQ_DECKSHUFFLE,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果连锁，使后续融合召唤作为独立动作处理，避免错过时点。
+			-- 插入效果处理间断，使后续融合召唤作为独立动作处理。
 			Duel.BreakEffect()
 			-- 将选择的融合怪兽以融合召唤方式特殊召唤到场上。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

@@ -41,7 +41,7 @@ function c24673894.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_CANNOT_CHANGE_POSITION)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e1)
-		-- 中断当前效果处理，使后续的选择和LP回复/伤害作为独立处理段进行，避免错过时点。
+		-- 插入效果处理间断，使后续的选择和LP回复/伤害作为独立处理段进行。
 		Duel.BreakEffect()
 		local val=tc:GetAttack()/2
 		-- 由对方玩家选择要适用的效果：0为回复自己LP，1为给予对方伤害。

@@ -108,7 +108,7 @@ function c25862681.desop(e,tp,eg,ep,ev,re,r,rp)
 			local fg=Duel.GetMatchingGroup(c25862681.ffilter,tp,LOCATION_DECK,0,nil,og)
 			-- 如果存在符合条件的场地魔法卡，则询问玩家是否要将其中1张加入手卡；只有选择“是”才继续。
 			if fg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(25862681,2)) then  --"是否要选一张场地魔法加入手卡？"
-				-- 中断当前效果处理，使后续“加入手卡”的处理与前面的破坏/回复处理分开结算，避免错过时点。
+				-- 插入效果处理间断，使后续“加入手卡”的处理与前面的破坏/回复处理分开结算。
 				Duel.BreakEffect()
 				-- 向玩家显示“请选择要加入手牌的卡”的提示信息。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

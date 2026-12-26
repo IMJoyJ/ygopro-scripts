@@ -100,7 +100,7 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(s.cdfilter,tp,LOCATION_MZONE,0,1,nil)
 		-- 询问玩家是否选择把那张被无效的卡破坏。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否破坏？"
-		-- 中断当前效果处理（BreakEffect），使后续的破坏处理与之前的无效处理不视为同时进行，避免错过时点。
+		-- 插入效果处理间断（BreakEffect），使后续的破坏处理与之前的无效处理不视为同时进行。
 		Duel.BreakEffect()
 		-- 以效果原因破坏那张被无效的对方魔法·陷阱卡。
 		Duel.Destroy(rc,REASON_EFFECT)

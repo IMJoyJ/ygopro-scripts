@@ -40,7 +40,7 @@ function c17548456.desop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		-- 若实际破坏卡数不为0，且自己墓地存在1只符合条件的调整怪兽（不受王家长眠之谷影响），且玩家确认特殊召唤，则继续后续处理。
 		if Duel.Destroy(g,REASON_EFFECT)~=0 and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(c17548456.spfilter),tp,LOCATION_GRAVE,0,1,nil,e,tp) and Duel.SelectYesNo(tp,aux.Stringid(17548456,1)) then  --"是否要特殊召唤一只调整？"
-			-- 中断当前效果处理，使后续特殊召唤成为不同时点处理，避免造成时点遗漏。
+			-- 插入效果处理间断，使后续特殊召唤成为不同时点处理。
 			Duel.BreakEffect()
 			-- 从自己墓地中选出所有满足特殊召唤条件且不受王家长眠之谷影响的调整怪兽作为候选。
 			local sg=Duel.GetMatchingGroup(aux.NecroValleyFilter(c17548456.spfilter),tp,LOCATION_GRAVE,0,nil,e,tp)

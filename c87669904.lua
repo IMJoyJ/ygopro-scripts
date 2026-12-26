@@ -118,7 +118,7 @@ function c87669904.activate(e,tp,eg,ep,ev,re,r,rp)
 		end
 		-- 由玩家选择是否进行融合召唤
 		if (sg1:GetCount()>0 or (sg2~=nil and sg2:GetCount()>0)) and Duel.SelectYesNo(tp,aux.Stringid(87669904,0)) then  --"是否要融合召唤？"
-			-- 中断效果处理
+			-- 插入效果处理间断，使后续融合召唤视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			local sg=sg1:Clone()
 			if sg2 then sg:Merge(sg2) end
@@ -133,7 +133,7 @@ function c87669904.activate(e,tp,eg,ep,ev,re,r,rp)
 				tc:SetMaterial(mat1)
 				-- 将融合素材送去墓地
 				Duel.SendtoGrave(mat1,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-				-- 中断效果处理
+				-- 插入效果处理间断，使融合素材送墓与后续融合召唤视为不同时处理
 				Duel.BreakEffect()
 				-- 将选中的融合怪兽融合召唤
 				Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

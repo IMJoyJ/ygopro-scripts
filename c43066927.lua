@@ -51,7 +51,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(e1,tp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 中断当前效果处理，使接下来的控制权转移被视为一次新的处理，避免与前面的禁效合并处理（防止错过时点）。
+		-- 插入效果处理间断，使接下来的控制权转移被视为一次新的处理，避免与前面的禁效合并处理。
 		Duel.BreakEffect()
 		-- 把这张卡（c）的控制权转移给对方玩家（1-tp）。
 		Duel.GetControl(c,1-tp)

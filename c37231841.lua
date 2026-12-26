@@ -48,7 +48,7 @@ function c37231841.operation(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 		-- 洗切我方卡组。
 		Duel.ShuffleDeck(tp)
-		-- 中断当前效果链，使后续抽卡处理与回卡组处理视为不同时处理，避免错误时点。
+		-- 插入效果处理间断，使后续抽卡处理与回卡组处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

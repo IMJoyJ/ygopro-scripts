@@ -56,7 +56,7 @@ function c22900598.activate(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Duel.GetMatchingGroup(aux.NecroValleyFilter(c22900598.spfilter),tp,LOCATION_GRAVE,0,nil,e,tp)
 		-- 若存在可特殊召唤的怪兽且玩家确认选择“是”，则进行后续特殊召唤处理。
 		if sg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(22900598,0)) then  --"是否要从墓地选1只名字带有「吸血鬼」的暗属性怪兽表侧守备表示特殊召唤？"
-			-- 中断当前效果链，使后续特殊召唤处理作为独立处理，避免错失时点。
+			-- 插入效果处理间断，使后续特殊召唤处理作为独立处理。
 			Duel.BreakEffect()
 			-- 显示“请选择要特殊召唤的卡”的提示消息，要求玩家选择卡片。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

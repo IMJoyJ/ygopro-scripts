@@ -141,7 +141,7 @@ function c24857466.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	e:SetProperty(prop)
 	e:SetLabel(ev)
 end
--- 分类效果的处理：若无效卡是魔法则造成伤害，是陷阱则破坏对象，是效果怪兽则特殊召唤对象；若前一操作成功则使用BreakEffect分隔处理，避免错过时点。
+-- 分类效果的处理：若无效卡是魔法则造成伤害，是陷阱则破坏对象，是效果怪兽则特殊召唤对象；若前一操作成功则使用BreakEffect分隔处理步骤，使后续操作视为「那之后」的不同时处理。
 function c24857466.operation(e,tp,eg,ep,ev,re,r,rp)
 	local typ=e:GetLabel()
 	local res=0
@@ -157,7 +157,7 @@ function c24857466.operation(e,tp,eg,ep,ev,re,r,rp)
 		if g1 then
 			local tc1=g1:GetFirst()
 			if tc1:IsRelateToEffect(e) then
-				-- 若之前已造成伤害，则中断当前效果处理，使后续破坏作为新的一组处理，防止错过时点。
+				-- 若之前已造成伤害，则插入效果处理间断，使后续破坏作为新的一组处理。
 				if res~=0 then Duel.BreakEffect() end
 				-- 破坏选定的卡，并将实际破坏数量赋给res。
 				res=Duel.Destroy(tc1,REASON_EFFECT)
@@ -170,7 +170,7 @@ function c24857466.operation(e,tp,eg,ep,ev,re,r,rp)
 		if g2 then
 			local tc2=g2:GetFirst()
 			if tc2:IsRelateToEffect(e) then
-				-- 若之前已有伤害或破坏处理成功，则中断效果处理，使特殊召唤作为新的一组处理，防止错过时点。
+				-- 若之前已有伤害或破坏处理成功，则插入效果处理间断，使特殊召唤作为新的一组处理。
 				if res~=0 then Duel.BreakEffect() end
 				-- 将选定的墓地怪兽以表侧表示特殊召唤到自己场上。
 				Duel.SpecialSummon(tc2,0,tp,tp,false,false,POS_FACEUP)

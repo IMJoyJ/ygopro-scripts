@@ -43,7 +43,7 @@ function c19828680.activate(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(c19828680.spfilter),tp,LOCATION_GRAVE,0,1,nil,e,tp)
 		-- 规则层面：询问玩家是否进行特殊召唤
 		and Duel.SelectYesNo(tp,aux.Stringid(19828680,0)) then  --"是否特殊召唤？"
-		-- 规则层面：中断当前效果处理
+		-- 规则层面：插入效果处理间断，使后续从墓地特殊召唤视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 规则层面：提示玩家选择要特殊召唤的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

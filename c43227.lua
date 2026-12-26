@@ -67,7 +67,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 	-- 确认对象卡仍与效果关联，并且成功将其送回卡组最下面后，才继续抽卡处理。
 	if tc:IsRelateToEffect(e) and Duel.SendtoDeck(tc,nil,SEQ_DECKBOTTOM,REASON_EFFECT)>0
 		and tc:IsLocation(LOCATION_DECK) then
-		-- 中断当前效果处理，使“回卡组”和“抽卡”视为不同时处理，防止错失时点。
+		-- 插入效果处理间断，使“回卡组”和“抽卡”视为不同时处理。
 		Duel.BreakEffect()
 		-- 让控制者抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

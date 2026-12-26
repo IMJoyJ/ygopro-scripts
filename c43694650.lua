@@ -59,7 +59,7 @@ function c43694650.spop(e,tp,eg,ep,ev,re,r,rp)
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			sg=spg:Select(tp,1,1,nil)
 		end
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使后续特殊召唤并抽卡视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 将选中的「未界域的鹿角兔」特殊召唤
 		if Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)~=0 then

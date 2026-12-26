@@ -134,7 +134,7 @@ function c4998619.spop2(e,tp,eg,ep,ev,re,r,rp)
 			-- 弹出“请选择要加入手牌的卡”的提示，供玩家选择要加入手卡的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
 			sg=sg:Select(tp,1,1,nil)
-			-- 中断当前效果处理，使此后的检索加入手卡与之前的特殊召唤分为不同时点处理，避免错过时点。
+			-- 插入效果处理间断，使此后的检索加入手卡与之前的特殊召唤分为不同时点处理。
 			Duel.BreakEffect()
 			-- 将所选「方界」卡以效果原因加入其持有者的手卡。
 			Duel.SendtoHand(sg,nil,REASON_EFFECT)
