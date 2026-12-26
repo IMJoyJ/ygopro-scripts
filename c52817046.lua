@@ -43,7 +43,7 @@ function c52817046.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	-- 洗切对象玩家p的卡组，使返回卡组的卡均匀混入卡组中。
 	Duel.ShuffleDeck(p)
-	-- 插入效果处理间断时点，使后续的抽卡在另一个时点处理。
+	-- 插入效果处理间断，使后续的抽卡在另一个时点处理。
 	Duel.BreakEffect()
 	-- 让对象玩家p抽取与刚才返回卡组数量相同（g:GetCount()）的卡，原因记为效果抽卡。
 	Duel.Draw(p,g:GetCount(),REASON_EFFECT)

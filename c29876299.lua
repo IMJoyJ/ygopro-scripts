@@ -154,7 +154,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.SelectMatchingCard(tp,Card.IsReleasableByEffect,tp,0,LOCATION_MZONE,1,1,nil)
 		local tc=g:GetFirst()
 		if tc then
-			-- 插入效果处理间断，使后续解放对方怪兽视为「那之后」的不同时处理
+			-- 插入效果处理间断，随后解放选中的对方怪兽
 			Duel.BreakEffect()
 			-- 显示选中的怪兽被解放的动画
 			Duel.HintSelection(g)

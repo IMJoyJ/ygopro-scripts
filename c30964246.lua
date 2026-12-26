@@ -82,7 +82,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 			-- 洗切手牌，因选择过程中可能改变了手牌顺序或查看过手牌，需要重置洗牌检测状态。
 			Duel.ShuffleHand(tp)
 			if sg:GetCount()>0 then
-				-- 插入效果处理间断，使后续的召唤不视为与检索同时处理，保证召唤成功时的时点能正确触发。
+				-- 插入效果处理间断，使后续的召唤不视为与检索同时处理。
 				Duel.BreakEffect()
 				-- 将选中的战士族怪兽进行追加通常召唤：ignore_count=true表示忽略每回合通常召唤次数限制，e=nil表示按一般通常召唤规则处理。
 				Duel.Summon(tp,sg:GetFirst(),true,nil)

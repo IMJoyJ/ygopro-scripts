@@ -46,7 +46,7 @@ function c34460239.activate(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 判断对象怪兽是否仍表侧表示且与效果关联，并尝试以效果将其破坏；若破坏成功则继续后续处理。
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)>0 then
-		-- 插入效果处理间断时点，使破坏处理和检索加入手卡处理分开。
+		-- 插入效果处理间断，使破坏处理和检索加入手卡处理分开。
 		Duel.BreakEffect()
 		-- 从卡组中选择1张与已破坏怪兽在场上时的原卡号相同且能加入手卡的卡。
 		local g=Duel.SelectMatchingCard(tp,c34460239.nfilter2,tp,LOCATION_DECK,0,1,1,nil,tc)

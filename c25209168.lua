@@ -81,7 +81,7 @@ function c25209168.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.HintSelection(tg2)
 	end
 	if tg1:GetCount()>0 or tg2:GetCount()>0 then
-		-- 插入效果处理间断，使之后进行的特殊召唤视为新的同时处理。
+		-- 插入效果处理间断，使之后进行的特殊召唤视为不同时处理。
 		Duel.BreakEffect()
 		-- 遍历当前回合玩家 p 选择要特殊召唤的怪兽集合。
 		for sc1 in aux.Next(tg1) do

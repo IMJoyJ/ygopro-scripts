@@ -75,7 +75,7 @@ function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 		-- 将对象怪兽表侧表示除外并判断自身是否仍与连锁有联系
 		and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and c:IsRelateToChain()
 		and (tc:IsLocation(LOCATION_REMOVED) or tc:IsType(TYPE_TOKEN)) then
-		-- 插入效果处理间断，使除外怪兽与后续移动位置等处理视为「那之后」的不同时处理
+		-- 插入效果处理间断，使除外怪兽与后续将自身控制权转移至对方场上视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 计算自身从对方视角来看的区域列序号
 		local seq=4-aux.MZoneSequence(c:GetSequence())

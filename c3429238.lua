@@ -126,7 +126,7 @@ function c3429238.spop(e,tp,eg,ep,ev,re,r,rp)
 	if not c:IsRelateToEffect(e) then return end
 	-- 将该怪兽特殊召唤到场上
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 插入效果处理间断，使特殊召唤与后续检索加入手牌视为「那之后」的不同时处理
+		-- 插入效果处理间断，使特殊召唤自身与后续从墓地回收怪兽加入手牌视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 提示玩家选择要加入手牌的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
