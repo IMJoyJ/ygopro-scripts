@@ -31,7 +31,7 @@ function c20138923.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理阶段：取得之前选择的对象，若该对象仍与效果关联，则将其破坏。
 function c20138923.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的第1张（也是唯一一张）对象卡。
+	-- 取得效果发动时选择的第1张（也是唯一一张）对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 以卡的效果为原因，将对象卡破坏。

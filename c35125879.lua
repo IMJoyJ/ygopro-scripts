@@ -79,7 +79,7 @@ function c35125879.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ①效果处理：将对象怪兽以表侧守备表示特殊召唤；然后给己方附加“直到回合结束不能特殊召唤怪兽”的自肃效果。
 function c35125879.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的那1只对象怪兽。
+	-- 取得效果发动时选择的那1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象怪兽以表侧守备表示特殊召唤到自己场上（检查召唤条件与苏生限制）。
@@ -143,7 +143,7 @@ function c35125879.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ③效果处理：将对象怪兽破坏。
 function c35125879.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的那1只对象怪兽。
+	-- 取得效果发动时选择的那1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 以效果破坏该对象怪兽。

@@ -45,7 +45,7 @@ function c31677606.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：取得对象卡，若对象仍与效果关联则将其表侧表示除外；除外成功后，自己从卡组抽1张卡。
 function c31677606.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得本次效果处理时选择的1张对象卡。
+	-- 取得本次效果发动时选择的1张对象卡。
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象卡仍与效果关联且能够被除外；若将其表侧表示除外成功，则继续处理。
 	if tc and tc:IsRelateToEffect(e) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)>0 then

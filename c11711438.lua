@@ -111,7 +111,7 @@ function c11711438.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ①效果处理：确认对象仍然存在且表侧表示，从卡组选择1张与对象卡名不同的「战华」怪兽加入手卡，并向对方展示。
 function c11711438.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		local code=tc:GetCode()

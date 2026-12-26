@@ -60,7 +60,7 @@ function c40450317.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- activate函数（前半）：取得对象并检查条件是否仍成立，若成立则从卡组选出2只卡名不同的同型怪兽特殊召唤。
 function c40450317.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽。
+	-- 取得效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	-- 计算自己主要怪兽区当前可用空格数，判断能否容纳2只特殊召唤怪兽。
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)

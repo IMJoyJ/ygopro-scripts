@@ -76,7 +76,7 @@ function c22339232.tgtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：根据效果标签（op）选择将对象卡送回墓地或特殊召唤到场上。
 function c22339232.tgop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡。
+	-- 取得效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if e:GetLabel()==0 then
 		if tc:IsRelateToEffect(e) then

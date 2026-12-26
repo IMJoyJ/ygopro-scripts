@@ -72,7 +72,7 @@ end
 -- 效果②处理：若本卡和对象怪兽仍在场上表侧表示且与效果关联，则计算二者原本等级之和，并让双方等级都变为该数值直到回合结束。
 function c35645105.lvop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的对方（对象）怪兽。
+	-- 取得效果发动时选择的对方（对象）怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsFaceup() and c:IsRelateToEffect(e) and tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		local lv=c:GetOriginalLevel()+tc:GetOriginalLevel()

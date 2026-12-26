@@ -27,7 +27,7 @@ function c28643791.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理部分：获取对象，确认对象仍表侧且与效果关联后，赋予对象“效果无效化”和“不受这张卡以外的魔法·陷阱卡效果影响”的效果，持续到回合结束。
 function c28643791.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的那1只对象怪兽。
+	-- 获取效果发动时选择的那1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	local c=e:GetHandler()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then

@@ -29,7 +29,7 @@ function c50896944.postg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：取得效果对象，若对象仍与效果关联且不是表侧守备表示，则将其变为表侧守备表示。
 function c50896944.posop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得本次效果处理时选择的对象卡。
+	-- 取得本次效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and not tc:IsPosition(POS_FACEUP_DEFENSE) then
 		-- 将该对象怪兽的表示形式变为表侧守备表示。

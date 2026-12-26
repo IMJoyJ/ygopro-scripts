@@ -37,7 +37,7 @@ function c4796100.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理时取得对象怪兽，若仍与效果关联，则将其表侧表示特殊召唤到自己怪兽区。
 function c4796100.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽。
+	-- 取得效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象怪兽以表侧表示特殊召唤到自己的主要怪兽区，不检查召唤条件与苏生限制。

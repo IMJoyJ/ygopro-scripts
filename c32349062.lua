@@ -111,7 +111,7 @@ end
 -- 怪兽效果处理：使对象怪兽这个回合不能攻击；若对象怪兽未被无效，则使其相关连锁无效，并给对象附加怪兽效果无效与效果文本无效的状态。
 function c32349062.disop2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 这个回合，那只表侧表示怪兽不能攻击

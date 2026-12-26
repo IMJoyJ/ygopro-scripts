@@ -57,7 +57,7 @@ function c18426196.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 定义②效果的实际处理：把对象怪兽加入手牌，并向对方展示那张卡。
 function c18426196.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡（那只战士族怪兽）。
+	-- 取得效果发动时选择的对象卡（那只战士族怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) and tc:IsRace(RACE_WARRIOR) then
 		-- 将那只战士族怪兽加入其持有者的手牌，处理原因为效果。

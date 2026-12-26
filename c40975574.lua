@@ -69,7 +69,7 @@ function c40975574.rectg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 执行②效果的回复处理：取回对象怪兽，若其仍然与效果关联且为表侧表示、攻击力大于0，则回复相应数值的基本分。
 function c40975574.recop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽。
+	-- 取得效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() and tc:GetAttack()>0 then
 		-- 以效果原因回复自己等于对象怪兽当前攻击力数值的基本分。

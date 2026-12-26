@@ -34,7 +34,7 @@ end
 function c37745919.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 若自己场上没有可用的主要怪兽区则效果处理不进行。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 获取效果处理时选择的作为对象的怪兽。
+	-- 获取效果发动时选择的作为对象的怪兽。
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象仍与此效果关联后，将那只怪兽表侧攻击表示特殊召唤到自己场上。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)~=0 then

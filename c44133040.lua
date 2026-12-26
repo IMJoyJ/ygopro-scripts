@@ -79,7 +79,7 @@ end
 -- 装备处理：若这张卡和目标怪兽仍与效果关联且目标表侧表示，将这张卡装备给目标怪兽。
 function c44133040.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取出效果处理时选择的装备目标怪兽。
+	-- 取出效果发动时选择的装备目标怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 将这张卡作为装备卡装备到目标怪兽身上。

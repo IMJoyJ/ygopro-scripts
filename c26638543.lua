@@ -66,7 +66,7 @@ end
 function c26638543.scop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 获取当前连锁效果处理时选择的对象卡（即目标灵摆卡）。
+	-- 获取当前连锁效果发动时选择的对象卡（即目标灵摆卡）。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) then
 		-- 这张卡的灵摆刻度直到回合结束时变成和那张卡的灵摆刻度相同。

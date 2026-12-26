@@ -33,7 +33,7 @@ end
 -- 效果处理：将对象卡除外；若成功且此卡仍表侧表示并与效果关联，则给此卡附加攻击力上升500的效果。
 function c41113025.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象卡。
+	-- 获取效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	-- 判断条件：对象仍与此效果关联且被成功除外，且此卡仍表侧表示并与效果关联；满足则继续赋予攻击力上升。
 	if tc:IsRelateToEffect(e) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and c:IsFaceup() and c:IsRelateToEffect(e) then

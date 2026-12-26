@@ -48,7 +48,7 @@ end
 -- 效果处理：若发动卡和对象怪兽仍与效果相关且对象表侧表示，则使其攻击力、守备力各下降500。
 function c4587638.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc and tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 攻击力下降500。

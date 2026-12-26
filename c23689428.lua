@@ -58,7 +58,7 @@ end
 -- ①效果处理：若目标怪兽仍与效果关联且不免疫此效果，自身也仍与效果关联且可作为超量素材，则将这张卡叠放到目标超量怪兽下方作为超量素材。
 function c23689428.xyzop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象卡（那只超量怪兽）。
+	-- 获取效果发动时选择的对象卡（那只超量怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and not tc:IsImmuneToEffect(e) and c:IsRelateToEffect(e) and c:IsCanOverlay() then
 		-- 将这张卡作为超量素材，叠放到目标超量怪兽下方。

@@ -68,7 +68,7 @@ function c53090623.rdtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：确认对象怪兽仍与效果关联且为表侧表示时，对其赋予攻击力下降300和阶级下降1的持续效果，并在怪兽离场等标准重置时机后失效。
 function c53090623.rdop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取本次效果处理时选择的那1只取对象怪兽。
+	-- 获取本次效果发动时选择的那1只取对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 攻击力下降300。

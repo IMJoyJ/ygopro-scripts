@@ -33,7 +33,7 @@ end
 -- 效果处理：为对象怪兽注册本回合适用的三个效果——可攻击对方所有怪兽、战斗时无效对方怪兽效果、战斗破坏时给与原本攻击力伤害；并标记该怪兽用于后续条件判断。
 function c12508268.activate(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的1只对象怪兽。
+	-- 取得效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFacedown() or not tc:IsRelateToEffect(e) or tc:IsControler(1-tp) then return end
 	tc:RegisterFlagEffect(12508268,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,tc:GetFieldID())

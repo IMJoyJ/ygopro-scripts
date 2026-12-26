@@ -93,7 +93,7 @@ function c11069680.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ②效果处理：将对象怪兽以表侧守备表示特殊召唤，并对其附加“这个回合效果不能发动”的无效化效果。
 function c11069680.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的墓地调整怪兽（对象卡）。
+	-- 取得效果发动时选择的墓地调整怪兽（对象卡）。
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象仍与效果相关后，以表侧守备表示将其特殊召唤（使用SpecialSummonStep分步特殊召唤）。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE) then

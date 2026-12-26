@@ -113,7 +113,7 @@ function c59170782.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 特殊召唤效果的处理：将选择的墓地怪兽特殊召唤
 function c59170782.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象怪兽
+	-- 获取效果发动时选择的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将目标怪兽以表侧表示特殊召唤到自己场上

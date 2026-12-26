@@ -83,7 +83,7 @@ function c10877309.mattg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ②效果处理：若对象仍与效果相关且不受效果免疫，则从墓地选3张不同种类的「时间潜行者」卡重叠到对象下面作为超量素材。
 function c10877309.matop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的那个对象怪兽。
+	-- 取得效果发动时选择的那个对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and not tc:IsImmuneToEffect(e) then
 		-- 获取墓地可选的超量素材卡，并应用王家长眠之谷的过滤（受其影响时不能选择）。

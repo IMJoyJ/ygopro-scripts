@@ -36,7 +36,7 @@ function c53077251.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 定义效果处理时的activate函数：获取对象怪兽，若对象仍有效且表侧表示，则取得其攻击力，并让场上其他表侧表示且攻击力不同的怪兽的攻击力在回合结束时变为该数值。
 function c53077251.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽（即对方场上被指定的表侧表示怪兽）。
+	-- 取得效果发动时选择的对象怪兽（即对方场上被指定的表侧表示怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if not tc:IsRelateToEffect(e) or tc:IsFacedown() then return end
 	local atk=tc:GetAttack()

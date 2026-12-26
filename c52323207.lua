@@ -51,7 +51,7 @@ function c52323207.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理时的实际操作：取出效果对象，若该对象仍与效果相关，则将其送回持有者手卡。
 function c52323207.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得本次效果处理时选择的对象卡。
+	-- 取得本次效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
 		-- 将对象怪兽以效果原因送回其持有者的手卡。

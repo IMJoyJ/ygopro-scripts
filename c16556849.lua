@@ -49,7 +49,7 @@ end
 -- 效果处理：在这张卡仍在场上表侧表示、对象仍关联且表侧表示、且对象攻击力仍高于这张卡的条件下，将对象怪兽破坏。
 function c16556849.op(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and c:IsFaceup() and tc:IsFaceup() and tc:IsRelateToEffect(e)
 		and tc:GetAttack()>c:GetAttack() then

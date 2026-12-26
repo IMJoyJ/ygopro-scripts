@@ -86,7 +86,7 @@ function c19302550.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：取得选择的对象卡，若它仍与这个效果关联，则将其加入持有者的手卡。
 function c19302550.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得这个效果处理时选择的对象卡（第一张目标卡）。
+	-- 取得这个效果发动时选择的对象卡（第一张目标卡）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象卡加入其持有者的手卡，由效果处理完成回收。

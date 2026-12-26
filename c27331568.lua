@@ -51,7 +51,7 @@ end
 function c27331568.activate(e,tp,eg,ep,ev,re,r,rp)
 	local lv=e:GetLabel()
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的对象怪兽（本效果只取1个对象）。
+	-- 取得效果发动时选择的对象怪兽（本效果只取1个对象）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- 作为对象的怪兽的攻击力·守备力直到回合结束时上升解放的怪兽的等级×200。

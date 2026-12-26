@@ -46,7 +46,7 @@ end
 -- 效果处理：这张卡特殊召唤到对象连接怪兽的连接区域；若特殊召唤成功，为这张卡附加“因该效果特殊召唤的这张卡离场时除外”的效果。
 function c28174796.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象（水属性连接怪兽）。
+	-- 获取效果发动时选择的对象（水属性连接怪兽）。
 	local tc=Duel.GetFirstTarget()
 	local zone=tc:GetLinkedZone(tp)
 	if c:IsRelateToEffect(e) and tc:IsRelateToEffect(e) and zone&0x1f~=0

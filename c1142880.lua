@@ -80,7 +80,7 @@ end
 -- ③效果处理：将对象怪兽特殊召唤，并给自己附加“直到回合结束只能特殊召唤机械族怪兽”的自肃效果。
 function c1142880.spop2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得③效果处理时选择的对象怪兽。
+	-- 取得③效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象怪兽从墓地特殊召唤到自己的主要怪兽区（表侧表示）。
