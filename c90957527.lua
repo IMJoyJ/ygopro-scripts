@@ -62,7 +62,7 @@ function c90957527.damcon(e,tp,eg,ep,ev,re,r,rp)
 		return c:IsRelateToBattle() and a:IsLocation(LOCATION_GRAVE) and a:IsType(TYPE_MONSTER)
 	end
 end
--- 战斗破坏伤害效果的靶向处理：设置对方玩家为效果对象，并注册伤害数值
+-- 战斗破坏伤害效果的发动检查与操作信息登记：设置对方玩家为受伤害玩家，并登记伤害数值
 function c90957527.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local d=e:GetLabel()
@@ -95,7 +95,7 @@ end
 function c90957527.filter(c,e,tp)
 	return not c:IsCode(79580323) and c:IsSetCard(0x1019) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 特殊召唤效果的靶向处理：检查怪兽区域空位数（考虑自身离场释放的格子）和「青眼精灵龙」的限制，并注册特殊召唤2只怪兽的信息
+-- 特殊召唤效果的发动检查与操作信息登记：检查怪兽区域空位数（考虑自身离场释放的格子）和「青眼精灵龙」的限制，并注册特殊召唤2只怪兽的信息
 function c90957527.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		-- 获取自己场上怪兽区域的空位数

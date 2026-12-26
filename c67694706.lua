@@ -44,7 +44,7 @@ end
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(s.cfilter,1,nil,tp)
 end
--- ①效果的靶向处理：检查自身是否能特殊召唤，并设置特殊召唤的操作信息
+-- ①效果的发动检查与操作信息登记：检查自身是否能特殊召唤，并设置特殊召唤的操作信息
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上是否有可用的怪兽区域空格
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
@@ -84,7 +84,7 @@ end
 function s.exgselect(g,exc,mc)
 	return g:IsContains(mc) and exc:IsXyzSummonable(g,#g,#g)
 end
--- ②效果的靶向处理：检查是否能进行同调召唤或超量召唤，并让玩家选择其中一个效果发动
+-- ②效果的发动检查与操作信息登记：检查是否能进行同调召唤或超量召唤，并让玩家选择其中一个效果发动
 function s.sctarg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	-- 获取自己场上所有表侧表示的怪兽作为潜在的召唤素材

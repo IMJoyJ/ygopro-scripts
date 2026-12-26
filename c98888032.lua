@@ -62,7 +62,7 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	-- 检查自己场上（不含自身）是否存在至少1张满足过滤条件s.cfilter的卡
 	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_ONFIELD,0,1,e:GetHandler())
 end
--- 效果②的靶向处理（Target）：检查怪兽区域是否有空位，以及自身是否能特殊召唤，并设置特殊召唤的操作信息
+-- 效果②的发动检查与操作信息登记：检查怪兽区域是否有空位，以及自身是否能特殊召唤，并设置特殊召唤的操作信息
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上的主要怪兽区域是否有空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0

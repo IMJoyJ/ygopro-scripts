@@ -64,7 +64,7 @@ function c85692042.thfilter(c,ct)
 	elseif ct==3 then return c:IsType(TYPE_MONSTER) and c:IsLevel(4)
 	else return c:IsType(TYPE_SPELL+TYPE_TRAP) end
 end
--- 效果①的靶向处理：检查卡组是否存在可检索的卡，并设置检索的操作信息。
+-- 效果①的发动检查与操作信息登记：检查卡组是否存在可检索的卡，并设置检索的操作信息。
 function c85692042.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查卡组中是否存在至少1张满足对应检索条件的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(c85692042.thfilter,tp,LOCATION_DECK,0,1,nil,e:GetLabel()) end
@@ -102,7 +102,7 @@ end
 function c85692042.spfilter(c,e,tp)
 	return c:IsSetCard(0x132) and c:IsLevel(4) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果②的靶向处理：检查手卡或墓地是否存在可特殊召唤的怪兽，并设置特殊召唤的操作信息。
+-- 效果②的发动检查与操作信息登记：检查手卡或墓地是否存在可特殊召唤的怪兽，并设置特殊召唤的操作信息。
 function c85692042.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己的手卡或墓地是否存在至少1只满足特殊召唤条件的4星「斩机」怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(c85692042.spfilter,tp,LOCATION_HAND+LOCATION_GRAVE,0,1,nil,e,tp) end

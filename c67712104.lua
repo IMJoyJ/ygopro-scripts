@@ -101,7 +101,7 @@ function c67712104.indcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 从手牌中选择1只「海晶少女」怪兽送去墓地
 	Duel.DiscardHand(tp,c67712104.costfilter,1,1,REASON_COST)
 end
--- 效果③的靶向处理：使被攻击的怪兽与当前效果建立关系
+-- 效果③的发动检查与操作信息登记：使被攻击的怪兽与当前效果建立关系
 function c67712104.indtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 将被攻击的怪兽与当前效果建立联系

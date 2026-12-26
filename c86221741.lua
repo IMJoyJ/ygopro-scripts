@@ -77,7 +77,7 @@ end
 function c86221741.atkcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetOverlayGroup():IsExists(c86221741.cfilter,1,nil)
 end
--- 效果③的靶向处理：若对方场上没有表侧表示怪兽，则设置给与对方1000伤害的操作信息。
+-- 效果③的发动检查与操作信息登记：若对方场上没有表侧表示怪兽，则设置给与对方1000伤害的操作信息。
 function c86221741.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 检查对方场上是否存在表侧表示的怪兽。

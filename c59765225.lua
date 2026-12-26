@@ -93,7 +93,7 @@ function c59765225.discon(e,tp,eg,ep,ev,re,r,rp)
 	-- 检查发动的效果是否为魔法·陷阱卡的效果，且该发动是否可以被无效
 	return re:IsActiveType(TYPE_SPELL+TYPE_TRAP) and Duel.IsChainNegatable(ev)
 end
--- 效果②的靶向处理：设置无效发动与破坏的操作信息
+-- 效果②的发动检查与操作信息登记：设置无效发动与破坏的操作信息
 function c59765225.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置当前连锁的操作信息为“使发动无效”
@@ -120,7 +120,7 @@ end
 function c59765225.thfilter(c)
 	return c:IsAttribute(ATTRIBUTE_WIND) and c:IsAbleToHand()
 end
--- 效果③的靶向处理：确认卡组中存在可检索的风属性怪兽，并设置加入手卡的操作信息
+-- 效果③的发动检查与操作信息登记：确认卡组中存在可检索的风属性怪兽，并设置加入手卡的操作信息
 function c59765225.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查己方卡组是否存在至少1只满足条件的风属性怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c59765225.thfilter,tp,LOCATION_DECK,0,1,nil) end

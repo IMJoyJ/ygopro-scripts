@@ -19,7 +19,7 @@ end
 function c78010363.condition(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_ONFIELD)
 end
--- 效果发动的靶向处理，设置操作信息为从卡组将1张卡加入手牌。
+-- 效果发动的发动检查与操作信息登记，设置操作信息为从卡组将1张卡加入手牌。
 function c78010363.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置操作信息为从卡组将1张卡加入手牌。

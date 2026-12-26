@@ -35,7 +35,7 @@ function c96708940.condition(e,tp,eg,ep,ev,re,r,rp)
 	local at=Duel.GetAttackTarget()
 	return at and at:IsControler(tp) and at:IsPosition(POS_DEFENSE)
 end
--- 效果发动时的靶向处理，使被攻击怪兽与此效果建立关系
+-- 效果发动时的发动检查与操作信息登记，使被攻击怪兽与此效果建立关系
 function c96708940.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 使被攻击的怪兽与当前发动的效果建立关系

@@ -45,7 +45,7 @@ end
 function c94207108.spfilter1(c,e,tp,ec)
 	return c:IsSetCard(0x12b) and c:GetEquipTarget()==ec and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 伤害计算时特殊召唤效果的靶向处理（检查怪兽区域空位及是否存在可特召的装备卡，并设置操作信息）
+-- 伤害计算时特殊召唤效果的发动检查与操作信息登记（检查怪兽区域空位及是否存在可特召的装备卡，并设置操作信息）
 function c94207108.sptg1(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上是否有可用的怪兽区域空格
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
@@ -142,7 +142,7 @@ end
 function c94207108.spfilter2(c,e,tp)
 	return c:IsSetCard(0x12b) and c:IsLinkBelow(3) and c:IsType(TYPE_LINK) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 被破坏时特殊召唤效果的靶向处理（检查怪兽区域空位及墓地中是否存在满足条件的怪兽，并设置操作信息）
+-- 被破坏时特殊召唤效果的发动检查与操作信息登记（检查怪兽区域空位及墓地中是否存在满足条件的怪兽，并设置操作信息）
 function c94207108.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上是否有可用的怪兽区域空格
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0

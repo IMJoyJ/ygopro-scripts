@@ -69,7 +69,7 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_SPELL+TYPE_TRAP)
 		and not re:GetHandler():IsStatus(STATUS_ACT_FROM_HAND)
 end
--- 效果②的靶向处理：检查自身能否特殊召唤，并根据手牌是否公开决定是否追加从卡组盖放魔陷的效果分类。
+-- 效果②的发动检查与操作信息登记：检查自身能否特殊召唤，并根据手牌是否公开决定是否追加从卡组盖放魔陷的效果分类。
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	-- 检查自己场上是否有空余的怪兽区域。

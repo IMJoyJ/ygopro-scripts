@@ -51,7 +51,7 @@ function s.matcon(e,tp,eg,ep,ev,re,r,rp)
 	return re:IsHasType(EFFECT_TYPE_ACTIVATE)
 		and (re:IsActiveType(TYPE_QUICKPLAY) or re:GetHandler():GetType()==TYPE_SPELL)
 end
--- 效果②的靶向处理：确认发动的魔法卡可以作为超量素材，且自身是XYZ怪兽，并建立卡片与效果的联系
+-- 效果②的发动检查与操作信息登记：确认发动的魔法卡可以作为超量素材，且自身是XYZ怪兽，并建立卡片与效果的联系
 function s.mattg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return re:GetHandler():IsCanOverlay() and e:GetHandler():IsType(TYPE_XYZ) end
 	re:GetHandler():CreateEffectRelation(e)
@@ -89,7 +89,7 @@ function s.setfilter(c,tp)
 		-- 检查魔陷区是否有空位，或者该卡是否为场地魔法卡
 		and (Duel.GetLocationCount(tp,LOCATION_SZONE)>0 or c:IsType(TYPE_FIELD))
 end
--- 效果③的靶向处理：确认超量素材中存在可盖放的魔法卡
+-- 效果③的发动检查与操作信息登记：确认超量素材中存在可盖放的魔法卡
 function s.settg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local g=e:GetHandler():GetOverlayGroup()
 	if chk==0 then return g:IsExists(s.setfilter,1,nil,tp) end

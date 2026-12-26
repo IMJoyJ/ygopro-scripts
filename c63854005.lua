@@ -27,7 +27,7 @@ function c63854005.filter(c,e,tp)
 		-- 检查该怪兽是否能以融合召唤的方式特殊召唤，且额外卡组怪兽出场所需的怪兽区域有空位
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false) and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 end
--- 效果发动的靶向处理（检查是否有合法的特殊召唤对象，并声明特殊召唤的操作信息）
+-- 效果发动的发动检查与操作信息登记（检查是否有合法的特殊召唤对象，并声明特殊召唤的操作信息）
 function c63854005.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 在发动时检查是否存在必须作为融合素材的卡片限制
 	if chk==0 then return aux.MustMaterialCheck(nil,tp,EFFECT_MUST_BE_FMATERIAL)

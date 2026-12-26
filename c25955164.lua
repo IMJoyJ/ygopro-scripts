@@ -21,11 +21,11 @@ function c25955164.condition(e,tp,eg,ep,ev,re,r,rp)
 	-- 当前回合玩家不是这张卡的控制者，且攻击目标就是这张卡自身，满足发动条件。
 	return Duel.GetTurnPlayer()~=tp and Duel.GetAttackTarget()==e:GetHandler()
 end
--- 效果发动时的取对象处理：选择1只攻击怪兽作为对象，并设置目标。
+-- 效果发动时的取对象处理（卡文要求以1只攻击怪兽为对象；本脚本未设置EFFECT_FLAG_CARD_TARGET，而是通过IsCanBeEffectTarget(e)校验并由SetTargetCard绑定攻击怪兽为效果对象）。
 function c25955164.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时点检查：攻击怪兽能够成为该效果的对象，则满足发动条件。
+	-- 发动检查：确认攻击怪兽能够成为该效果的对象（IsCanBeEffectTarget(e)），满足卡文的取对象要求。
 	if chk==0 then return Duel.GetAttacker():IsCanBeEffectTarget(e) end
-	-- 将攻击怪兽设置为当前连锁的效果对象。
+	-- 将攻击怪兽设置为当前连锁的效果对象（结合上方IsCanBeEffectTarget(e)校验实现固定攻击怪兽的取对象处理）。
 	Duel.SetTargetCard(Duel.GetAttacker())
 end
 -- 效果处理：将对象怪兽的攻击力变成0，持续到伤害计算阶段结束。
