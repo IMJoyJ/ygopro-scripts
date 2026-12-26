@@ -42,7 +42,7 @@ end
 function c293542.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧表示特殊召唤到自己场上（不检查召唤条件与苏生限制）。
+	-- 将这张卡以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 若这张卡从场上被破坏并送去墓地，则在墓地注册一个结束阶段才能发动的检索效果，且在当回合结束阶段可用。

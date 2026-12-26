@@ -73,7 +73,7 @@ function c34822850.spop(e,tp,eg,ep,ev,re,r,rp)
 		or not Duel.IsPlayerCanSpecialSummonMonster(tp,34822851,0xbb,TYPES_TOKEN_MONSTER,0,0,1,RACE_FIEND,ATTRIBUTE_FIRE) then return end
 	-- 在场上生成1只「狱火机衍生物」（卡号34822851）的衍生物实体。
 	local token=Duel.CreateToken(tp,34822851)
-	-- 将衍生物以表侧攻击表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+	-- 将衍生物以表侧攻击表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 end
 -- e3的效果对象筛选：只有卡名属于「狱火机」系列的怪兽才会受该效果影响。

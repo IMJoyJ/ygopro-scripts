@@ -73,7 +73,7 @@ end
 function c30765615.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将此卡以表侧表示特殊召唤到自己场上（不检查召唤条件/苏生限制）。
+	-- 将此卡以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- ②效果的发动条件判断：检查自己玩家是否拥有标识30765615，即本回合是否进行过同调召唤。

@@ -86,7 +86,7 @@ function c28912357.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得效果处理时选定的对象卡（即自己墓地的「齿轮齿轮」怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己场上，不进行召唤条件/苏生限制检查。
+		-- 将对象怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

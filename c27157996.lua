@@ -68,7 +68,7 @@ function c27157996.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 向玩家显示选择提示，要求从候选怪兽中选择要特殊召唤的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			local tg=sg:Select(tp,1,ct,nil)
-			-- 将玩家选择的怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+			-- 将玩家选择的怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 			Duel.SpecialSummon(tg,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end

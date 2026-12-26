@@ -85,7 +85,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 特殊召唤执行前判定：己方怪兽区仍有空位、此卡不受王家长眠之谷影响、且此卡与当前效果连锁仍有联系（仍在墓地且未被除外）。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and aux.NecroValleyFilter()(c) and c:IsRelateToChain() then
-		-- 将这张卡以表侧表示特殊召唤到己方场上（不检查召唤条件与苏生限制）。
+		-- 将这张卡以表侧表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 	-- 这个回合，自己不是「提斯蒂娜」怪兽不能从手卡·墓地特殊召唤。
