@@ -53,7 +53,7 @@ function c61441708.spcon(e,tp,eg,ep,ev,re,r,rp)
 	-- 检查当前回合数不等于被破坏时的回合数，且当前是自己回合的准备阶段，且卡片存有对应的Flag
 	return e:GetLabelObject():GetLabel()~=Duel.GetTurnCount() and tp==Duel.GetTurnPlayer() and c:GetFlagEffect(61441708)>0
 end
--- 特殊召唤效果的靶向处理：设置特殊召唤的操作信息，并重置Flag
+-- 特殊召唤效果的发动检查与操作信息登记：设置特殊召唤的操作信息，并重置Flag
 function c61441708.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local c=e:GetHandler()
@@ -77,7 +77,7 @@ end
 function c61441708.desfilter(c)
 	return c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
--- 破坏效果的靶向处理：获取场上所有的魔法·陷阱卡，并设置破坏的操作信息
+-- 破坏效果的发动检查与操作信息登记：获取场上所有的魔法·陷阱卡，并设置破坏的操作信息
 function c61441708.destg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 获取双方场上所有的魔法·陷阱卡

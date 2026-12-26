@@ -26,7 +26,7 @@ function c81020646.discon(e,tp,eg,ep,ev,re,r,rp)
 		-- 判定发动的是魔法·陷阱卡的发动，该发动可以被无效，且自己手卡数量为0
 		and re:IsHasType(EFFECT_TYPE_ACTIVATE) and Duel.IsChainNegatable(ev) and Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)==0
 end
--- 效果发动的靶向处理，设置无效与破坏的操作信息
+-- 效果的发动检查与操作信息登记：设置无效与破坏的操作信息
 function c81020646.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 注册无效发动的操作信息

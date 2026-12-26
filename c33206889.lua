@@ -70,11 +70,11 @@ function s.atkcon2(e,tp,eg,ep,ev,re,r,rp)
 	else return false end
 	return true
 end
--- 发动时的取对象处理：读取记录的对方怪兽，确认其仍在场上并设置为效果对象。
+-- ③效果的发动检查与目标登记（不取对象）：读取记录的对方怪兽，确认其仍在场上并登记内部卡片关联。
 function s.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=e:GetLabelObject()
 	if chk==0 then return tc:IsOnField() end
-	-- 将tc正式设置为当前连锁的对象，后续通过Duel.GetFirstTarget()取得。
+	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录内部卡片关联（非规则上的取对象），供后续通过Duel.GetFirstTarget()取得。
 	Duel.SetTargetCard(tc)
 end
 -- 效果处理：对作为对象的对方怪兽赋予攻击力下降600的持续效果。

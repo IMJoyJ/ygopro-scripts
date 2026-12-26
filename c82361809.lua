@@ -70,7 +70,7 @@ end
 function c82361809.thfilter(c)
 	return c:IsSetCard(0x17a) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
 end
--- 效果②的靶向处理（Target）：检查卡组中是否存在可检索的卡，并设置检索的操作信息
+-- 效果②的发动检查与操作信息登记：检查卡组中是否存在可检索的卡，并设置检索的操作信息
 function c82361809.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查卡组中是否存在至少1张满足条件的「恐吓爪牙族」魔法·陷阱卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c82361809.thfilter,tp,LOCATION_DECK,0,1,nil) end

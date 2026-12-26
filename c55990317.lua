@@ -56,7 +56,7 @@ end
 function c55990317.thfilter(c)
 	return c:IsSetCard(0x17f) and c:IsType(TYPE_FIELD) and c:IsAbleToHand()
 end
--- 效果①的靶向处理：检查卡组中是否存在「神碑」场地魔法卡，并设置检索的操作信息
+-- 效果①的发动检查与操作信息登记：检查卡组中是否存在「神碑」场地魔法卡，并设置检索的操作信息
 function c55990317.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查卡组中是否存在符合条件的「神碑」场地魔法卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c55990317.thfilter,tp,LOCATION_DECK,0,1,nil) end
@@ -81,7 +81,7 @@ function c55990317.repfilter(c,tp)
 	return c:IsControler(tp) and c:IsOnField()
 		and c:IsReason(REASON_EFFECT) and not c:IsReason(REASON_REPLACE)
 end
--- 代替破坏效果的靶向处理：检查是否有自己场上的卡被效果破坏，且此卡可以被除外
+-- 代替破坏效果的适用检查与选择：检查是否有自己场上的卡被效果破坏且此卡可以被除外，并询问玩家是否适用代替破坏
 function c55990317.desreptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return eg:IsExists(c55990317.repfilter,1,nil,tp)
@@ -105,7 +105,7 @@ function c55990317.tecon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsReason(REASON_EFFECT+REASON_BATTLE) and c:IsPreviousLocation(LOCATION_ONFIELD)
 end
--- 效果③的靶向处理：设置将此卡送回额外卡组的操作信息
+-- 效果③的发动检查与操作信息登记：设置将此卡送回额外卡组的操作信息
 function c55990317.tetg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置操作信息，表示此效果会将此卡送回额外卡组

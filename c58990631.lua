@@ -45,11 +45,11 @@ function c58990631.filter(c,tp,ep)
 	return c:IsFaceup() and c:IsAttackAbove(1000)
 		and ep~=tp
 end
--- 召唤成功时的效果靶向处理：检查并设置要破坏的怪兽
+-- 召唤成功时的发动检查与目标登记（不取对象）：检查并登记要破坏的怪兽
 function c58990631.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=eg:GetFirst()
 	if chk==0 then return c58990631.filter(tc,tp,ep) end
-	-- 将召唤成功的怪兽群设为效果处理的目标
+	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录召唤成功怪兽群的内部卡片关联（非规则上的取对象）
 	Duel.SetTargetCard(eg)
 	-- 设置效果处理信息：破坏该召唤成功的怪兽
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,tc,1,0,0)
@@ -66,11 +66,11 @@ end
 function c58990631.filter2(c,tp)
 	return c:IsFaceup() and c:IsAttackAbove(1000) and c:IsSummonPlayer(1-tp)
 end
--- 特殊召唤成功时的效果靶向处理：检查并设置要破坏的怪兽群
+-- 特殊召唤成功时的发动检查与目标登记（不取对象）：检查并登记要破坏的怪兽群
 function c58990631.target2(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return eg:IsExists(c58990631.filter2,1,nil,tp) end
 	local g=eg:Filter(c58990631.filter2,nil,tp)
-	-- 将特殊召唤成功的怪兽群设为效果处理的目标
+	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录特殊召唤成功怪兽群的内部卡片关联（非规则上的取对象）
 	Duel.SetTargetCard(eg)
 	-- 设置效果处理信息：破坏这些特殊召唤成功的怪兽
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,g:GetCount(),0,0)

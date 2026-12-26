@@ -94,7 +94,7 @@ end
 function c57282724.condition(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetFlagEffect(57282724)>0
 end
--- 效果②的靶向处理：检查场上是否存在其他卡，并设置破坏的操作信息
+-- 效果②的发动检查与操作信息登记：检查场上是否存在其他卡，并设置破坏的操作信息
 function c57282724.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	-- 检查场上是否存在除这张卡以外的卡
@@ -123,7 +123,7 @@ end
 function c57282724.spfilter(c,e,tp)
 	return c:IsSetCard(0xfe) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果③的靶向处理：检查自身怪兽区域是否有空位，以及卡组中是否存在可特殊召唤的「星遗物」怪兽，并设置特殊召唤的操作信息
+-- 效果③的发动检查与操作信息登记：检查自身怪兽区域是否有空位，以及卡组中是否存在可特殊召唤的「星遗物」怪兽，并设置特殊召唤的操作信息
 function c57282724.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上是否有可用的怪兽区域
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0

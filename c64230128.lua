@@ -62,12 +62,12 @@ function c64230128.damcon(e,tp,eg,ep,ev,re,r,rp)
 	return rc:IsRelateToBattle() and rc:IsStatus(STATUS_OPPO_BATTLE)
 		and rc:IsFaceup() and rc:IsCode(3285552) and rc:IsControler(tp)
 end
--- 伤害效果的靶向处理：将被战斗破坏的对方怪兽设为效果处理对象，并设置给与对方其原本攻击力数值伤害的操作信息。
+-- 伤害效果的发动检查与目标登记（不取对象）：将被战斗破坏的对方怪兽登记为内部关联卡片，并设置给与对方其原本攻击力数值伤害的操作信息。
 function c64230128.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local c=eg:GetFirst()
 	local bc=c:GetBattleTarget()
-	-- 将被战斗破坏的对方怪兽设置为当前连锁的效果处理对象。
+	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录被战斗破坏的对方怪兽的内部卡片关联（非规则上的取对象）。
 	Duel.SetTargetCard(bc)
 	local dam=bc:GetBaseAttack()
 	if dam<0 then dam=0 end
@@ -101,7 +101,7 @@ function c64230128.thfilter(c)
 	-- 检查卡片是否记述了「勇者衍生物」且是场地魔法卡，且不是本名卡，并且可以加入手卡。
 	return aux.IsCodeListed(c,3285552) and c:IsType(TYPE_FIELD) and not c:IsCode(64230128) and c:IsAbleToHand()
 end
--- 检索效果的靶向处理：检查卡组或墓地是否存在满足条件的卡，并设置将卡加入手卡的操作信息。
+-- 检索效果的发动检查与操作信息登记：检查卡组或墓地是否存在满足条件的卡，并设置将卡加入手卡的操作信息。
 function c64230128.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己的卡组或墓地中是否存在至少1张满足条件的场地魔法卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(c64230128.thfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil) end

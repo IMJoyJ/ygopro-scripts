@@ -114,7 +114,7 @@ end
 function s.spfilter(c,e,tp)
 	return c:IsAttack(4000) and c:IsType(TYPE_RITUAL) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,tp,false,true)
 end
--- 效果③的靶向处理：检查怪兽区域是否有空位，以及手卡·卡组是否存在可特殊召唤的怪兽，并设置特殊召唤的操作信息。
+-- 效果③的发动检查与操作信息登记：检查怪兽区域是否有空位，以及手卡·卡组是否存在可特殊召唤的怪兽，并设置特殊召唤的操作信息。
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上是否有可用于特殊召唤的怪兽区域空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0

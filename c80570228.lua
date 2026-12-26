@@ -59,7 +59,7 @@ end
 function s.thfilter(c)
 	return c:IsSetCard(0x103d) and bit.band(c:GetType(),TYPE_SPELL+TYPE_QUICKPLAY)==TYPE_SPELL+TYPE_QUICKPLAY and c:IsAbleToHand()
 end
--- 检索效果的靶向处理，检查卡组中是否存在可检索的卡，并向系统宣告检索操作。
+-- 检索效果的发动检查与操作信息登记，检查卡组中是否存在可检索的卡，并向系统宣告检索操作。
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 在效果发动阶段检查卡组中是否存在满足条件的「六武众」速攻魔法卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil) end

@@ -111,7 +111,7 @@ function s.drcon(e,tp,eg,ep,ev,re,r,rp)
 		-- 确认当前是否处于主要阶段2。
 		and Duel.GetCurrentPhase()==PHASE_MAIN2
 end
--- 效果②发动的靶向处理：确认玩家是否可以效果抽卡，并设置连锁信息。
+-- 效果②的发动检查与操作信息登记：确认玩家是否可以效果抽卡，并设置连锁信息。
 function s.drtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 抽卡条件检测：确认玩家是否具有可以效果抽1张卡的状态。
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end

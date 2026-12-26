@@ -51,7 +51,7 @@ function c54569495.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 将手卡中1只除这张卡以外的「海晶少女」怪兽送去墓地
 	Duel.DiscardHand(tp,c54569495.costfilter,1,1,REASON_COST,c)
 end
--- 效果①的靶向处理：检查自身是否能特殊召唤以及自己场上是否有空位
+-- 效果①的发动检查与操作信息登记：检查自身是否能特殊召唤以及自己场上是否有空位
 function c54569495.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false)
 		-- 检查自己场上是否有可用的怪兽区域空格
@@ -86,7 +86,7 @@ end
 function c54569495.damfilter(c)
 	return c:IsSetCard(0x12b) and c:IsType(TYPE_LINK)
 end
--- 效果②的靶向处理：检查自己墓地是否存在「海晶少女」连接怪兽
+-- 效果②的发动检查：检查自己墓地是否存在「海晶少女」连接怪兽
 function c54569495.damtg1(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己墓地是否存在「海晶少女」连接怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c54569495.damfilter,tp,LOCATION_GRAVE,0,1,nil) end
