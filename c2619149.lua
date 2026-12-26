@@ -89,7 +89,7 @@ function c2619149.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c2619149.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	local tc=g:GetFirst()
 	if tc then
-		-- 将选中的怪兽以表侧攻击表示特殊召唤到玩家自己场上，不检查召唤条件和苏生限制（false,false），表示形式为表侧表示。
+		-- 将选中的怪兽以表侧攻击表示特殊召唤到玩家自己场上，正常检查召唤条件与苏生限制（false,false），表示形式为表侧表示。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 		tc:RegisterFlagEffect(tc:GetOriginalCode(),RESET_EVENT+RESETS_STANDARD+RESET_DISABLE,0,0)
 	end

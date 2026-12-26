@@ -99,7 +99,7 @@ function c22056710.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得发动时选择的墓地特殊召唤对象。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsRace(RACE_ZOMBIE) then
-		-- 将目标不死族怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件但保留苏生限制，表示形式为正面守备或攻击（默认正面表示）。
+		-- 将目标不死族怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制，表示形式为正面守备或攻击（默认正面表示）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

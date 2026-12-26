@@ -65,7 +65,7 @@ end
 function c22790910.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 实际将这张卡以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+	-- 实际将这张卡以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- ②效果的判定过滤器：用于确认某张卡是自己场上的连接怪兽且位于主要怪兽区。

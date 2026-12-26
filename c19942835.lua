@@ -62,7 +62,7 @@ function c19942835.activate(e,tp,eg,ep,ev,re,r,rp)
 	local rc=Duel.SelectMatchingCard(tp,c19942835.rmfilter,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,1,nil,tc):GetFirst()
 	-- 判定对象怪兽仍与效果关联、选中的同名卡存在，且该卡被表侧表示除外成功并处于除外区。
 	if tc:IsRelateToEffect(e) and rc and Duel.Remove(rc,POS_FACEUP,REASON_EFFECT)>0 and rc:IsLocation(LOCATION_REMOVED) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+		-- 将对象怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

@@ -91,7 +91,7 @@ function c20747792.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从卡组中选出1只满足spfilter条件的「魔术少女」怪兽。
 	local g=Duel.SelectMatchingCard(tp,c20747792.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧攻击表示特殊召唤到自己场上，不进行召唤条件与苏生限制的额外检查。
+		-- 将选择的怪兽以表侧攻击表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

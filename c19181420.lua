@@ -123,7 +123,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从墓地中选择1只符合条件的「莫忘」怪兽作为特殊召唤对象。
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧攻击表示特殊召唤到自己场上，不检查召唤条件、不检查苏生限制。
+		-- 将选中的怪兽以表侧攻击表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

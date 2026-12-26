@@ -48,7 +48,7 @@ function c20065322.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 向对方玩家展示刚刚加入手卡的卡牌，以示确认。
 			Duel.ConfirmCards(1-tp,g)
 		else
-			-- 将选中的卡以正面表示特殊召唤到己方场上，不检查召唤条件与苏生限制。
+			-- 将选中的卡以正面表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 			Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end
