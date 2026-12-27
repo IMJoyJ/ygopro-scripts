@@ -2,7 +2,7 @@
 -- 效果：
 -- 3星以下的水属性怪兽才能装备。装备怪兽战斗破坏对方怪兽的场合，对方手卡随机1张送去墓地。
 function c12174035.initial_effect(c)
-	-- 3星以下的水属性怪兽才能装备。
+	-- 3星以下的水属性怪兽才能装备。（卡的发动与装备对象选择）
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_EQUIP)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -11,14 +11,14 @@ function c12174035.initial_effect(c)
 	e1:SetTarget(c12174035.target)
 	e1:SetOperation(c12174035.operation)
 	c:RegisterEffect(e1)
-	-- 3星以下的水属性怪兽才能装备。
+	-- 3星以下的水属性怪兽才能装备。（持续装备限制）
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_EQUIP_LIMIT)
 	e2:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e2:SetValue(c12174035.eqlimit)
 	c:RegisterEffect(e2)
-	-- 装备怪兽战斗破坏对方怪兽的场合，对方手卡随机1张送去墓地。
+	-- 装备怪兽战斗破坏对方怪兽的场合，对方手卡随机1张送去墓地。（注：hdcon未校验控制者，装备给对方怪兽或控制权转移后破坏己方怪兽可能误触发，见第51行诊断）
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(12174035,0))  --"送墓"
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F)
@@ -30,52 +30,53 @@ function c12174035.initial_effect(c)
 	e3:SetOperation(c12174035.hdop)
 	c:RegisterEffect(e3)
 end
--- 检测装备对象是否为等级3以下且水属性的怪兽，满足条件才允许装备。
+-- 装备限制条件：限定装备对象必须是3星以下的水属性怪兽。
 function c12174035.eqlimit(e,c)
 	return c:IsLevelBelow(3) and c:IsAttribute(ATTRIBUTE_WATER)
 end
--- 筛选可用于装备选择的对象：场上表侧表示、等级3以下且水属性的怪兽。
+-- 过滤函数：筛选表侧表示且为3星以下的水属性怪兽。
 function c12174035.filter(c)
 	return c:IsFaceup() and c:IsLevelBelow(3) and c:IsAttribute(ATTRIBUTE_WATER)
 end
--- 装备魔法发动时的目标选择与操作信息设定：从双方场上选择符合条件的怪兽作为装备对象，并登记装备效果。
+-- 装备魔法卡发动时的对象校验与选择函数：允许选择双方怪兽区满足filter的1只怪兽作为对象。
 function c12174035.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c12174035.filter(chkc) end
-	-- 发动时检查场上是否存在至少1只符合条件的水属性等级3以下怪兽。
+	-- 检查双方场上是否存在至少1只可作为装备对象的3星以下水属性表侧怪兽。
 	if chk==0 then return Duel.IsExistingTarget(c12174035.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
-	-- 提示操作玩家从符合条件的怪兽中选择要装备的卡。
+	-- 向自己玩家发送提示：请选择要装备的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选定1只场上符合条件的表侧表示怪兽作为装备目标。
+	-- 让自己在双方怪兽区选择1只满足filter的怪兽作为装备对象。
 	Duel.SelectTarget(tp,c12174035.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
-	-- 记录本次操作信息为装备效果，处理时将把此卡装备给所选对象。
+	-- 设置操作信息：将这张卡本身以CATEGORY_EQUIP方式装备。
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,e:GetHandler(),1,0,0)
 end
--- 效果处理时确认此卡和对象仍关联且对象表侧表示，则将水压加农炮装备给目标怪兽。
+-- 装备魔法卡发动的处理函数：若自身与对象怪兽仍关联且对象为表侧表示，则将这张卡装备给对象。
 function c12174035.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果发动时选择的装备对象怪兽。
+	-- 获取发动时指定的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc:IsRelateToEffect(e) and tc:IsFaceup() then
-		-- 将水压加农炮作为装备卡装备到目标怪兽上。
+		-- 由自己玩家将这张卡装备到对象怪兽上。
 		Duel.Equip(tp,c,tc)
 	end
 end
--- 触发条件判定：战斗破坏怪兽的是此装备卡的装备对象怪兽，且该装备怪兽进行的是与对方怪兽的战斗。
+-- 效果③的发动条件：检查战斗破坏者是否为装备怪兽且双方控制者不同（STATUS_OPPO_BATTLE）。
 function c12174035.hdcon(e,tp,eg,ep,ev,re,r,rp)
+	-- 【脚本缺陷/YGO398】ocgcore中STATUS_OPPO_BATTLE仅校验战斗双方控制者不同（pa!=pd），虽排除了同控制者战斗，但因e1允许装备给对方怪兽且hdcon未校验控制者（如ec:IsControler(tp)或被破坏怪兽属于1-tp），当本卡装备给对方怪兽或装备怪兽控制权转移后，其战斗破坏本卡控制者tp自己的怪兽时仍会误触发并丢弃对方手卡。
 	return eg:GetFirst()==e:GetHandler():GetEquipTarget() and eg:GetFirst():IsStatus(STATUS_OPPO_BATTLE)
 end
--- 触发效果发动时总是允许，并登记将对方手卡送去墓地的操作信息。
+-- 效果③的发动检测与信息设置函数：必发效果（chk==0返回true），设置对方手卡1张送墓的操作信息。
 function c12174035.hdtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 登记操作信息：预定将对方1张手卡以效果原因送去墓地。
+	-- 设置操作信息：预计将对方（1-tp）手卡的1张卡以CATEGORY_TOGRAVE送去墓地。
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,1-tp,LOCATION_HAND)
 end
--- 效果处理：随机选择对方1张手卡，并将其送去墓地。
+-- 效果③的处理函数：若对方有手卡，则随机选择1张送去墓地。
 function c12174035.hdop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得对方当前所有手卡组成的集合。
+	-- 获取对方（1-tp）手卡的卡片组。
 	local g=Duel.GetFieldGroup(tp,0,LOCATION_HAND)
 	if g:GetCount()==0 then return end
 	local sg=g:RandomSelect(tp,1)
-	-- 将随机选出的手卡以效果原因送入墓地。
+	-- 以效果原因将随机选中的1张对方手卡送去墓地。
 	Duel.SendtoGrave(sg,REASON_EFFECT)
 end
