@@ -26,73 +26,74 @@ function c27062594.initial_effect(c)
 	e2:SetOperation(c27062594.damop)
 	c:RegisterEffect(e2)
 end
--- 发动条件判定函数：确认本次攻击是对方怪兽的直接攻击宣言（攻击怪兽为对方控制且攻击目标不存在）。
+-- 定义①效果发动条件函数：要求攻击怪兽由对方控制且无攻击对象（即对方直接攻击宣言时）
 function c27062594.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查攻击者是对方控制的怪兽、且当前没有攻击对象，即满足直接攻击宣言条件。
+	-- 检查攻击者是否为对方控制的怪兽且攻击目标为空（直接攻击）
 	return Duel.GetAttacker():IsControler(1-tp) and Duel.GetAttackTarget()==nil
 end
--- 效果发动目标检查：确认此卡发动合法，包括cost已检查、自己主怪兽区有空位、且自己能够将此卡特殊召唤为效果怪兽。
+-- 定义①效果目标函数：检查代价校验通过、自己主要怪兽区有空位且可将本卡作为陷阱怪兽（恶魔族·光·1星·攻守0）特殊召唤
 function c27062594.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:IsCostChecked()
-		-- 确认自己主要怪兽区域存在可用空格，用于之后特殊召唤此卡。
+		-- 检查自己主要怪兽区域是否至少有1个空位
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 确认自己当前能够把此卡作为恶魔族·光·1星·攻/守0的效果陷阱怪兽特殊召唤到怪兽区域。
+		-- 检查玩家能否将本卡作为效果陷阱怪兽（恶魔族·光·1星·攻守0）特殊召唤
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,27062594,0,TYPES_EFFECT_TRAP_MONSTER,0,0,1,RACE_FIEND,ATTRIBUTE_LIGHT) end
-	-- 设置操作信息，向系统声明本效果处理中涉及将此卡自身特殊召唤（数量1）。
+	-- 设置操作信息：声明本次连锁处理将特殊召唤本卡自身
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ①效果处理函数：无效那次攻击，并在成功后把此卡特殊召唤为效果怪兽。若攻击无效失败或此卡已不满足特殊召唤条件则终止。
+-- 定义①效果处理函数：先使对方直接攻击无效，随后中断效果并确认本卡仍在连锁中且可作为陷阱怪兽特殊召唤
 function c27062594.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 无效对方怪兽的攻击，如果攻击已经无法被无效（如已被其他效果无效）则处理失败并结束。
+	-- 尝试无效此次直接攻击，若无效失败则终止后续特殊召唤处理
 	if not Duel.NegateAttack() then return end
-	-- 插入效果处理间断，使之后的特殊召唤不与之前的攻击无效视为同一时点处理。
+	-- 中断效果处理，使之后的特殊召唤与前面的攻击无效视为不同时处理
 	Duel.BreakEffect()
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e)
-		-- 若此卡已不与发动效果关联，或当前玩家不能将其特殊召唤为效果怪兽，则不进行特殊召唤并结束处理。
+		-- 检查本卡是否与效果仍有关联且仍满足陷阱怪兽特殊召唤条件，不满足则终止处理
 		or not Duel.IsPlayerCanSpecialSummonMonster(tp,27062594,0,TYPES_EFFECT_TRAP_MONSTER,0,0,1,RACE_FIEND,ATTRIBUTE_LIGHT) then return end
 	c:AddMonsterAttribute(TYPE_EFFECT+TYPE_TRAP)
-	-- 将这张卡以自身效果特殊召唤（SUMMON_VALUE_SELF）表侧表示特殊召唤到自己怪兽区域，使其变成效果怪兽继续存在。
+	-- 以自身效果特殊召唤方式(SUMMON_VALUE_SELF)将本卡表侧表示特殊召唤到自己怪兽区域
 	Duel.SpecialSummon(c,SUMMON_VALUE_SELF,tp,tp,true,false,POS_FACEUP)
 end
--- ②效果发动条件判定：确认此卡是由①效果以陷阱怪兽形式特殊召唤而来，并且现在是自己的准备阶段。
+-- 定义②效果发动条件函数：要求本卡是以自身效果特殊召唤而来且当前为自己回合
 function c27062594.damcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查此卡的召唤类型为自身效果的特殊召唤，且当前回合玩家是自己，即满足自己准备阶段时机。
+	-- 检查本卡召唤类型是否为自身效果特殊召唤(SUMMON_TYPE_SPECIAL+SUMMON_VALUE_SELF)且当前回合玩家为自己
 	return e:GetHandler():GetSummonType()==SUMMON_TYPE_SPECIAL+SUMMON_VALUE_SELF and Duel.GetTurnPlayer()==tp
 end
--- 筛选函数：选择自己墓地中属于「希望皇 霍普」字段（0x107f）且可以作为代价除外的怪兽。
+-- 定义②效果墓地除外代价过滤函数：筛选「希望皇 霍普」(0x107f)字段且可作为代价除外的卡（缺少怪兽类型判定，详见第49行说明）
 function c27062594.cfilter(c)
+	-- 判断卡片是否属于「希望皇 霍普」(0x107f)字段且可作为代价除外；【真实潜在缺陷 YGO264】卡文明确限定除外「希望皇 霍普」怪兽，但此处缺少 c:IsType(TYPE_MONSTER) 判定。目前虽依赖字段内卡片构成，一旦该字段存在或后续扩充魔法·陷阱卡，墓地中的字段魔陷将被误检并允许作为 cost 除外，正确思路应补充 c:IsType(TYPE_MONSTER)
 	return c:IsSetCard(0x107f) and c:IsAbleToRemoveAsCost()
 end
--- ②效果发动代价：从自己墓地选择任意数量（同名卡最多1张）的「希望皇 霍普」怪兽除外，并把除外数量记录在效果标签中用于后续伤害计算。
+-- 定义②效果代价函数：从自己墓地选择任意数量卡名各不相同的可除外卡除外，并将实际除外数量记录到 Label 中
 function c27062594.damcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价检查：确认自己墓地存在至少1张符合条件的「希望皇 霍普」怪兽可以除外。
+	-- 代价确认阶段：检查自己墓地是否至少存在1张满足过滤条件的可除外卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c27062594.cfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 取得自己墓地中所有符合条件的「希望皇 霍普」怪兽作为可选项集合。
+	-- 获取自己墓地中所有满足过滤条件的可除外卡片组 g
 	local g=Duel.GetMatchingGroup(c27062594.cfilter,tp,LOCATION_GRAVE,0,nil)
-	-- 显示选择提示，让发动玩家选择要除外的卡。
+	-- 设置玩家选择卡片的提示信息为“请选择要除外的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 玩家从候选中选择1至全部数量的卡，且选择的卡卡名互不相同（同名卡最多1张），得到需要除外的卡组。
+	-- 从卡片组 g 中选择1张以上、卡名互不相同的卡片组合 rg
 	local rg=g:SelectSubGroup(tp,aux.dncheck,false,1,g:GetCount())
-	-- 把选择的卡以表侧表示除外作为代价，并记录实际除外的数量ct。
+	-- 将所选卡片组 rg 以表侧表示作为代价除外，并记录实际除外数量 ct
 	local ct=Duel.Remove(rg,POS_FACEUP,REASON_COST)
 	e:SetLabel(ct)
 end
--- ②效果发动目标设定：指定对方玩家为伤害对象，伤害数值为除外数量×500，并写入操作信息。
+-- 定义②效果目标函数：设置伤害目标玩家为对方、参数为除外数量×500并声明伤害操作信息
 function c27062594.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 将当前连锁的伤害对象玩家设为对方（1-tp）。
+	-- 设置当前连锁的对象玩家为对方
 	Duel.SetTargetPlayer(1-tp)
-	-- 将伤害数值参数设置为之前除外的卡数×500。
+	-- 设置当前连锁的对象参数为实际除外数量×500
 	Duel.SetTargetParam(e:GetLabel()*500)
-	-- 设置操作信息：本效果将给对方造成（除外数量×500）的伤害，用于伤害相关连锁的检测。
+	-- 设置操作信息：声明将给与对方除外数量×500的伤害
 	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,e:GetLabel()*500)
 end
--- ②效果处理：给对方造成记录数值的伤害，然后此卡的攻击力上升那次实际伤害的数值。
+-- 定义②效果处理函数：对对方造成效果伤害，随后若本卡表侧在场则攻击力上升实际造成伤害的数值
 function c27062594.damop(e,tp,eg,ep,ev,re,r,rp)
-	-- 从当前连锁信息中取出之前记录的伤害对象玩家和伤害参数。
+	-- 读取当前连锁的目标玩家 p 与目标伤害参数 d
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
-	-- 以效果原因对对方造成d点伤害，实际伤害值存入val（可能因效果改变），作为攻击力上升的基准。
+	-- 以效果伤害原因对玩家 p 造成 d 点伤害，并记录对方实际受到的伤害值 val
 	local val=Duel.Damage(p,d,REASON_EFFECT)
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToEffect(e) then

@@ -37,58 +37,59 @@ function c69838592.initial_effect(c)
 	e3:SetOperation(c69838592.thop)
 	c:RegisterEffect(e3)
 end
--- 效果①的发动条件函数：对方怪兽直接攻击宣言时
+-- ①效果的发动条件函数：判断当前攻击宣言的怪兽是否为对方怪兽且没有攻击对象（即直接攻击）
 function c69838592.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查攻击怪兽的控制者是否为对方，且攻击对象为空（即直接攻击）
+	-- 确认攻击怪兽的控制者为对方（1-tp）且为直接攻击（Duel.GetAttackTarget()==nil）
 	return Duel.GetAttacker():IsControler(1-tp) and Duel.GetAttackTarget()==nil
 end
--- 过滤手卡中除「妖仙兽 大幽谷响」以外的「妖仙兽」怪兽，且能作为代价送去墓地
+-- 代价过滤函数：筛选手卡中属于「妖仙兽」字段（0xb3）、卡名不为「妖仙兽 大幽谷响」且可作为代价送去墓地的怪兽
 function c69838592.cfilter(c)
 	return c:IsSetCard(0xb3) and c:IsType(TYPE_MONSTER) and not c:IsCode(69838592) and c:IsAbleToGraveAsCost()
 end
--- 效果①的发动代价函数：从手卡把1只「妖仙兽」怪兽送去墓地
+-- ①效果的发动代价函数：检查并要求从手卡丢弃（送去墓地）1只满足 cfilter 的「妖仙兽」怪兽作为发动 cost
 function c69838592.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查手卡中是否存在至少1张满足过滤条件的怪兽
+	-- 可行性检查（chk==0）：确认自己手卡存在至少1只满足 cfilter 的「妖仙兽」怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c69838592.cfilter,tp,LOCATION_HAND,0,1,nil) end
-	-- 让玩家选择手卡中1张满足过滤条件的怪兽作为代价送去墓地
+	-- 让玩家 tp 从手卡选择1只满足 cfilter 的怪兽以代价原因（REASON_COST）送去墓地
 	Duel.DiscardHand(tp,c69838592.cfilter,1,1,REASON_COST)
 end
--- 效果①的发动准备（Target）函数：检查怪兽区域是否有空位，且自身是否可以特殊召唤
+-- ①效果的发动目标函数（前半）：检查自己怪兽区有空位且手卡中的这张卡可以被效果特殊召唤
 function c69838592.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否有可用的怪兽区域空格
+	-- 发动可行性检查（chk==0）：确认自己怪兽区可用空格数大于0
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置当前连锁的操作信息为：特殊召唤自身
+	-- 登记操作信息：预计从手卡特殊召唤这张卡自身 1 只（CATEGORY_SPECIAL_SUMMON）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- 效果①的效果处理（Operation）函数：将自身特殊召唤
+-- ①效果的处理函数：确认这张卡仍与效果有联系后，将其表侧表示特殊召唤到自己场上
 function c69838592.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧表示特殊召唤到自己场上
+	-- 将这张卡以通常效果特殊召唤方式（sumtype=0）表侧表示特殊召唤到自己场上
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
--- 过滤自身攻守数值不等于对方怪兽原本攻击力的条件（避免无意义发动）
+-- 过滤辅助函数：确认自身表侧表示，且当前攻击力或守备力至少有一项与对方战斗怪兽 tc 的原本攻击力不同
 function c69838592.filter(c,tc)
 	if c:IsFacedown() then return false end
 	return tc:GetBaseAttack()~=c:GetAttack() or tc:GetBaseAttack()~=c:GetDefense()
 end
--- 效果②的发动条件函数：伤害步骤开始时，自身与对方怪兽进行战斗，且攻守数值不等于对方原本攻击力
+-- ②效果的发动条件函数：确认自身与对方表侧怪兽均与战斗相关，且自身当前攻守至少有一项与对方的原本攻击力不同
 function c69838592.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local bc=c:GetBattleTarget()
 	return c:IsRelateToBattle() and bc and c69838592.filter(c,bc) and bc:IsFaceup() and bc:IsRelateToBattle()
 end
--- 效果②的效果处理（Operation）函数：将自身的攻击力·守备力直到回合结束时变成和进行战斗的对方怪兽的原本攻击力相同
+-- ②效果的处理函数：在伤害步骤开始时双方仍表侧表示参与战斗的场合，将自身攻击力（e1）与守备力（e2）直到回合结束时变为对方战斗怪兽的原本攻击力
 function c69838592.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local bc=c:GetBattleTarget()
 	if c:IsFaceup() and c:IsRelateToBattle() and bc:IsFaceup() and bc:IsRelateToBattle() then
-		-- 这张卡的攻击力·守备力直到回合结束时变成和进行战斗的对方怪兽的原本攻击力相同。
+		-- 这张卡的攻击力·守备力直到回合结束时变成和进行战斗的对方怪兽的原本攻击力相同。（攻击力变更效果 e1，下方 e2 克隆此重置设置以变更守备力）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_SET_ATTACK_FINAL)
 		e1:SetValue(bc:GetBaseAttack())
+		-- [真实裁定缺陷/YGO401] 此处为怪兽自身诱发发动、仅作用于自身的攻击力（以及第 76 行 e2:Clone() 复制的守备力）数值变更效果，但 SetReset 缺少 RESET_DISABLE；按官方 OCG FAQ 18191，仅作用于自身的攻守变化效果在怪兽被效果遮蒙者/无限泡影等无效化时适用消失且不再恢复。经核查 ocgcore（field.cpp:2066、card.cpp:1750、effect.cpp:635），缺少 RESET_DISABLE 会导致临时无效解除后攻守错误回弹；应补充 +RESET_DISABLE。
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		c:RegisterEffect(e1)
 		local e2=e1:Clone()
@@ -96,31 +97,31 @@ function c69838592.operation(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e2)
 	end
 end
--- 效果③的发动条件函数：这张卡被战斗破坏送去墓地时
+-- ③效果的发动条件函数：确认这张卡当前位于墓地且是由于战斗破坏送去墓地（排除被除外等未送墓情况）
 function c69838592.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsLocation(LOCATION_GRAVE) and e:GetHandler():IsReason(REASON_BATTLE)
 end
--- 过滤卡组中的「妖仙兽」卡片，且能加入手卡
+-- 检索过滤函数：筛选卡组中属于「妖仙兽」字段（0xb3）且可以加入手卡的卡
 function c69838592.thfilter(c)
 	return c:IsSetCard(0xb3) and c:IsAbleToHand()
 end
--- 效果③的发动准备（Target）函数：检查卡组中是否存在可检索的「妖仙兽」卡，并设置操作信息
+-- ③效果的发动目标函数：检查卡组是否存在可检索的「妖仙兽」卡，并登记加入手卡的操作信息
 function c69838592.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查卡组中是否存在至少1张满足过滤条件的「妖仙兽」卡
+	-- 发动可行性检查（chk==0）：确认自己卡组存在至少1张满足 thfilter 的「妖仙兽」卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c69838592.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置当前连锁的操作信息为：从卡组将1张卡加入手卡
+	-- 登记操作信息：预计从自己卡组把1张卡加入手卡（CATEGORY_TOHAND）
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果③的效果处理（Operation）函数：从卡组把1张「妖仙兽」卡加入手卡
+-- ③效果的处理函数：从自己卡组选择1张「妖仙兽」卡加入手卡并向对方展示确认
 function c69838592.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 向玩家发送选择要加入手牌的卡的提示信息
+	-- 向自己玩家发送选择提示：「请选择要加入手牌的卡」
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组选择1张满足过滤条件的「妖仙兽」卡
+	-- 从自己卡组选择1张满足 thfilter 的「妖仙兽」卡
 	local g=Duel.SelectMatchingCard(tp,c69838592.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡加入手卡
+		-- 将选中的卡组 g 以效果原因（REASON_EFFECT）加入自己的手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 给对方玩家确认加入手牌的卡
+		-- 向对方玩家展示刚才从卡组加入手卡的卡片 g
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
