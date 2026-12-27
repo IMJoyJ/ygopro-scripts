@@ -4,9 +4,9 @@
 -- ①：这张卡可以把手卡1只昆虫族·植物族·爬虫类族怪兽送去墓地，从手卡特殊召唤。
 -- ②：这张卡召唤·特殊召唤的场合才能发动。「蕾祸之毬首」以外的自己的卡组·除外状态的最多2张「蕾祸」卡加入手卡（同名卡最多1张）。那之后，选自己1张手卡除外。这个回合，自己不是昆虫族·植物族·爬虫类族怪兽不能特殊召唤。
 local s,id,o=GetID()
--- 定义卡片的初始化函数，创建①特殊召唤规则效果e1（限制1回合1次、手卡送墓特招）和②召唤/特殊召唤时检索效果e2/e3（响应召唤与特殊召唤）。
+-- 初始化蕾祸之毬首的全部效果，注册手卡自我特殊召唤规则（e1）及召唤·特殊召唤成功时触发的检索并除外手卡效果（e2、e3）。【静态检查提示】e2的SetCategory遗漏CATEGORY_REMOVE（见id 3、id 27）。
 function s.initial_effect(c)
-	-- 这个卡名的①的方法的特殊召唤1回合只能有1次。①：这张卡可以把手卡1只昆虫族·植物族·爬虫类族怪兽送去墓地，从手卡特殊召唤。
+	-- ①：这张卡可以把手卡1只昆虫族·植物族·爬虫类族怪兽送去墓地，从手卡特殊召唤。（这个卡名的①的方法的特殊召唤1回合只能有1次）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_SPSUMMON_PROC)
@@ -16,7 +16,7 @@ function s.initial_effect(c)
 	e1:SetCondition(s.spcon)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
-	-- ②：这张卡召唤·特殊召唤的场合才能发动。「蕾祸之毬首」以外的自己的卡组·除外状态的最多2张「蕾祸」卡加入手卡（同名卡最多1张）。那之后，选自己1张手卡除外。这个回合，自己不是昆虫族·植物族·爬虫类族怪兽不能特殊召唤。
+	-- ②：这张卡召唤·特殊召唤的场合才能发动。「蕾祸之毬首」以外的自己的卡组·除外状态的最多2张「蕾祸」卡加入手卡（同名卡最多1张）。【真实缺陷·YGO402】e2的SetCategory仅设为CATEGORY_SEARCH+CATEGORY_TOHAND，遗漏了后续必然执行的CATEGORY_REMOVE；影响依赖效果分类的判定，应改为CATEGORY_SEARCH+CATEGORY_TOHAND+CATEGORY_REMOVE。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))  --"检索「蕾祸」卡"
 	e2:SetCategory(CATEGORY_SEARCH+CATEGORY_TOHAND)
@@ -31,67 +31,67 @@ function s.initial_effect(c)
 	e3:SetCode(EVENT_SPSUMMON_SUCCESS)
 	c:RegisterEffect(e3)
 end
--- 定义①效果的送墓代价过滤器：手卡的怪兽必须是昆虫族·植物族·爬虫类族，且可以作为代价送去墓地。
+-- 过滤函数：筛选可用于支付①效果代价的昆虫族、植物族或爬虫类族且可作为代价送去墓地的手卡怪兽。
 function s.filter(c)
 	return c:IsRace(RACE_INSECT+RACE_PLANT+RACE_REPTILE) and c:IsAbleToGraveAsCost()
 end
--- ①特殊召唤规则的发动条件：若请求特殊召唤的卡为nil则视为规则适用；否则检查自己主怪兽区是否有空位，以及手牌是否存在能作为代价的怪兽（不能是这张卡自身）。
+-- ①效果的特殊召唤条件函数：检查自己主要怪兽区是否有空位，且手卡中是否存在自身以外满足filter条件的怪兽。
 function s.spcon(e,c)
 	if c==nil then return true end
 	local tp=c:GetControler()
-	-- 检查自己场上主怪兽区是否有可用的空格。
+	-- 检查自己主要怪兽区是否至少有1个可用空位。
 	return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查手牌中是否存在满足s.filter条件的怪兽（可作为特殊召唤代价），并排除这张卡自身。
+		-- 检查自己手卡中是否存在除自身（c）以外至少1只满足s.filter条件的怪兽。
 		and Duel.IsExistingMatchingCard(s.filter,tp,LOCATION_HAND,0,1,c)
 end
--- ①特殊召唤规则的处理：从手牌选择1只昆虫族·植物族·爬虫类族怪兽作为代价送去墓地，完成特殊召唤。
+-- ①效果的特殊召唤操作函数：从手卡选择1只自身以外的昆虫族·植物族·爬虫类族怪兽送去墓地作为代价。
 function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
-	-- 弹出“请选择要送去墓地的卡”的选择提示。
+	-- 向玩家提示选择要送去墓地的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 从手牌中选择1只满足s.filter条件的怪兽作为特殊召唤的代价。
+	-- 让玩家从自己手卡中选择除自身以外的1只满足s.filter条件的怪兽。
 	local g=Duel.SelectMatchingCard(tp,s.filter,tp,LOCATION_HAND,0,1,1,c)
-	-- 将选择的怪兽作为代价送去墓地。
+	-- 将选中的怪兽以代价（REASON_COST）方式送去墓地。
 	Duel.SendtoGrave(g,REASON_COST)
 end
--- 定义②检索的过滤条件：不是「蕾祸之毬首」、为表侧表示、属于「蕾祸」系列、且可以加入手牌。
+-- 过滤函数：筛选卡名不为自身、处于表侧或可确认状态、属于「蕾祸」字段且能够加入手卡的卡片。
 function s.thfilter(c)
 	return not c:IsCode(id) and c:IsFaceupEx() and c:IsSetCard(0x1ab) and c:IsAbleToHand()
 end
--- ②的发动条件与目标设定：获取自己卡组和除外状态中满足条件的「蕾祸」卡，检查自己能否除外手牌且存在至少1张可检索对象，并设置处理信息。
+-- ②效果的对象与发动条件函数：检查是否能除外手卡且卡组·除外区存在可检索的「蕾祸」卡，并登记加入手卡的操作信息。【缺陷补充】此处未登记Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,1,tp,LOCATION_HAND)，与e2缺少CATEGORY_REMOVE的SetCategory一致。
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取自己卡组和除外状态中满足s.thfilter条件的卡片组。
+	-- 获取自己卡组和除外区中所有满足s.thfilter条件的「蕾祸」卡集合。
 	local g=Duel.GetMatchingGroup(s.thfilter,tp,LOCATION_DECK+LOCATION_REMOVED,0,nil)
-	-- 发动判定：若玩家能够除外手牌，且检索候选卡数量至少为1，则②效果满足发动条件。
+	-- 发动条件检查：确认自己可以执行除外操作（Duel.IsPlayerCanRemove）且可加入手卡的候选卡至少有1张。
 	if chk==0 then return Duel.IsPlayerCanRemove(tp) and g:GetCount()>=1 end
-	-- 设置效果处理信息：本次处理包含将卡组/除外状态的卡加入手牌的类别，预计处理1张，来源为卡组和除外状态。
+	-- 登记当前连锁的加入手卡（CATEGORY_TOHAND）操作信息，来源为自己卡组与除外区。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK+LOCATION_REMOVED)
 end
--- ②效果的实际处理：从候选卡中选择1～2张卡名互不相同的「蕾祸」卡加入手牌，然后选择自己1张手卡除外，最后设置本回合只能特殊召唤昆虫族·植物族·爬虫类族怪兽的自肃。
+-- ②效果的处理函数：从卡组·除外区选取1~2张卡名不同的「蕾祸」卡加入手卡，成功后再选自己1张手卡除外，最后施加本回合种族特召限制。【真实缺陷·YGO402】本函数调用了Duel.Remove，但e2的SetCategory未包含CATEGORY_REMOVE。
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 重新获取当前满足s.thfilter条件的「蕾祸」卡组。
+	-- 重新获取自己卡组和除外区中当前满足s.thfilter条件的「蕾祸」卡集合。
 	local g=Duel.GetMatchingGroup(s.thfilter,tp,LOCATION_DECK+LOCATION_REMOVED,0,nil)
-	-- 弹出“请选择要加入手牌的卡”的选择提示。
+	-- 向玩家提示选择要加入手卡的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 从候选卡中通过aux.dncheck确保卡名互不重复，选择1～2张卡加入手牌。
+	-- 使用aux.dncheck约束从候选卡组中选择1~2张卡名互不相同的「蕾祸」卡。
 	local tg1=g:SelectSubGroup(tp,aux.dncheck,false,1,2)
-	-- 若成功选择且加入手牌成功，则继续执行让对方确认、洗牌、除外手牌和设置自肃的后续处理。
+	-- 若成功选出并至少有1张卡因效果加入手卡，则继续执行后续确认、洗切与除外手卡处理。
 	if tg1 and Duel.SendtoHand(tg1,nil,REASON_EFFECT)~=0 then
-		-- 让对方确认加入手牌的卡片。
+		-- 向对方展示加入手卡的卡片。
 		Duel.ConfirmCards(1-tp,tg1)
-		-- 洗切己方手牌。
+		-- 洗切自己的手卡。
 		Duel.ShuffleHand(tp)
-		-- 弹出“请选择要除外的卡”的选择提示。
+		-- 向玩家提示选择要除外的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-		-- 从手牌中选择1张可以除外的卡。
+		-- 让玩家从自己手卡中选择1张可除外的卡。
 		local tg2=Duel.SelectMatchingCard(tp,Card.IsAbleToRemove,tp,LOCATION_HAND,0,1,1,nil)
 		if #tg2>0 then
-			-- 中断当前效果，使后续除外处理视为不同时处理，避免错过时点。
+			-- 中断当前效果，使之后的除外手卡处理与加入手卡视为不同时处理。
 			Duel.BreakEffect()
-			-- 将所选手牌表侧表示除外。
+			-- 【真实缺陷·YGO402】将选中的1张自己手卡以表侧表示按效果除外。错误原因：效果e2的SetCategory仅写了CATEGORY_SEARCH+CATEGORY_TOHAND，未包含CATEGORY_REMOVE（thtg中亦未补充CATEGORY_REMOVE的SetOperationInfo）。影响：依赖SetCategory/操作信息检测除外效果的卡片裁定、AI判断及静态分析无法识别该效果含有除外处理。正确思路：在e2:SetCategory中加入CATEGORY_REMOVE，并在thtg内补充Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,1,tp,LOCATION_HAND)。
 			Duel.Remove(tg2,POS_FACEUP,REASON_EFFECT)
 		end
 	end
-	-- 这个回合，自己不是昆虫族·植物族·爬虫类族怪兽不能特殊召唤。
+	-- 这个回合，自己不是昆虫族·植物族·爬虫类族怪兽不能特殊召唤。（通过Duel.RegisterEffect向自己注册持续至回合结束的EFFECT_CANNOT_SPECIAL_SUMMON誓约标志玩家效果实现）
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
@@ -99,10 +99,10 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetTargetRange(1,0)
 	e1:SetTarget(s.splimit)
 	e1:SetReset(RESET_PHASE+PHASE_END)
-	-- 将自肃效果注册给发动玩家，本回合内持续生效。
+	-- 将种族特殊召唤限制效果注册给玩家自己，持续至本回合结束阶段。
 	Duel.RegisterEffect(e1,tp)
 end
--- 定义自肃的限制条件：要特殊召唤的怪兽不是昆虫族·植物族·爬虫类族时，禁止特殊召唤。
+-- 特殊召唤限制的过滤函数：禁止特殊召唤种族不包含昆虫族、植物族、爬虫类族的怪兽。
 function s.splimit(e,c,sump,sumtype,sumpos,targetp,se)
 	return not c:IsRace(RACE_INSECT+RACE_PLANT+RACE_REPTILE)
 end

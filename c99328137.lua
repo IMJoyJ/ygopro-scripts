@@ -21,25 +21,25 @@ function c99328137.initial_effect(c)
 	e2:SetOperation(c99328137.sumop)
 	c:RegisterEffect(e2)
 end
--- 过滤函数：判断怪兽是否为表侧表示存在且种族为水族，用于统计自己场上水族怪兽的数量。
+-- 过滤函数：筛选表侧表示且种族为水族（RACE_AQUA）的怪兽。
 function c99328137.cfilter(c)
 	return c:IsFaceup() and c:IsRace(RACE_AQUA)
 end
--- 攻击力变化值的计算函数：以控制者视角统计其场上表侧表示水族怪兽数量，再乘以400，作为攻击力上升的数值。
+-- 攻击力加成数值计算函数：统计控制者场上表侧表示的水族怪兽数量并乘以400。
 function c99328137.val(e,c)
-	-- 获取自己场上表侧表示水族怪兽的数量，乘以400，得到这张卡的攻击力上升值。
+	-- 返回控制者主要怪兽区表侧表示水族怪兽的数量×400，作为攻击力上升值。
 	return Duel.GetMatchingGroupCount(c99328137.cfilter,c:GetControler(),LOCATION_MZONE,0,nil)*400
 end
--- ②效果的发动条件判断：确认自己可以通常召唤、有额外召唤次数，且本回合尚未发动过“冰骑士”的效果。
+-- 效果②的target函数：检查玩家当前能否进行通常召唤、是否尚可使用追加召唤权，以及本回合是否未受本卡ID（99328137）标识效果影响。
 function c99328137.sumtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 条件检查的第一部分：玩家可以进行通常召唤且玩家拥有额外的通常召唤次数。
+	-- 检查玩家tp当前能否进行通常召唤且是否具备通常召唤外的追加召唤资格。
 	if chk==0 then return Duel.IsPlayerCanSummon(tp) and Duel.IsPlayerCanAdditionalSummon(tp)
-		-- 条件检查的第二部分：玩家没有标记效果99328137，即本回合还未使用过“冰骑士”的②效果（1回合1次限制）。
+		-- 检查玩家tp本回合是否尚未注册标识效果99328137（避免重复叠加追加召唤权）。
 		and Duel.GetFlagEffect(tp,99328137)==0 end
 end
--- ②效果的发动处理：为玩家赋予本回合追加一次水属性通常召唤的机会，并对非水属性怪兽的召唤·特殊召唤施加限制。
+-- 效果②的处理函数：在尚未获得同类追加召唤标识时赋予本回合追加召唤1只水属性怪兽的权利，并施加直到回合结束时只能召唤·特殊召唤水属性怪兽的自肃。
 function c99328137.sumop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查玩家是否已经有标志效果94076521，若没有才进行后续的额外召唤次数赋予，避免重复处理。
+	-- 【脚本缺陷/YGO362】复制粘贴漏改卡号：此处误查询了未在本脚本注册的无关他卡FlagEffect ID 94076521（本卡ID为99328137，且sumtg第30行与sumop第42行均使用99328137）。影响：无法正确拦截本卡已注册的99328137标识，反而会被他卡94076521错误拦截导致无法赋予追加召唤权。应改为if Duel.GetFlagEffect(tp,99328137)==0 then。
 	if Duel.GetFlagEffect(tp,94076521)==0 then
 		-- 这个回合，自己在通常召唤外加上只有1次，自己主要阶段可以把1只水属性怪兽召唤。
 		local e1=Effect.CreateEffect(e:GetHandler())
@@ -49,9 +49,9 @@ function c99328137.sumop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_EXTRA_SUMMON_COUNT)
 		e1:SetTarget(c99328137.extrasumtg)
 		e1:SetReset(RESET_PHASE+PHASE_END)
-		-- 将额外召唤次数效果e1注册给玩家，使玩家本回合在通常召唤外增加一次召唤机会（目标为水属性怪兽）。
+		-- 将赋予追加召唤次数的场地效果e1注册给玩家tp。
 		Duel.RegisterEffect(e1,tp)
-		-- 为玩家注册标记效果99328137，在结束阶段重置，用于记录本回合已发动过“冰骑士”的②效果，保证1回合只能使用1次。
+		-- 为玩家tp注册本卡ID（99328137）的标识效果，持续至回合结束时重置，用于标记本回合已获得该追加召唤权。
 		Duel.RegisterFlagEffect(tp,99328137,RESET_PHASE+PHASE_END,0,1)
 	end
 	-- 这个效果的发动后，直到回合结束时自己不是水属性怪兽不能召唤·特殊召唤。
@@ -62,18 +62,18 @@ function c99328137.sumop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetTargetRange(1,0)
 	e2:SetTarget(c99328137.splimit)
 	e2:SetReset(RESET_PHASE+PHASE_END)
-	-- 将“不能召唤非水属性怪兽”的限制效果e2注册给玩家，持续到回合结束。
+	-- 将禁止召唤非水属性怪兽的效果e2注册给玩家tp。
 	Duel.RegisterEffect(e2,tp)
 	local e3=e2:Clone()
 	e3:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
-	-- 将“不能特殊召唤非水属性怪兽”的限制效果e3注册给玩家，持续到回合结束。
+	-- 将克隆自e2并改为禁止特殊召唤的效果e3注册给玩家tp。
 	Duel.RegisterEffect(e3,tp)
 end
--- 额外召唤的目标过滤函数：只有水属性怪兽才能使用本次额外召唤次数。
+-- 追加召唤目标过滤函数：仅允许水属性（ATTRIBUTE_WATER）怪兽使用此次追加召唤机会。
 function c99328137.extrasumtg(e,c)
 	return c:IsAttribute(ATTRIBUTE_WATER)
 end
--- 自肃限制的过滤函数：非水属性怪兽不能进行召唤或特殊召唤。
+-- 召唤·特殊召唤限制过滤函数：返回非水属性怪兽，使其在回合结束前无法被玩家召唤·特殊召唤。
 function c99328137.splimit(e,c)
 	return not c:IsAttribute(ATTRIBUTE_WATER)
 end
