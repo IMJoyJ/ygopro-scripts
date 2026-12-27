@@ -26,24 +26,24 @@ function c37310367.initial_effect(c)
 	e2:SetOperation(c37310367.disop)
 	c:RegisterEffect(e2)
 end
--- 效果①的发动条件：对方怪兽进行直接攻击宣言（攻击怪兽的控制者不是自己且攻击目标为空）。
+-- e1的发动条件：检查当前攻击怪兽的控制者是否为对方，且攻击对象为空（即直接攻击宣言）
 function c37310367.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检测到攻击怪兽由对方控制且没有攻击对象，即对方怪兽直接攻击我方。
+	-- 判断攻击怪兽不属于自己且没有指定攻击对象（直接攻击）
 	return Duel.GetAttacker():GetControler()~=tp and Duel.GetAttackTarget()==nil
 end
--- 效果①发动时的合法性检查与对象登记：确认自己怪兽区有空位、这张卡可以表侧攻击表示特殊召唤，并登记特殊召唤的操作信息。
+-- e1的目标处理函数：检查自己怪兽区域有空位且这张卡可以从手卡表侧攻击表示特殊召唤，并登记特召操作信息
 function c37310367.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 在效果发动时检查自己怪兽区是否存在可用空格，以满足从手卡特殊召唤的条件。
+	-- 检查自己主要怪兽区域是否存在可用空格（大于0）
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_ATTACK) end
-	-- 登记特殊召唤操作信息：将这张卡以特殊召唤的方式处理，数量为1。
+	-- 登记操作信息：特殊召唤这张卡1张
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
--- 效果①的解决处理：将这张卡从手卡表侧攻击表示特殊召唤；若成功，为这张卡附加本回合不会被战斗破坏的效果。
+-- e1的效果处理函数：确认这张卡仍与效果有联系并将其表侧攻击表示特殊召唤，成功后赋予其回合结束前不会被战斗破坏的效果
 function c37310367.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 确认这张卡仍与效果相关联且特殊召唤成功，然后继续执行后续赋予抗性的处理。
+	-- 若这张卡仍与效果保持联系，且以表侧攻击表示特殊召唤成功
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP_ATTACK)~=0 then
 		-- 这个效果特殊召唤的这张卡在这个回合不会被战斗破坏。
 		local e1=Effect.CreateEffect(c)
@@ -54,10 +54,10 @@ function c37310367.spop(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 	end
 end
--- 效果②的发动条件：对方场上的怪兽效果以取对象方式发动，且该效果的对象仅为自己场上1只表侧表示的电子界族怪兽，同时发动效果的怪兽在对方怪兽区。
+-- e2的发动条件：对方场上怪兽发动了取对象效果，且对象有且仅有自己场上1只表侧表示的电子界族怪兽，同时将那只电子界族怪兽存入LabelObject
 function c37310367.discon(e,tp,eg,ep,ev,re,r,rp)
 	if rp==tp or not re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then return false end
-	-- 获取该连锁中发动效果所选择的对象卡组，用于检查对象是否为1只以及是否是自己的电子界族怪兽。
+	-- 获取被连锁效果ev的所有对象卡片组
 	local g=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)
 	if not g or g:GetCount()~=1 then return false end
 	local tc=g:GetFirst()
@@ -65,24 +65,24 @@ function c37310367.discon(e,tp,eg,ep,ev,re,r,rp)
 	return re:IsActiveType(TYPE_MONSTER) and re:GetHandler():IsLocation(LOCATION_MZONE)
 		and tc:IsControler(tp) and tc:IsFaceup() and tc:IsRace(RACE_CYBERSE) and tc:IsLocation(LOCATION_MZONE)
 end
--- 效果②发动时设定对象：将之前保存的自己的电子界族怪兽和发动效果的对方怪兽设为对象，并登记无效化操作信息。
+-- e2的目标处理函数：将LabelObject中保存的自己电子界族怪兽与对方发动效果的怪兽作为广义对象绑定到本连锁，并登记无效操作信息
 function c37310367.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=e:GetLabelObject()
 	if chk==0 then return true end
 	local g=Group.FromCards(tc,re:GetHandler())
-	-- 将两张卡设置为当前连锁的对象，使它们与效果建立关联。
+	-- 将这2只怪兽设置为当前连锁的对象卡片组（广义对象）
 	Duel.SetTargetCard(g)
-	-- 登记无效化操作信息：目标为两张卡，数量2，类别为效果无效化。
+	-- 登记操作信息：将这2只怪兽的效果无效
 	Duel.SetOperationInfo(0,CATEGORY_DISABLE,g,2,0,0)
 end
--- 过滤函数：筛选出仍表侧表示且与当前效果相关的卡片，用于处理时确认目标仍然有效。
+-- e2处理时的过滤函数：确认卡片仍为表侧表示且仍与当前效果保持联系
 function c37310367.disfilter(c,e)
 	return c:IsFaceup() and c:IsRelateToEffect(e)
 end
--- 效果②的解决处理：从连锁目标中筛选出仍有效的两张卡，分别将双方怪兽的效果无效化，并使各自关联的连锁无效，持续到回合结束。
+-- e2的效果处理函数：确认2只对象均仍在场表侧表示且身份符合条件后，循环对双方各施加回合结束前无效其效果与连锁的效果
 function c37310367.disop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取当前连锁的目标卡，并通过过滤器排除已经离场或与效果无关的卡。
+	-- 获取当前连锁绑定的对象卡并过滤出仍表侧表示且与效果保持联系的卡
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(c37310367.disfilter,nil,e)
 	if g:GetCount()<2 then return end
 	local rc=re:GetHandler()
@@ -91,17 +91,18 @@ function c37310367.disop(e,tp,eg,ep,ev,re,r,rp)
 	if sc:IsControler(tp) and sc:IsRace(RACE_CYBERSE) and rc:IsControler(1-tp) then
 		sc=g:GetFirst()
 		while sc do
-			-- 将与该卡相关的连锁（如它发动过的效果）无效化，并在该卡变里侧时重置无效化状态。
+			-- 使该怪兽相关的连锁在变为里侧表示或离场前均无效化
 			Duel.NegateRelatedChain(sc,RESET_TURN_SET)
-			-- 那只自己的电子界族怪兽和那只对方怪兽的效果直到回合结束时无效化。
+			-- 那只自己的电子界族怪兽和那只对方怪兽的效果直到回合结束时无效化。（施加EFFECT_DISABLE，禁用其效果）
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_DISABLE)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 			sc:RegisterEffect(e1)
-			-- 那只自己的电子界族怪兽和那只对方怪兽的效果直到回合结束时无效化。
+			-- 那只自己的电子界族怪兽和那只对方怪兽的效果直到回合结束时无效化。（施加EFFECT_DISABLE_EFFECT，禁用其发动过的连锁效果；注：第84行缺少SetValue(RESET_TURN_SET)，详见id 22）
 			local e2=Effect.CreateEffect(c)
 			e2:SetType(EFFECT_TYPE_SINGLE)
+			-- 真实脚本缺陷（YGO307）：EFFECT_DISABLE_EFFECT缺少e2:SetValue(RESET_TURN_SET)。经核查ocgcore/processor.cpp（2060-2068、4109-4117行），引擎在生成EFFECT_DISABLE_CHAIN时使用deffect->get_value()拼接reset_flag；缺少SetValue(RESET_TURN_SET)会导致该怪兽在发动效果后变为里侧表示（如被「月之书」盖放）时，派生的EFFECT_DISABLE_CHAIN无法在翻转里侧时正确重置，仍可能错误无效化其效果（且与第76行Duel.NegateRelatedChain(sc,RESET_TURN_SET)意图不一致）。正确写法：补上e2:SetValue(RESET_TURN_SET)。
 			e2:SetCode(EFFECT_DISABLE_EFFECT)
 			e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 			sc:RegisterEffect(e2)

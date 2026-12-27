@@ -13,7 +13,7 @@ function c387282.initial_effect(c)
 	e1:SetTarget(c387282.thtg)
 	e1:SetOperation(c387282.thop)
 	c:RegisterEffect(e1)
-	-- 这个卡名的②的效果1回合只能使用1次。②：以这张卡以外的自己场上1只「我我我」怪兽为对象才能发动。那只怪兽和这张卡直到回合结束时变成那2只的等级合计的等级。
+	-- 这个卡名的②的效果1回合只能使用1次。②：以这张卡以外的自己场上1只「我我我」怪兽为对象才能发动。那只怪兽和这张卡直到回合结束时变成那2只的等级合计的等级。（脚本缺陷[YGO304]：c387282.lvtg的if chkc then缺少chkc~=e:GetHandler()自身排除）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(387282,1))  --"等级变化"
 	e2:SetType(EFFECT_TYPE_IGNITION)
@@ -24,52 +24,53 @@ function c387282.initial_effect(c)
 	e2:SetOperation(c387282.lvop)
 	c:RegisterEffect(e2)
 end
--- 检索的过滤条件：卡组中满足「我我我」字段、为魔法·陷阱卡且能被加入手卡的卡。
+-- 定义检索筛选函数c387282.thfilter：检查卡c是否为「我我我」（0x54）魔法·陷阱卡且可以加入手卡
 function c387282.thfilter(c)
 	return c:IsSetCard(0x54) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
 end
--- ①效果的发动条件与操作信息设置：确认卡组存在符合条件的「我我我」魔法·陷阱卡，并预宣告将进行从卡组加入手卡的处理。
+-- 定义①效果的Target函数c387282.thtg：检查卡组是否存在符合检索条件的卡并登记CATEGORY_TOHAND操作信息
 function c387282.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时合法性检查：确认卡组中至少存在1张满足检索条件的「我我我」魔法·陷阱卡（且能加入手卡）。
+	-- 在chk==0时检查自己卡组中是否存在至少1张满足c387282.thfilter条件的「我我我」魔法·陷阱卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c387282.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 预设置操作信息：本次处理为从卡组把1张卡加入手卡（CATEGORY_TOHAND+CATEGORY_SEARCH），用于连锁与效果发动的检测。
+	-- 登记当前连锁的加入手卡操作信息：预计从自己卡组将1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- ①效果处理：从卡组选择1张符合条件的「我我我」魔法·陷阱卡加入手卡，并让对手确认。
+-- 定义①效果的Operation函数c387282.thop：从卡组选择1张「我我我」魔法·陷阱卡加入手卡并给对方确认
 function c387282.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 给操作者显示选择提示，提示文字为：请选择要加入手牌的卡。
+	-- 向自己发送选择提示：请选择要加入手牌的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 从卡组中选出1张满足条件的「我我我」魔法·陷阱卡。
+	-- 让玩家从自己卡组中选择1张满足c387282.thfilter条件的「我我我」魔法·陷阱卡
 	local g=Duel.SelectMatchingCard(tp,c387282.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡以效果原因加入其持有者的手卡。
+		-- 将选中的卡以效果原因加入手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 向对方玩家展示加入手卡的卡片，以便确认。
+		-- 将加入手卡的卡展示给对方玩家确认
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- ②效果选择对象的过滤条件：自己场上表侧表示、等级大于0、且为「我我我」怪兽。
+-- 定义②效果的筛选函数c387282.filter：检查卡c是否为表侧表示、拥有正等级且卡名含有「我我我」（0x54）的怪兽
 function c387282.filter(c)
 	return c:IsFaceup() and c:GetLevel()>0 and c:IsSetCard(0x54)
 end
--- ②效果发动时的取对象处理：选择自己场上这张卡以外的1只表侧表示「我我我」怪兽作为对象。
+-- 定义②效果的Target函数c387282.lvtg：选择自己场上除本卡外的1只表侧「我我我」怪兽为对象（脚本缺陷[YGO304]：第44行if chkc then漏掉了排除本卡自身）
 function c387282.lvtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- [确认缺陷/YGO304] 对象转移校验if chkc then缺少自身排除条件。错误原因：本行仅校验chkc位于自己怪兽区且满足filter，未与下方Duel.IsExistingTarget/Duel.SelectTarget一致地排除e:GetHandler()。实战影响：暗迁士等改变对象的效果可能将本效果的对象非法转移到「我我我妹妹」自身，违背卡文「以这张卡以外的自己场上1只『我我我』怪兽为对象」的限定，并在结算时把自身等级翻倍且重复施加两次等级变更效果。正确思路：补充chkc~=e:GetHandler()条件。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c387282.filter(chkc) end
-	-- 发动时合法性检查：确认场上存在可以作为对象的表侧表示「我我我」怪兽（不包括这张卡本身）。
+	-- 在chk==0时检查自己怪兽区是否存在至少1只除本卡自身（e:GetHandler()）外可被取对象的表侧「我我我」怪兽
 	if chk==0 then return Duel.IsExistingTarget(c387282.filter,tp,LOCATION_MZONE,0,1,e:GetHandler()) end
-	-- 给操作者显示选择提示，提示文字为：请选择表侧表示的卡。
+	-- 向自己发送选择提示：请选择表侧表示的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 选择1只符合条件的「我我我」怪兽作为效果对象，并将其与当前连锁/效果关联。
+	-- 让玩家在自己怪兽区中选择1只除本卡自身外的表侧「我我我」怪兽作为发动对象
 	Duel.SelectTarget(tp,c387282.filter,tp,LOCATION_MZONE,0,1,1,e:GetHandler())
 end
--- ②效果处理：若这张卡和对象怪兽仍与效果关联且表侧表示，则将双方的等级都变为二者当前等级之和，直到回合结束时为止。
+-- 定义②效果的Operation函数c387282.lvop：若本卡与对象怪兽均仍有效且表侧，计算两者的等级合计并为双方注册直到回合结束时变更为该等级的效果
 function c387282.lvop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取该效果发动时选择的对象怪兽。
+	-- 获取当前连锁的发动对象怪兽tc
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and c:IsFaceup() and tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		local lv=c:GetLevel()+tc:GetLevel()
-		-- 那只怪兽和这张卡直到回合结束时变成那2只的等级合计的等级。
+		-- 那只怪兽和这张卡直到回合结束时变成那2只的等级合计的等级。（构建不可被无效的等级变更单卡效果，先注册给本卡c再克隆注册给对象tc，在回合结束或离场等标准条件时重置）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_CHANGE_LEVEL)
