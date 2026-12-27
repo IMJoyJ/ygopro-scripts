@@ -24,49 +24,50 @@ function c89521713.initial_effect(c)
 	e2:SetOperation(c89521713.thop)
 	c:RegisterEffect(e2)
 end
--- 判定此卡是否被对方破坏并送去墓地。
+-- ①效果发动条件：这张卡因破坏原因送去墓地、造成破坏的玩家是对方且原控制者为自己
 function c89521713.retcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsReason(REASON_DESTROY) and e:GetHandler():GetReasonPlayer()==1-tp
 		and e:GetHandler():IsPreviousControler(tp)
 end
--- 效果发动准备，设置操作信息为将自身送回卡组。
+-- ①效果发动目标设定（必发）：直接返回 true 并登记本卡回到卡组的操作信息
 function c89521713.rettg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置当前连锁的操作信息为将此卡送回卡组。
+	-- 登记本次发动将把本卡返回卡组的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_TODECK,e:GetHandler(),1,0,0)
 end
--- 效果处理，将此卡送回卡组。
+-- ①效果结算函数：若本卡仍与效果有联系，则将其返回卡组并洗牌
 function c89521713.retop(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetHandler():IsRelateToEffect(e) then
-		-- 将此卡送回持有者卡组并洗牌。
+		-- 以效果原因将这张卡返回持有者卡组并洗牌
 		Duel.SendtoDeck(e:GetHandler(),nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	end
 end
--- 过滤自己场上表侧表示且能回到手牌的「魔偶甜点」卡片。
+-- ②效果对象过滤函数：检查卡片是否为表侧表示、属于「魔偶甜点」字段且可返回手卡
 function c89521713.filter(c)
 	return c:IsFaceup() and c:IsSetCard(0x71) and c:IsAbleToHand()
 end
--- 效果发动准备，选择自己场上除自身以外的1张表侧表示「魔偶甜点」卡片作为对象，并设置操作信息。
+-- ②效果取对象与校验函数：检查并选择自己场上除本卡外的1张表侧表示「魔偶甜点」卡作为对象，并登记回手操作信息
 function c89521713.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【真实缺陷/YGO304】对象转移校验 `if chkc then` 漏写了排除本卡自身的条件 `chkc~=e:GetHandler()`，与卡文「选择这张卡以外的自己场上1张名字带有「魔偶甜点」的卡」以及同函数 IsExistingTarget/SelectTarget 排除自身不一致。实际影响：被「暗迁士·霸王」等转移对象效果处理时，可能将对象错误转移到本卡自身并弹回手卡。正确写法应补上 `chkc~=e:GetHandler()`。
 	if chkc then return chkc:IsOnField() and chkc:IsControler(tp) and c89521713.filter(chkc) end
-	-- 检查自己场上是否存在除自身以外、可以回到手牌的表侧表示「魔偶甜点」卡片。
+	-- 发动条件检查：确认自己场上是否存在除这张卡以外的至少1张符合条件的「魔偶甜点」卡
 	if chk==0 then return Duel.IsExistingTarget(c89521713.filter,tp,LOCATION_ONFIELD,0,1,e:GetHandler()) end
-	-- 提示玩家选择要返回手牌的卡片。
+	-- 向发动玩家提示选择要返回手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"
-	-- 选择自己场上除自身以外的1张表侧表示「魔偶甜点」卡片作为效果对象。
+	-- 让发动玩家选择自己场上除这张卡以外的1张表侧表示「魔偶甜点」卡作为效果对象
 	local g=Duel.SelectTarget(tp,c89521713.filter,tp,LOCATION_ONFIELD,0,1,1,e:GetHandler())
-	-- 设置当前连锁的操作信息为将选择的对象卡送回手牌。
+	-- 登记本次发动将所选对象卡返回手卡的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
 end
--- 效果处理，将选择的对象卡送回手牌，若成功则此卡等级上升1星，攻击力上升300。
+-- ②效果结算函数：将对象卡返回手卡；若成功回手且本卡仍在场表侧表示，则使其等级上升1星、攻击力上升300
 function c89521713.thop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取当前连锁的效果对象。
+	-- 获取本次连锁指定的对象卡
 	local tc=Duel.GetFirstTarget()
-	-- 检查对象卡是否仍适用效果且表侧表示，并将其送回手牌，确认其成功回到手牌。
+	-- 检查对象卡仍与效果有联系且为表侧表示，并将其成功返回持有者手卡
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() and Duel.SendtoHand(tc,nil,REASON_EFFECT)>0 and tc:IsLocation(LOCATION_HAND) then
 		if c:IsRelateToEffect(e) and c:IsFaceup() then
-			-- 这张卡的等级上升1星
+			-- 这张卡的等级上升1星，攻击力上升300。
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_UPDATE_LEVEL)

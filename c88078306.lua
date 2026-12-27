@@ -12,7 +12,7 @@ function c88078306.initial_effect(c)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetValue(c88078306.efilter)
 	c:RegisterEffect(e1)
-	-- ②：把这张卡解放才能发动。从自己的卡组以及墓地各选1张「洞」通常陷阱卡或者「落穴」通常陷阱卡在自己场上盖放（同名卡最多1张）。这个效果盖放的卡从场上离开的场合除外。
+	-- 这个卡名的②的效果1回合只能使用1次。②：把这张卡解放才能发动。从自己的卡组以及墓地各选1张「洞」通常陷阱卡或者「落穴」通常陷阱卡在自己场上盖放（同名卡最多1张）。
 	local e2=Effect.CreateEffect(c)
 	e2:SetCategory(CATEGORY_LEAVE_GRAVE+CATEGORY_SSET)
 	e2:SetDescription(aux.Stringid(88078306,0))
@@ -24,46 +24,46 @@ function c88078306.initial_effect(c)
 	e2:SetOperation(c88078306.setop)
 	c:RegisterEffect(e2)
 end
--- 抗性过滤函数：判断效果是否为「洞」通常陷阱卡或「落穴」通常陷阱卡的效果
+-- ①效果免疫过滤函数：判定对方发动的效果卡是否为卡名含「落穴」(0x4c)或「洞」(0x89)的通常陷阱卡。
 function c88078306.efilter(e,te)
 	local c=te:GetHandler()
 	return c:GetType()==TYPE_TRAP and c:IsSetCard(0x4c,0x89)
 end
--- 过滤函数：判断卡片是否为可盖放的「洞」通常陷阱卡或「落穴」通常陷阱卡
+-- ②效果盖放过滤函数：筛选卡名含「落穴」(0x4c)或「洞」(0x89)、类型为通常陷阱卡且可以盖放的卡。
 function c88078306.setfilter(c)
 	return c:IsSetCard(0x4c,0x89) and c:GetType()==TYPE_TRAP and c:IsSSetable()
 end
--- 选择条件函数：检查卡片组中的卡片是否分别来自不同的区域（卡组和墓地各一张）且卡名不同
+-- 选卡组约束函数：确保选出的2张卡来自不同区域（卡组和墓地各1张）且卡名互不相同。
 function c88078306.fselect(g)
-	-- 返回是否满足“卡片来源区域不同（卡组和墓地各1张）且卡名不同”的条件
+	-- 通过GetClassCount(Card.GetLocation)==g:GetCount()限制每张卡位置不同，配合aux.dncheck(g)限制卡名不同。
 	return g:GetClassCount(Card.GetLocation)==g:GetCount() and aux.dncheck(g)
 end
--- 效果②的发动代价（Cost）函数
+-- ②效果的Cost回调：检查这张卡能否解放，并在发动时将其解放作为代价。
 function c88078306.setcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsReleasable() end
-	-- 解放自身作为发动的代价
+	-- 将这张卡自身以代价原因（REASON_COST）解放。
 	Duel.Release(e:GetHandler(),REASON_COST)
 end
--- 效果②的发动准备（Target）函数
+-- ②效果的Target回调：检测自己魔陷区至少有2个空位，且卡组与墓地中能选出满足不同区域且不同卡名条件的2张「洞」或「落穴」通常陷阱卡。
 function c88078306.settg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取自己卡组及墓地中所有满足条件的「洞」或「落穴」通常陷阱卡
+	-- 从自己卡组和墓地中检索满足setfilter条件的候选陷阱卡组g。
 	local g=Duel.GetMatchingGroup(c88078306.setfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,nil)
-	-- 在chk为0时，检查魔法与陷阱区域是否有2个以上的空位，且卡组和墓地中存在满足条件（各选1张且卡名不同）的2张卡
+	-- 确认魔陷区空位至少为2，且候选组g存在满足fselect的2张卡组合。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>=2 and g:CheckSubGroup(c88078306.fselect,2,2) end
-	-- 设置操作信息：包含涉及墓地移动卡片的操作（从墓地移出1张卡）
+	-- 【真实缺陷 / YGO384】本行登记CATEGORY_LEAVE_GRAVE操作信息时第6参数误写为0，而非LOCATION_GRAVE。实际影响：王家长眠之谷（c47355498）读取CATEGORY_LEAVE_GRAVE时严格校验第6参数是否等于LOCATION_GRAVE，传0导致王谷无法通过OperationInfo识别此效果涉及离开墓地（该SetOperationInfo成为死代码，仅依赖处理时aux.NecroValleyFilter兜底）。正确写法：Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,nil,1,tp,LOCATION_GRAVE)。
 	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,nil,1,tp,0)
 end
--- 效果②的效果处理（Operation）函数
+-- ②效果的Operation回调：确认魔陷区空位充足后从卡组与墓地各选1张卡名不同的目标通常陷阱卡盖放（受王谷过滤），并为盖放的卡附加离场时除外的效果。
 function c88078306.setop(e,tp,eg,ep,ev,re,r,rp)
-	-- 若魔法与陷阱区域的空位不足2个，则不处理效果
+	-- 处理时若自己魔陷区可用空位不足2格则直接终止效果。
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<2 then return end
-	-- 获取自己卡组及墓地中满足条件且不受「王家之谷」影响的「洞」或「落穴」通常陷阱卡
+	-- 用aux.NecroValleyFilter包裹setfilter，从自己卡组与墓地获取当前可操作的候选陷阱卡组。
 	local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c88078306.setfilter),tp,LOCATION_DECK+LOCATION_GRAVE,0,nil)
-	-- 提示玩家选择要盖放的卡
+	-- 提示玩家选择要盖放的陷阱卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"
 	local sg=g:SelectSubGroup(tp,c88078306.fselect,false,2,2)
 	if sg and #sg==2 then
-		-- 将选中的卡在自己场上盖放，若盖放失败则结束处理
+		-- 将选出的2张卡盖放到自己场上，若盖放失败（返回0）则不执行后续附加离场除外效果。
 		if Duel.SSet(tp,sg)==0 then return end
 		local tc=sg:GetFirst()
 		while tc do

@@ -26,38 +26,39 @@ function c90361010.initial_effect(c)
 	e2:SetOperation(c90361010.thop)
 	c:RegisterEffect(e2)
 end
--- 过滤条件：场上表侧表示的「超重武者」怪兽
+-- 装备对象过滤函数：判定目标是否为表侧表示的「超重武者」（0x9a）怪兽。
 function c90361010.filter(c)
 	return c:IsFaceup() and c:IsSetCard(0x9a)
 end
--- 装备效果的发动准备与对象选择
+-- ①效果的目标检查与取对象函数：校验或选择自己怪兽区除本卡自身外1只表侧表示「超重武者」怪兽作为装备对象。【脚本缺陷 YGO304】第 31 行 if chkc 分支缺少自身排除 chkc~=e:GetHandler()，与 chk==0 / SelectTarget 不一致。
 function c90361010.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【脚本缺陷 YGO304】对象转移校验 if chkc 分支缺少自身排除（chkc~=e:GetHandler()），而同函数第 33/35 行的 Duel.IsExistingTarget 与 Duel.SelectTarget 均排除了 e:GetHandler()。若暗迁士等转移对象效果将目标转移至场上表侧表示的本卡自身，将错误通过校验并尝试把自己装备给自己；应改为 chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and chkc~=e:GetHandler() and c90361010.filter(chkc)。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c90361010.filter(chkc) end
-	-- 判定自己魔法与陷阱区域是否有空位
+	-- 发动条件检查之一：确认自己魔法与陷阱区域至少有1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 判定自己场上是否存在除自身以外可以装备的「超重武者」怪兽
+		-- 发动条件检查之二：确认自己怪兽区存在至少1只除本卡自身（e:GetHandler()）外的表侧表示「超重武者」怪兽可供作为对象。
 		and Duel.IsExistingTarget(c90361010.filter,tp,LOCATION_MZONE,0,1,e:GetHandler()) end
-	-- 提示玩家选择要装备的卡片
+	-- 向发动玩家提示选择要装备的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选择自己场上1只「超重武者」怪兽作为效果的对象
+	-- 让发动玩家选择自己怪兽区除本卡自身外的1只表侧表示「超重武者」怪兽作为效果对象。
 	Duel.SelectTarget(tp,c90361010.filter,tp,LOCATION_MZONE,0,1,1,e:GetHandler())
 end
--- 装备效果的执行处理
+-- ①效果的处理函数：确认本卡仍与效果关联（在怪兽区时须为表侧），检查魔陷区空位及对象有效性（否则本卡送墓），执行装备并赋予装备对象限制与贯穿战斗伤害效果。
 function c90361010.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
 	if c:IsLocation(LOCATION_MZONE) and c:IsFacedown() then return end
-	-- 获取作为装备对象的那只怪兽
+	-- 获取本连锁指定的唯一对象怪兽。
 	local tc=Duel.GetFirstTarget()
-	-- 检查魔法与陷阱区是否有空位，以及对象怪兽是否仍在自己场上表侧表示存在且效果关系成立
+	-- 检查处理时自己魔陷区是否已无空位，或对象控制权已变更、变为里侧表示、不再与本效果关联。
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 or tc:IsControler(1-tp) or tc:IsFacedown() or not tc:IsRelateToEffect(e) then
-		-- 若不满足装备条件，则将这张卡送去墓地
+		-- 若无法完成装备，则以效果原因将本卡送去墓地并结束处理。
 		Duel.SendtoGrave(c,REASON_EFFECT)
 		return
 	end
-	-- 将这张卡作为装备卡装备给目标怪兽
+	-- 将本卡作为发动玩家的装备卡装备给对象怪兽 tc。
 	Duel.Equip(tp,c,tc)
-	-- 从自己的手卡·场上把这只怪兽当作装备卡使用给那只自己怪兽装备。
+	-- 为装备状态的本卡注册装备对象限制（EFFECT_EQUIP_LIMIT），仅允许装备在「超重武者」（0x9a）怪兽上。
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_EQUIP_LIMIT)
@@ -72,35 +73,35 @@ function c90361010.eqop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 	c:RegisterEffect(e2)
 end
--- 装备限制：只能装备给「超重武者」怪兽
+-- 装备对象限制判定函数：返回目标怪兽是否属于「超重武者」（0x9a）字段。
 function c90361010.eqlimit(e,c)
 	return c:IsSetCard(0x9a)
 end
--- 判定这张卡是否是从场上送去墓地
+-- ③效果的发动条件函数：确认本卡送去墓地前的上一个位置是场上（怪兽区或魔陷区）。
 function c90361010.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_ONFIELD)
 end
--- 过滤条件：卡组中「超重武者装留 岩融」以外的1只「超重武者」怪兽
+-- 检索过滤函数：判定卡片是否为「超重武者装留 岩融」（90361010）以外、可以加入手卡的「超重武者」（0x9a）怪兽。
 function c90361010.thfilter(c)
 	return c:IsSetCard(0x9a) and not c:IsCode(90361010) and c:IsType(TYPE_MONSTER) and c:IsAbleToHand()
 end
--- 检索效果的发动准备与操作信息注册
+-- ③效果的目标检查函数：确认卡组存在符合检索条件的卡，并登记从卡组加入1张手卡的操作信息。
 function c90361010.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 判定卡组中是否存在满足条件的「超重武者」怪兽
+	-- 发动条件检查：确认自己卡组存在至少1只满足 thfilter 条件的「超重武者」怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(c90361010.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置效果处理信息：从卡组将1张卡加入手卡
+	-- 登记当前连锁从自己卡组将1张卡加入手卡（CATEGORY_TOHAND）的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 检索效果的执行处理
+-- ③效果的处理函数：从自己卡组选1只符合条件的「超重武者」怪兽加入手卡并向对方公开确认。
 function c90361010.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要加入手牌的卡片
+	-- 向发动玩家提示选择要加入手牌的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 从卡组选择1只满足条件的「超重武者」怪兽
+	-- 让发动玩家从卡组选择1只符合 thfilter 条件的怪兽。
 	local g=Duel.SelectMatchingCard(tp,c90361010.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽加入手卡
+		-- 将选中的怪兽以效果原因加入持有者手卡。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 给对方玩家确认加入手卡的卡片
+		-- 将加入手卡的怪兽向对方（1-tp）公开确认。
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
