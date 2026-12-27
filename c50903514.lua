@@ -25,42 +25,43 @@ function c50903514.initial_effect(c)
 	e2:SetProperty(EFFECT_FLAG_CARD_TARGET+EFFECT_FLAG_DAMAGE_STEP)
 	e2:SetCode(EVENT_TO_GRAVE)
 	e2:SetCondition(c50903514.spcon)
-	-- 设置②效果的发动代价：将墓地的这张卡除外（作为发动COST）。
+	-- 设置②效果的发动代价为将墓地的这张卡除外（aux.bfgcost）。
 	e2:SetCost(aux.bfgcost)
 	e2:SetTarget(c50903514.sptg)
 	e2:SetOperation(c50903514.spop)
 	c:RegisterEffect(e2)
 end
--- ①效果的发动条件判定：当前阶段处于战斗阶段（PHASE_BATTLE_START 至 PHASE_BATTLE 之间），且满足伤害步骤中仅能在伤害计算前发动的限制（aux.dscon）。
+-- ①效果发动条件：检查当前是否处于自己或对方的战斗阶段且满足伤害步骤发动时机限制（aux.dscon，即尚未进行伤害计算）。
 function c50903514.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前游戏阶段并存入局部变量 ph，用于后续判断是否处于战斗阶段。
+	-- 获取当前所处的决斗阶段。
 	local ph=Duel.GetCurrentPhase()
-	-- 返回 true 的条件：当前阶段是战斗阶段（从开始步骤到结束步骤），并且 aux.dscon 通过（即不是伤害计算后），保证可以在战斗阶段任意时点或伤害计算前发动。
+	-- 确认当前阶段在战斗阶段开始至结束之间，且满足伤害步骤伤害计算前的发动限制。
 	return ph>=PHASE_BATTLE_START and ph<=PHASE_BATTLE and aux.dscon(e,tp,eg,ep,ev,re,r,rp)
 end
--- ①效果的对象筛选函数：选择表侧表示且种族为战士族的怪兽，作为攻击力上升的对象（同时要求不是发动者本身，由调用处排除）。
+-- 过滤函数：筛选表侧表示的战士族怪兽。
 function c50903514.filter(c)
 	return c:IsFaceup() and c:IsRace(RACE_WARRIOR)
 end
--- ①效果的发动目标选择：在对方回合或自己回合的战斗阶段，从自己场上选择这张卡以外1只表侧表示战士族怪兽为对象；同时要求这张卡的当前攻击力在600以上，以保证下降600后不会变为负数。
+-- ①效果的取对象与校验函数：确认自身攻击力达到600以上且存在除自身外的可选战士族怪兽作为对象。【真实脚本缺陷 YGO304】第39行 if chkc then 分支漏写 chkc~=e:GetHandler() 排除自身，与发动校验不一致。
 function c50903514.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 对象转移校验分支。【真实脚本缺陷 YGO304】缺少自身排除条件 chkc~=e:GetHandler()，与同函数 Duel.IsExistingTarget / Duel.SelectTarget 排除自身不一致；若对手使用暗迁士等转移对象效果将对象改指本卡自身，校验会错误通过，违背卡文“以这张卡以外的自己场上1只战士族怪兽为对象”的条件（影响：自身同时降600再升600净变化为0）。应补充 and chkc~=e:GetHandler()。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c50903514.filter(chkc) end
 	if chk==0 then return e:GetHandler():IsAttackAbove(600)
-		-- 检查自己场上是否存在满足 filter 条件且不是这张卡本身的表侧战士族怪兽（数量至少1），用于判断能否发动。
+		-- 检查自己怪兽区域是否存在至少1只除本卡自身以外、满足filter且可成为对象的战士族怪兽。
 		and Duel.IsExistingTarget(c50903514.filter,tp,LOCATION_MZONE,0,1,e:GetHandler()) end
-	-- 给玩家 tp 显示选择提示消息，提示内容为“请选择表侧表示的卡”，用于后续选择对象的 UI 引导。
+	-- 向自己玩家发送选择提示：请选择表侧表示的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 让玩家 tp 从自己场上选择1只满足 filter 条件且不是这张卡的怪兽作为效果对象，并将选择结果登记为当前连锁的对象。
+	-- 让自己从自己怪兽区域选择1只除本卡自身以外的表侧战士族怪兽作为效果对象。
 	Duel.SelectTarget(tp,c50903514.filter,tp,LOCATION_MZONE,0,1,1,e:GetHandler())
 end
--- ①效果处理：获取效果发动者和对象；若发动者变成里侧或与效果失去联系、攻击力不足600，或对象变成里侧/失去联系，则效果不处理；否则发动者攻击力下降600，对象攻击力上升600。
+-- ①效果结算函数：获取自身与对象怪兽，若任一方转为里侧表示、脱离与该效果的关联，或自身当前攻击力不足600，则终止处理。
 function c50903514.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取①效果选择的那个对象怪兽（即攻击力要上升的怪兽）。
+	-- 获取发动时指定的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsFacedown() or not c:IsRelateToEffect(e) or c:GetAttack()<600
 		or tc:IsFacedown() or not tc:IsRelateToEffect(e) then return end
-	-- 这张卡的攻击力下降600。
+	-- 这张卡的攻击力下降600，
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_UPDATE_ATTACK)
@@ -75,36 +76,36 @@ function c50903514.operation(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 	tc:RegisterEffect(e2)
 end
--- ②效果的发动条件判定：这张卡被对方破坏并送去墓地，且破坏前在场上并归自己控制。
+-- ②效果发动条件：确认本卡原本由自己在场上控制，且是被对方破坏（REASON_DESTROY）送去墓地。
 function c50903514.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return rp==1-tp and c:IsReason(REASON_DESTROY)
 		and c:IsPreviousLocation(LOCATION_ONFIELD) and c:IsPreviousControler(tp)
 end
--- ②效果的对象的筛选条件：墓地中的战士族·炎属性怪兽，并且可以被当前效果特殊召唤（满足苏生限制等）。
+-- ②效果过滤函数：筛选战士族·炎属性且可被该效果特殊召唤的怪兽。
 function c50903514.spfilter(c,e,tp)
 	return c:IsRace(RACE_WARRIOR) and c:IsAttribute(ATTRIBUTE_FIRE) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- ②效果的发动目标选择：在满足自己主要怪兽区有空位的前提下，选择自己墓地1只战士族·炎属性怪兽为对象；选择后设置特殊召唤的操作信息。
+-- ②效果的取对象与校验函数：对象转移时确认对象在自己墓地且满足spfilter（此处未写 chkc~=e:GetHandler()，但因本卡作为cost已被除外不在墓地，通常无实质影响）；发动时确认怪兽区有空位且墓地存在除自身外的可选对象。
 function c50903514.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c50903514.spfilter(chkc,e,tp) end
-	-- 发动时检查自己主要怪兽区是否有空位，用于确保特殊召唤能够进行。
+	-- 检查自己主要怪兽区域是否存在至少1个可用空格用于特殊召唤。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查自己墓地是否存在满足 spfilter 条件的战士族·炎属性怪兽作为可选择的特殊召唤对象。
+		-- 检查自己墓地是否存在至少1只除本卡自身以外、满足spfilter且可成为对象的战士族·炎属性怪兽。
 		and Duel.IsExistingTarget(c50903514.spfilter,tp,LOCATION_GRAVE,0,1,e:GetHandler(),e,tp) end
-	-- 给玩家 tp 显示选择提示消息，提示内容为“请选择要特殊召唤的卡”，用于后续选择对象的 UI 引导。
+	-- 向自己玩家发送选择提示：请选择要特殊召唤的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家 tp 从自己墓地选择1只满足条件的战士族·炎属性怪兽作为效果对象，并登记为当前连锁的对象。
+	-- 让自己从自己墓地中选择1只除本卡自身以外的战士族·炎属性怪兽作为效果对象。
 	local g=Duel.SelectTarget(tp,c50903514.spfilter,tp,LOCATION_GRAVE,0,1,1,e:GetHandler(),e,tp)
-	-- 设置当前连锁的操作信息，声明本效果将进行1只怪兽的特殊召唤（供其他卡/效果连锁判定时参考）。
+	-- 设置操作信息：预计从墓地特殊召唤对象怪兽g。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- ②效果处理：获取对象怪兽，若对象仍与效果关联且满足战士族·炎属性，则将其表侧攻击表示特殊召唤到自己的主要怪兽区。
+-- ②效果结算函数：获取对象怪兽，若其仍与该效果关联且仍为战士族·炎属性，则将其表侧表示特殊召唤到自己场上。
 function c50903514.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取②效果选择的那只墓地中的战士族·炎属性怪兽。
+	-- 获取发动时指定的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) and tc:IsRace(RACE_WARRIOR) and tc:IsAttribute(ATTRIBUTE_FIRE) then
-		-- 将对象怪兽以表侧攻击表示特殊召唤到自己的场上（正常检查召唤条件与苏生限制，且已在选择时验证过）。
+		-- 将对象怪兽以表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
