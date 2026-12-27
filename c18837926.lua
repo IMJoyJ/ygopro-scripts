@@ -2,7 +2,7 @@
 -- 效果：
 -- ①：这张卡召唤成功时，以自己墓地1只4星以下的怪兽为对象才能发动。那只怪兽守备表示特殊召唤。这个效果特殊召唤的怪兽的效果无效化。
 function c18837926.initial_effect(c)
-	-- ①：这张卡召唤成功时，以自己墓地1只4星以下的怪兽为对象才能发动。那只怪兽守备表示特殊召唤。这个效果特殊召唤的怪兽的效果无效化。
+	-- ①：这张卡召唤成功时，以自己墓地1只4星以下的怪兽为对象才能发动。那只怪兽守备表示特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(18837926,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -13,38 +13,39 @@ function c18837926.initial_effect(c)
 	e1:SetOperation(c18837926.spop)
 	c:RegisterEffect(e1)
 end
--- 判断卡片是否为等级4以下的怪兽，且能够被当前效果特殊召唤（检查召唤条件/苏生限制）。
+-- 定义筛选函数，判断目标卡是否为可特殊召唤的4星以下怪兽。（注：第16行 IsCanBeSpecialSummoned 省略了第6参数 POS_FACEUP_DEFENSE，详见该行诊断说明）
 function c18837926.filter(c,e,tp)
+	-- 判断卡片是否为4星以下且可被特殊召唤。（真实缺陷 YGO311：spop 仅以 POS_FACEUP_DEFENSE 守备表示特殊召唤，但此处省略第6参数 sumpos 默认按 POS_FACEUP 检查；虽 c:IsLevelBelow(4) 已排除连接怪兽，但在表示形式封锁下仍会导致发动/选对象时误判，实际无法特召，应补传 POS_FACEUP_DEFENSE）
 	return c:IsLevelBelow(4) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 目标选择函数的合法性判定：若为连锁处理中确认对象（chkc非空），则对象必须是自己墓地中满足条件的4星以下怪兽；若为发动时点判定（chk==0），则检查是否存在满足条件的对象以及特殊召唤区域是否可用。
+-- 发动时处理函数：确认是否满足发动条件（自己墓地存在符合条件的4星以下怪兽且主要怪兽区有空位），并处理对象转移校验。
 function c18837926.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c18837926.filter(chkc,e,tp) end
-	-- 发动时点判定：检查自己墓地是否存在至少1只满足条件的4星以下怪兽可作为效果对象。
+	-- 检查自己墓地是否存在至少1只符合 filter 条件的、可成为对象的怪兽。
 	if chk==0 then return Duel.IsExistingTarget(c18837926.filter,tp,LOCATION_GRAVE,0,1,nil,e,tp)
-		-- 发动时点判定：检查自己主要怪兽区域是否存在空位，以确保可以特殊召唤。
+		-- 检查自己主要怪兽区是否有至少1个可用空位。
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 end
-	-- 弹出选择提示，要求玩家选择要特殊召唤的怪兽（提示文字为“请选择要特殊召唤的卡”）。
+	-- 向控制者发送选择提示：请选择要特殊召唤的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从自己墓地选择1只满足条件的4星以下怪兽作为对象，并将其登记为本次连锁的对象卡。
+	-- 让控制者从自己墓地选择1只符合条件的怪兽作为发动对象。
 	local g=Duel.SelectTarget(tp,c18837926.filter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 向系统登记操作信息：本效果将进行1只怪兽的特殊召唤，供其他卡片的发动条件检测使用。
+	-- 设置当前连锁的操作信息：特殊召唤对象组g中的1只怪兽。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 效果处理：确认对象仍与效果关联后，将对象怪兽以表侧守备表示特殊召唤，并使其效果无效化，最后完成特殊召唤。
+-- 效果处理函数：若对象与效果仍有联系，则将其守备表示特殊召唤并使其效果无效化。
 function c18837926.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果发动时选择的目标怪兽（即从墓地选出的那只怪兽）。
+	-- 获取当前连锁指定的唯一对象怪兽。
 	local tc=Duel.GetFirstTarget()
-	-- 检查目标怪兽是否仍与效果关联且可以特殊召唤成功；若是，则以表侧守备表示进行特殊召唤（先经由SpecialSummonStep进入待处理步骤）。
+	-- 若对象仍与效果有联系，则尝试分步以表侧守备表示将其特殊召唤至自己场上。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE) then
-		-- 这个效果特殊召唤的怪兽的效果无效化。
+		-- 这个效果特殊召唤的怪兽的效果无效化。（施加 EFFECT_DISABLE，离场或变里侧时重置）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_DISABLE)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e1)
-		-- 这个效果特殊召唤的怪兽的效果无效化。
+		-- 这个效果特殊召唤的怪兽的效果无效化。（施加 EFFECT_DISABLE_EFFECT，并通过 SetValue(RESET_TURN_SET) 确保变里侧时重置）
 		local e2=Effect.CreateEffect(c)
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_DISABLE_EFFECT)
@@ -52,6 +53,6 @@ function c18837926.spop(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e2)
 	end
-	-- 完成全部特殊召唤步骤，正式让之前通过SpecialSummonStep特殊召唤的怪兽成功出场。
+	-- 结束分步特殊召唤流程，正式完成特殊召唤并触发相关时点。
 	Duel.SpecialSummonComplete()
 end
