@@ -15,53 +15,54 @@ function c41442341.initial_effect(c)
 	e1:SetOperation(c41442341.spop)
 	c:RegisterEffect(e1)
 end
--- 发动条件：这张卡以表侧表示上级召唤成功时（召唤类型为上级召唤）才可发动。
+-- 发动条件：确认这张卡是通过上级召唤（ADVANCE）方式召唤成功的
 function c41442341.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_ADVANCE)
 end
--- 发动代价处理：先检查能否支付2000基本分，可以则支付2000基本分作为发动代价。
+-- 发动代价函数：检查并在发动时支付2000点基本分
 function c41442341.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价检查：确认当前玩家能否支付2000LP，若不能则效果无法发动。
+	-- 检查操作玩家是否有足够的基本分以支付2000点代价
 	if chk==0 then return Duel.CheckLPCost(tp,2000) end
-	-- 实际支付：扣除当前玩家2000LP作为发动代价。
+	-- 让操作玩家支付2000点基本分
 	Duel.PayLPCost(tp,2000)
 end
--- 对象过滤：选择自己墓地中种族为恶魔族且可以被效果特殊召唤的怪兽作为对象。
+-- 过滤函数：筛选恶魔族且能被当前效果通常特殊召唤的怪兽
 function c41442341.filter(c,e,tp)
 	return c:IsRace(RACE_FIEND) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 目标选择与发动条件判定：从自己墓地选择2只恶魔族怪兽作为取对象目标，同时需满足场上空位足够且不受【青眼精灵龙】限制。
+-- 目标选择与检查函数：校验对象转移条件、检查【青眼精灵龙】(59822133)限制及己方怪兽区空位和墓地目标数量
 function c41442341.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(tp) and chkc:IsLocation(LOCATION_GRAVE) and c41442341.filter(chkc,e,tp) end
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if chk==0 then return not Duel.IsPlayerAffectedByEffect(tp,59822133)
-		-- 场地检测：自己的主要怪兽区域空位数必须大于1，才能同时特殊召唤2只怪兽。
+		-- 检查自己怪兽区域是否有至少2个可用空位（大于1）
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>1
-		-- 对象存在性检查：确认自己墓地存在至少2只符合过滤条件的恶魔族怪兽可选择。
+		-- 检查自己墓地是否存在至少2只满足过滤条件的可作为对象的恶魔族怪兽
 		and Duel.IsExistingTarget(c41442341.filter,tp,LOCATION_GRAVE,0,2,nil,e,tp) end
-	-- 显示选择提示，让玩家选择要特殊召唤的卡。
+	-- 向玩家发送选择要特殊召唤的卡的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 玩家从自己墓地选择2只恶魔族怪兽，并将其设为这次效果的取对象目标。
+	-- 从自己墓地选择2只符合条件的恶魔族怪兽作为效果对象
 	local g=Duel.SelectTarget(tp,c41442341.filter,tp,LOCATION_GRAVE,0,2,2,nil,e,tp)
-	-- 设置操作信息：声明本次效果将特殊召唤2只对象怪兽，用于连锁处理和效果检测。
+	-- 登记效果操作信息：预计从墓地特殊召唤所选的2只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,2,0,0)
 end
--- 效果处理：筛选仍与效果关联的对象，在场地空位及【青眼精灵龙】限制允许的条件下逐只特殊召唤，并赋予本回合不能攻击的效果，最后完成特殊召唤。
+-- 效果处理函数：根据可用怪兽区空位与关联对象特殊召唤墓地怪兽，并赋予其本回合不能攻击的限制
 function c41442341.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取自己场上可用的主要怪兽区域空格数，用于判断能否特殊召唤及可召唤数量。
+	-- 获取操作玩家当前怪兽区域的可用空位数
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 	if ft<=0 then return end
-	-- 取得当前连锁的对象卡组，即发动时选择作为对象的墓地怪兽。
+	-- 获取当前连锁发动时指定的所有对象卡片组
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
+	-- 【脚本缺陷/YGO391】仅过滤了 IsRelateToEffect 而未复检恶魔族（RACE_FIEND）：卡文处理句再次限定「那些恶魔族怪兽」，连锁发动《不死世界》等改变种族效果时，已非恶魔族的对象仍会被违规特殊召唤；应改用同时校验 IsRelateToEffect 和 IsRace(RACE_FIEND) 的过滤函数
 	local fg=g:Filter(Card.IsRelateToEffect,nil,e)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if fg:GetCount()>1 and Duel.IsPlayerAffectedByEffect(tp,59822133) then return end
-	-- 如果可用空格不足导致只能特殊召唤1只时，让玩家选择具体要特殊召唤的卡。
+	-- 向玩家发送选择要特殊召唤的卡的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 	if fg:GetCount()>1 and ft==1 then fg=fg:Select(tp,1,1,nil) end
 	local tc=fg:GetFirst()
 	while tc do
-		-- 进行特殊召唤步骤：将一只对象怪兽以表侧表示特殊召唤到自己的主要怪兽区域。
+		-- 逐一将筛选出的目标怪兽以表侧表示特殊召唤到自己场上（分解步骤以便附带效果）
 		Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP)
 		-- 这个效果特殊召唤的怪兽在这个回合不能攻击。
 		local e1=Effect.CreateEffect(e:GetHandler())
@@ -71,6 +72,6 @@ function c41442341.spop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e1)
 		tc=fg:GetNext()
 	end
-	-- 结束特殊召唤步骤，触发特殊召唤成功后的时点处理。
+	-- 完成所有特殊召唤步骤并统一结算召唤相关事件
 	Duel.SpecialSummonComplete()
 end

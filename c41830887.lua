@@ -4,7 +4,7 @@
 -- ①：以自己场上1只「机块」怪兽为对象才能发动。这张卡从手卡特殊召唤。这个效果特殊召唤的这张卡直到结束阶段当作和作为对象的怪兽同名卡使用。
 -- ②：把墓地的这张卡除外，以自己场上1只「机块」怪兽为对象才能发动。从自己的手卡·墓地选1只那只怪兽的同名怪兽特殊召唤。这个效果在这张卡送去墓地的回合不能发动。
 function c41830887.initial_effect(c)
-	-- 这个卡名的①②的效果1回合各能使用1次。①：以自己场上1只「机块」怪兽为对象才能发动。这张卡从手卡特殊召唤。这个效果特殊召唤的这张卡直到结束阶段当作和作为对象的怪兽同名卡使用。
+	-- ①：以自己场上1只「机块」怪兽为对象才能发动。这张卡从手卡特殊召唤。这个效果特殊召唤的这张卡直到结束阶段当作和作为对象的怪兽同名卡使用。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(41830887,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -23,42 +23,43 @@ function c41830887.initial_effect(c)
 	e2:SetRange(LOCATION_GRAVE)
 	e2:SetProperty(EFFECT_FLAG_CARD_TARGET)
 	e2:SetCountLimit(1,41830888)
-	-- 设置②效果的发动条件，禁止此卡在被送去墓地的那个回合发动（由aux.exccon实现）。
+	-- 设置发动条件为这张卡不是在送去墓地的回合（aux.exccon）
 	e2:SetCondition(aux.exccon)
-	-- 设置②效果的发动代价，将墓地中的此卡除外。
+	-- 设置发动代价为把墓地的这张卡除外（aux.bfgcost）
 	e2:SetCost(aux.bfgcost)
 	e2:SetTarget(c41830887.sptg2)
 	e2:SetOperation(c41830887.spop2)
 	c:RegisterEffect(e2)
 end
--- 定义通用筛选条件：场上表侧表示且属于「机块」系列的怪兽（0x14b），用于选择对象。
+-- 过滤函数：筛选场上表侧表示的「机块」怪兽
 function c41830887.filter(c)
 	return c:IsFaceup() and c:IsSetCard(0x14b)
 end
--- ①效果发动条件判定：自身可以被特殊召唤、己方主要怪兽区有空位、并存在1只场上表侧表示的「机块」怪兽可选择为对象。
+-- ①效果的发动检测与取对象处理函数，检查自身能否特殊召唤、怪兽区是否有空位及自己场上是否存在可作为对象的「机块」怪兽
 function c41830887.sptg1(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
+	-- 【脚本缺陷 YGO304】对象转移校验缺少 chkc:IsControler(tp) 单侧控制者限定，与下方 Duel.IsExistingTarget 仅限定自己场地（LOCATION_MZONE,0）矛盾；若被暗迁士等效果转移对象，可能非法转至对方场上的「机块」怪兽。应改为 chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c41830887.filter(chkc)。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c41830887.filter(chkc) end
 	if chk==0 then return c:IsCanBeSpecialSummoned(e,0,tp,false,false)
-		-- 检查己方主要怪兽区是否存在空余位置，用于特殊召唤。
+		-- 检查自己主要怪兽区是否有至少1个空位
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查场上是否存在1只以上表侧表示且属于「机块」系列的怪兽可以作为效果对象。
+		-- 检查自己场上是否存在至少1只可作为对象的表侧表示「机块」怪兽
 		and Duel.IsExistingTarget(c41830887.filter,tp,LOCATION_MZONE,0,1,nil) end
-	-- 向玩家显示“请选择表侧表示的卡”的提示，用于对象选择。
+	-- 提示玩家选择表侧表示的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 让玩家选择1只场上表侧表示且属于「机块」系列的怪兽作为效果对象，并将该对象与当前连锁关联。
+	-- 让玩家选择自己场上1只表侧表示的「机块」怪兽作为对象
 	Duel.SelectTarget(tp,c41830887.filter,tp,LOCATION_MZONE,0,1,1,nil)
-	-- 设置操作信息，声明本效果将进行1只怪兽（即手卡中的此卡）的特殊召唤，供后续效果检测使用。
+	-- 登记效果处理信息：将这张卡特殊召唤
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
--- ①效果处理：将手卡中的此卡特殊召唤上场，若成功则赋予其直到结束阶段视为对象怪兽同名卡的效果，最后完成特殊召唤流程。
+-- ①效果的处理函数：确认这张卡与对象均与效果保持联系后特殊召唤自身，并为其附加直到结束阶段改变卡名的效果（注：此处取 tc:GetOriginalCode() 而非当前卡名 tc:GetCode()，且在确认 tc:IsRelateToEffect(e) 前即已调用）
 function c41830887.spop1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果发动时选择的对象怪兽。
+	-- 获取发动时指定的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	local code=tc:GetOriginalCode()
 	if not (c:IsRelateToEffect(e) and tc:IsRelateToEffect(e)) then return end
-	-- 以表侧表示将手卡的此卡特殊召唤到己方场上（特殊召唤进程的一步），并判断是否特殊召唤成功。
+	-- 以表侧表示将这张卡特殊召唤到自己场上（分解步骤，以便后续附加效果）
 	if Duel.SpecialSummonStep(c,0,tp,tp,false,false,POS_FACEUP) then
 		-- 这个效果特殊召唤的这张卡直到结束阶段当作和作为对象的怪兽同名卡使用。
 		local e1=Effect.CreateEffect(c)
@@ -69,44 +70,44 @@ function c41830887.spop1(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		c:RegisterEffect(e1)
 	end
-	-- 完成整个特殊召唤进程，实际结算特殊召唤并触发相关的召唤成功时点。
+	-- 结束特殊召唤的分解步骤，正式完成特殊召唤并处理相关时点
 	Duel.SpecialSummonComplete()
 end
--- ②效果对象筛选：己方场上的表侧表示「机块」怪兽，且其当前卡名的同名卡存在于手卡或墓地并可被特殊召唤。
+-- ②效果的对象过滤函数：筛选表侧表示的「机块」怪兽，且自己的手卡·墓地（排除自身）存在可特殊召唤的其同名怪兽
 function c41830887.spfilter1(c,e,tp)
 	return c:IsFaceup() and c:IsSetCard(0x14b)
-		-- 检查手卡或墓地中是否存在1张以上与对象怪兽同名的、能被特殊召唤的怪兽（不包括效果持有者自身）。
+		-- 检查自己的手卡·墓地（排除作为代价除外的这张卡）是否存在至少1只与该怪兽同名的可特殊召唤怪兽
 		and Duel.IsExistingMatchingCard(c41830887.spfilter2,tp,LOCATION_HAND+LOCATION_GRAVE,0,1,e:GetHandler(),e,tp,c:GetCode())
 end
--- 定义可特殊召唤的同名怪兽的筛选条件：卡名与指定代码一致，且能被当前效果特殊召唤。
+-- 特殊召唤目标过滤函数：筛选与指定卡号同名且可特殊召唤的怪兽
 function c41830887.spfilter2(c,e,tp,code)
 	return c:IsCode(code) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- ②效果发动条件判定：己方主要怪兽区有空位，并存在1只满足spfilter1的「机块」怪兽可选择为对象。
+-- ②效果的发动检测与取对象处理函数，检查自己怪兽区空位及是否存在符合条件的对象「机块」怪兽
 function c41830887.sptg2(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c41830887.spfilter1(chkc,e,tp) end
-	-- 发动合法性检查：己方主要怪兽区必须存在空位，以供后续特殊召唤。
+	-- 检查自己主要怪兽区是否有至少1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查场上是否存在1只以上满足②效果条件的「机块」怪兽可作为对象。
+		-- 检查自己场上是否存在满足条件的「机块」怪兽作为对象
 		and Duel.IsExistingTarget(c41830887.spfilter1,tp,LOCATION_MZONE,0,1,nil,e,tp) end
-	-- 向玩家显示“请选择效果的对象”的提示。
+	-- 提示玩家选择效果的对象
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)  --"请选择效果的对象"
-	-- 让玩家选择1只场上满足spfilter1的「机块」怪兽作为效果对象，并关联到连锁。
+	-- 让玩家选择自己场上1只满足条件的「机块」怪兽作为对象
 	Duel.SelectTarget(tp,c41830887.spfilter1,tp,LOCATION_MZONE,0,1,1,nil,e,tp)
-	-- 设置操作信息，声明本效果将把1只怪兽从手卡或墓地特殊召唤到己方场上（具体是哪张处理时再选，因此targets为nil）。
+	-- 登记效果处理信息：从自己手卡·墓地特殊召唤1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND+LOCATION_GRAVE)
 end
--- ②效果处理：若对象怪兽仍与效果相关且表侧表示，则从自己手卡·墓地选择1只与其同名的怪兽特殊召唤。
+-- ②效果的处理函数：确认对象仍在场且表侧表示后，从自己的手卡·墓地选1只其同名怪兽特殊召唤
 function c41830887.spop2(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得②效果选择的对象怪兽。
+	-- 获取发动时指定的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
-		-- 向玩家显示“请选择要特殊召唤的卡”的提示。
+		-- 提示玩家选择要特殊召唤的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-		-- 从自己的手卡和墓地中筛选出1只与对象怪兽同名且能被特殊召唤的怪兽。
+		-- 【脚本缺陷 YGO384】从混合区域（LOCATION_HAND+LOCATION_GRAVE）非取对象选择怪兽特殊召唤离墓，但未使用 aux.NecroValleyFilter 包装 spfilter2。因王家长眠之谷的 disop 仅在参数严格等于 LOCATION_GRAVE 时自动无效，此处未手动过滤会导致在王家长眠之谷存在时仍可能非法从墓地特殊召唤。应改为 aux.NecroValleyFilter(c41830887.spfilter2)。
 		local g=Duel.SelectMatchingCard(tp,c41830887.spfilter2,tp,LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp,tc:GetCode())
 		if g:GetCount()>0 then
-			-- 将选择出的同名怪兽特殊召唤到己方场上。
+			-- 将选中的同名怪兽以表侧表示特殊召唤到自己场上
 			Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end
