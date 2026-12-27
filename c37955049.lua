@@ -2,7 +2,7 @@
 -- 效果：
 -- 只要这张卡在场上表侧表示存在，场上存在的怪兽全部变成表侧攻击表示，表示形式不能改变。（这个时候，反转效果怪兽的效果不发动。）此外，1回合只有1次可以把手卡的恶魔族怪兽给对方观看，这张卡的攻击力直到结束阶段时上升观看的卡数量×300的数值。
 function c37955049.initial_effect(c)
-	-- 场上存在的怪兽全部变成表侧攻击表示，反转效果怪兽的效果不发动。
+	-- 只要这张卡在场上表侧表示存在，场上存在的怪兽全部变成表侧攻击表示，表示形式不能改变。（这个时候，反转效果怪兽的效果不发动。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_SET_POSITION)
@@ -14,7 +14,7 @@ function c37955049.initial_effect(c)
 	local e2=e1:Clone()
 	e2:SetCode(EFFECT_CANNOT_CHANGE_POSITION)
 	c:RegisterEffect(e2)
-	-- 此外，1回合只有1次可以把手卡的恶魔族怪兽给对方观看，这张卡的攻击力直到结束阶段时上升观看的卡数量×300的数值。
+	-- 此外，1回合只有1次可以把手卡的恶魔族怪兽给对方观看，这张卡的攻击力直到结束阶段时上升观看的卡数量×300的数值。（注：atop 中给自身追加的 EFFECT_UPDATE_ATTACK 误设 EFFECT_FLAG_CANNOT_DISABLE 且缺 RESET_DISABLE，不符合官方 FAQ 18191 裁定）
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(37955049,0))  --"攻击上升"
 	e3:SetCategory(CATEGORY_ATKCHANGE)
@@ -25,34 +25,35 @@ function c37955049.initial_effect(c)
 	e3:SetOperation(c37955049.atop)
 	c:RegisterEffect(e3)
 end
--- 过滤函数：判定手牌中的卡是否为恶魔族且处于非公开状态，用于筛选可作为展示代价的恶魔族手牌。
+-- 过滤条件：手卡中未处于公开状态的恶魔族怪兽
 function c37955049.cfilter(c)
 	return c:IsRace(RACE_FIEND) and not c:IsPublic()
 end
--- 发动代价处理：从手牌中选择1~63张符合条件的恶魔族怪兽（非公开）展示给对方确认，然后洗切手牌，并将展示数量记录在效果的Label中，供后续攻击力上升效果使用。
+-- ③效果的代价函数：让 tp 选择至少 1 张（上限 63 张）未公开的恶魔族怪兽给对方确认，洗切手卡并记录数量
 function c37955049.atcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价检测：确认手牌中是否存在至少1张符合条件的恶魔族怪兽（非公开），若不存在则不能支付代价发动效果。
+	-- 代价可行性检查：自己手卡是否存在至少 1 张未公开的恶魔族怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c37955049.cfilter,tp,LOCATION_HAND,0,1,nil) end
-	-- 向玩家发送选择提示消息，提示内容为“请选择给对方确认的卡”，引导玩家选择要展示的手牌。
+	-- 向自己客户端发送选择提示：请选择给对方确认的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONFIRM)  --"请选择给对方确认的卡"
-	-- 让发动玩家从手牌中任意选择1~63张符合条件的恶魔族怪兽（非公开），这些卡将作为给对方确认的代价。
+	-- 让 tp 从自己手卡选择 1 至 63 张未公开的恶魔族怪兽
 	local g=Duel.SelectMatchingCard(tp,c37955049.cfilter,tp,LOCATION_HAND,0,1,63,nil)
-	-- 将选择的手牌全部展示给对方玩家确认。
+	-- 向对方玩家 1-tp 展示所选的恶魔族怪兽
 	Duel.ConfirmCards(1-tp,g)
-	-- 展示完毕后洗切手牌，防止对方通过手牌顺序获取额外信息。
+	-- 洗切自己的手卡以重置手卡公开检测状态
 	Duel.ShuffleHand(tp)
 	e:SetLabel(g:GetCount())
 end
--- 攻击力提升效果的处理：确认本卡仍在场上且效果关联有效后，为本卡附加一个攻击力上升效果，上升数值为之前记录的展示数量×300，持续到结束阶段。
+-- ③效果的结算函数：若自身表侧且与效果保持联系，赋予自身直到回合结束攻击力上升所展示卡数量×300 的效果（注：第 43/45 行存在 YGO401 裁定缺陷）
 function c37955049.atop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsFacedown() or not c:IsRelateToEffect(e) then return end
-	-- 这张卡的攻击力直到结束阶段时上升观看的卡数量×300的数值。
+	-- 这张卡的攻击力直到结束阶段时上升观看的卡数量×300的数值。（注：实际代码误加 EFFECT_FLAG_CANNOT_DISABLE 且缺少 RESET_DISABLE，被无效时攻增不会按 FAQ 18191 失效）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_UPDATE_ATTACK)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e1:SetValue(e:GetLabel()*300)
+	-- [缺陷/YGO401] 仅作用于自身的起动攻守变化效果误设第 43 行 EFFECT_FLAG_CANNOT_DISABLE 且本行未包含 RESET_DISABLE；按官方 OCG FAQ 18191 及 ocgcore field.cpp:2066/effect.cpp:635，自身效果被无效时该攻增应失效且不再恢复，应移除 EFFECT_FLAG_CANNOT_DISABLE 并改为 RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	c:RegisterEffect(e1)
 end
