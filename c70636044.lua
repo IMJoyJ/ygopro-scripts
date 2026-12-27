@@ -6,12 +6,12 @@
 -- ②：持有超量素材的这张卡攻击的伤害步骤开始时才能发动。场上1张卡破坏。
 -- ③：超量召唤的这张卡被破坏的场合才能发动。场上1张卡破坏。
 local s,id,o=GetID()
--- 初始化效果：注册超量召唤手续，以及①、②、③效果
+-- 注册「终戒超兽-武尔德拉斯」的超量召唤手续、苏生限制以及①②③三个效果
 function s.initial_effect(c)
-	-- 添加超量召唤手续：10星怪兽2只以上（最多99只）
+	-- 添加超量召唤手续：等级10怪兽2只以上（上限99只）
 	aux.AddXyzProcedure(c,nil,10,2,nil,nil,99)
 	c:EnableReviveLimit()
-	-- ①：对方把效果发动时，把这张卡1个超量素材取除才能发动。那个发动无效。那之后，可以把这张卡1个超量素材取除。那个场合，再把场上1张卡破坏。
+	-- ①：对方把效果发动时，把这张卡1个超量素材取除才能发动。那个发动无效。那之后，可以把这张卡1个超量素材取除。那个场合，再把场上1张卡破坏。[注/YGO261] 第13行 e1:SetDescription 误用了 aux.Stringid(id,1)（破坏场上的卡），应改为 idx=0（无效对方效果）；[注/YGO402] 第14行 SetCategory 漏掉了 CATEGORY_DESTROY。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,1))  --"破坏场上的卡"
 	e1:SetCategory(CATEGORY_NEGATE)
@@ -27,6 +27,7 @@ function s.initial_effect(c)
 	c:RegisterEffect(e1)
 	-- ②：持有超量素材的这张卡攻击的伤害步骤开始时才能发动。场上1张卡破坏。
 	local e2=Effect.CreateEffect(c)
+	-- ③：超量召唤的这张卡被破坏的场合才能发动。场上1张卡破坏。
 	e2:SetDescription(aux.Stringid(id,1))  --"破坏场上的卡"
 	e2:SetCategory(CATEGORY_DESTROY)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -36,7 +37,7 @@ function s.initial_effect(c)
 	e2:SetTarget(s.destg)
 	e2:SetOperation(s.desop)
 	c:RegisterEffect(e2)
-	-- ③：超量召唤的这张卡被破坏的场合才能发动。场上1张卡破坏。
+	-- [脚本缺陷/YGO261] e2 与 e1 共用了 aux.Stringid(70636044,1)（破坏场上的卡），而 CDB 存在未引用的文本槽 idx=0（无效对方效果）。实质是第 13 行 e1（无效对方效果）复制时忘记改回索引 0。实际影响：发动①效果无效对方效果时界面描述会错误显示为「破坏场上的卡」。正确思路：将第 13 行 e1:SetDescription 改为 aux.Stringid(id,0)。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,2))  --"破坏场上的卡"
 	e3:SetCategory(CATEGORY_DESTROY)
@@ -49,78 +50,78 @@ function s.initial_effect(c)
 	e3:SetOperation(s.desop)
 	c:RegisterEffect(e3)
 end
--- ①效果的发动条件：自身未在战斗中确定被破坏，且对方发动了可以被无效的效果
+-- ①效果发动条件：这张卡未被战斗破坏确定、对方连锁发动且该发动可被无效
 function s.discon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自身是否未在战斗中确定被破坏，且该连锁的发动是否可以被无效
+	-- 检查这张卡是否未被战斗破坏确定，以及当前连锁的发动能否被无效
 	return not e:GetHandler():IsStatus(STATUS_BATTLE_DESTROYED) and Duel.IsChainNegatable(ev)
 		and ep==1-tp
 end
--- ①效果的代价：取除自身1个超量素材
+-- ①效果代价：检查并取除这张卡1个超量素材
 function s.discost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- ①效果的发动准备：确认效果发动，并设置无效发动的操作信息
+-- ①效果发动检查与操作信息设置：确认可发动并设置无效发动的操作信息（注：未包含后续可选破坏的 CATEGORY_DESTROY 信息）
 function s.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：在当前连锁中无效该卡或效果的发动
+	-- 设置当前连锁使对方效果发动无效的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
 end
--- ①效果的效果处理：尝试无效发动，若成功，则可选择再取除1个素材并破坏场上1张卡
+-- ①效果处理：使对方效果发动无效；成功后若场上有卡且可再取除1个超量素材，可选取除素材并破坏场上1张卡
 function s.disop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 如果成功使该连锁的发动无效
+	-- 使目标连锁（ev）的发动无效，若无效成功则继续后续可选处理
 	if Duel.NegateActivation(ev) then
-		-- 检查场上是否有可破坏的卡，且自身是否还能再取除1个超量素材
+		-- 检查场上是否至少有1张卡存在
 		if Duel.GetMatchingGroupCount(Card.IsOnField,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil)>0
 			and c:CheckRemoveOverlayCard(tp,1,REASON_EFFECT)
-			-- 询问玩家是否选择再取除1个超量素材并破坏场上的卡
+			-- 询问自己是否再取除1个超量素材并破坏场上的卡
 			and Duel.SelectYesNo(tp,aux.Stringid(id,3)) then  --"是否再取除超量素材并破坏场上的卡？"
-			-- 中断当前效果处理，使“无效发动”与“取除素材”不视为同时处理
+			-- 中断当前效果处理（使无效发动与后续取除素材视为不同时发生）
 			Duel.BreakEffect()
 			if c:RemoveOverlayCard(tp,1,1,REASON_EFFECT)~=0 then
-				-- 让玩家选择场上任意1张卡
+				-- 从双方场上选择1张卡作为要破坏的卡
 				local g=Duel.SelectMatchingCard(tp,Card.IsOnField,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
 				if #g>0 then
-					-- 中断当前效果处理，使“取除素材”与“破坏卡片”不视为同时处理
+					-- 中断当前效果处理（使取除素材与破坏卡片视为不同时发生）
 					Duel.BreakEffect()
-					-- 手动为选中的卡片显示被选为对象的动画效果
+					-- 为选中的卡显示广义的选择提示动画
 					Duel.HintSelection(g)
-					-- 以效果原因破坏选中的卡片
+					-- [脚本缺陷/YGO402] e1（①效果）的 Operation 调用了 Duel.Destroy 破坏场上1张卡，但第 14 行 e1:SetCategory 仅声明了 CATEGORY_NEGATE，未包含 CATEGORY_DESTROY（distg 也未标注可能破坏）。实际影响：依赖 CATEGORY_DESTROY 判定是否包含破坏效果的卡无法正确识别此效果。正确思路：在 e1:SetCategory 中补充 CATEGORY_DESTROY。
 					Duel.Destroy(g,REASON_EFFECT)
 				end
 			end
 		end
 	end
 end
--- ②效果的发动条件：自身持有超量素材，且自身是攻击怪兽
+-- ②效果发动条件：这张卡持有超量素材且这张卡是本次战斗的攻击怪兽
 function s.descon1(e)
 	local c=e:GetHandler()
-	-- 检查自身超量素材数量是否大于0，且当前攻击的怪兽是否为自身
+	-- 检查这张卡的超量素材数量是否大于0，且当前攻击者为这张卡
 	return c:GetOverlayCount()>0 and Duel.GetAttacker()==c
 end
--- ②和③效果的发动准备：确认场上有卡存在，并设置破坏的操作信息
+-- ②③效果共用的发动检查与操作信息设置：确认场上存在卡片并设置破坏操作信息
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取场上所有的卡片组
+	-- 获取双方场上的全部卡片
 	local g=Duel.GetFieldGroup(tp,LOCATION_ONFIELD,LOCATION_ONFIELD)
 	if chk==0 then return #g>0 end
-	-- 设置操作信息：破坏场上的1张卡
+	-- 设置当前连锁破坏场上1张卡的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
--- ②和③效果的效果处理：让玩家选择场上1张卡并破坏
+-- ②③效果共用的效果处理：从双方场上选择1张卡，显示选择提示动画并将其破坏
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 在客户端显示提示信息：“请选择要破坏的卡”
+	-- 向自己发送选择提示：请选择要破坏的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 获取场上所有的卡，并让玩家选择其中的1张
+	-- 从双方场上的全部卡片中选择1张卡
 	local g=Duel.GetFieldGroup(tp,LOCATION_ONFIELD,LOCATION_ONFIELD):Select(tp,1,1,nil)
 	if #g>0 then
-		-- 手动为选中的卡片显示被选为对象的动画效果
+		-- 为选中的卡显示广义的选择提示动画
 		Duel.HintSelection(g)
-		-- 以效果原因破坏选中的卡片
+		-- 以效果破坏选中的1张卡
 		Duel.Destroy(g,REASON_EFFECT)
 	end
 end
--- ③效果的发动条件：此卡之前存在于怪兽区域，且是通过超量召唤方式特殊召唤的
+-- ③效果发动条件：被破坏的这张卡原本在怪兽区域且是以超量召唤的方式出场的
 function s.descon2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousLocation(LOCATION_MZONE) and c:IsSummonType(SUMMON_TYPE_XYZ)
