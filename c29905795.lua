@@ -12,37 +12,37 @@ function c29905795.initial_effect(c)
 	e1:SetOperation(c29905795.op)
 	c:RegisterEffect(e1)
 end
--- 筛选函数：判断卡片是否为「魔轰神」怪兽，用于选择可丢弃的候选卡。
+-- 定义丢弃过滤函数：筛选「魔轰神」怪兽。
 function c29905795.filter(c)
 	return c:IsSetCard(0x35) and c:IsType(TYPE_MONSTER)
 end
--- 效果发动的条件判定：自己场上存在可用怪兽区、手牌有可丢弃的「魔轰神」怪兽且此卡可以被特殊召唤时，允许发动。
+-- 定义①效果的目标函数：检查自己怪兽区有空位、手卡有其他「魔轰神」怪兽且自身可以特殊召唤。
 function c29905795.tg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否有可用的怪兽区域（用于特殊召唤）。
+	-- 发动前检查自己场上至少有1个可用的怪兽区。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查手牌中是否存在除自身以外满足条件的「魔轰神」怪兽作为丢弃对象。
+		-- 且自己手卡中除这张卡自身外存在至少1只「魔轰神」怪兽（防止无法先丢弃其他卡导致不能特召）。
 		and Duel.IsExistingMatchingCard(c29905795.filter,tp,LOCATION_HAND,0,1,e:GetHandler())
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false)
 	end
-	-- 登记操作信息：标记本效果将特殊召唤此卡，供后续连锁检测。
+	-- 设置特殊召唤（CATEGORY_SPECIAL_SUMMON）的操作信息，预计特召这张卡自身。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- 效果处理：从手卡选择1只「魔轰神」怪兽丢弃，成功后在此卡仍与效果关联时将其特殊召唤。
+-- 定义①效果的处理函数：从手卡选1只「魔轰神」怪兽丢弃，成功丢弃且自身仍与效果有联系时特殊召唤自身。
 function c29905795.op(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取此卡自身（若仍与当前效果关联），用于在可选对象中排除此卡。
+	-- 获取仍与当前效果保持联系的这张卡自身（若已离手则为nil），用于处理时优先避免误丢自身。
 	local ec=aux.ExceptThisCard(e)
-	-- 获取手卡中所有满足条件的「魔轰神」怪兽（不含此卡），作为丢弃候选集合。
+	-- 获取自己手卡中除这张卡自身外的「魔轰神」怪兽卡片组。
 	local g=Duel.GetMatchingGroup(c29905795.filter,tp,LOCATION_HAND,0,ec)
 	if #g==0 and ec then
 		g:AddCard(ec)
 	end
-	-- 弹出选择提示，要求玩家从候选中选出1张要丢弃的手牌。
+	-- 向发动方提示“请选择要丢弃的手牌”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISCARD)  --"请选择要丢弃的手牌"
 	local tc=g:Select(tp,1,1,nil):GetFirst()
-	-- 条件判定：成功丢弃所选卡且此卡仍与效果关联，则继续处理特殊召唤。
+	-- [确认脚本规范缺陷 / YGO402] 本卡①效果在效果处理时以 REASON_EFFECT+REASON_DISCARD 丢弃1只「魔轰神」怪兽并送去墓地，但 e1:SetCategory 仅声明了 CATEGORY_SPECIAL_SUMMON，未包含 CATEGORY_HANDES（或用于检测送墓的 CATEGORY_TOGRAVE），可能导致依赖 HasCategory 识别丢手/送墓效果的卡片无法正确判定；建议视规则/引擎惯例补上对应分类（至少补充 CATEGORY_HANDES，必要时同步评估 CATEGORY_TOGRAVE）。
 	if tc and Duel.SendtoGrave(tc,REASON_EFFECT+REASON_DISCARD)>0 and c:IsRelateToEffect(e) then
-		-- 将此卡以表侧攻击表示特殊召唤到自己场上。
+		-- 将这张卡自身表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

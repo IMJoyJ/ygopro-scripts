@@ -8,7 +8,7 @@ function c30353551.initial_effect(c)
 	e1:SetCode(EVENT_FREE_CHAIN)
 	e1:SetHintTiming(TIMING_END_PHASE)
 	c:RegisterEffect(e1)
-	-- 在每1个回合的结束阶段时，自己从卡组中选择2星以下的通常怪兽特殊召唤上场，其数量等于在同1回合中自己被战斗破坏的2星以下的通常怪兽的数量。
+	-- 在每1个回合的结束阶段时，自己从卡组中选择2星以下的通常怪兽特殊召唤上场，其数量等于在同1回合中自己被战斗破坏的2星以下的通常怪兽的数量。（注：e2 未设置 CATEGORY_TOGRAVE，因 operation 中 SendtoGrave 仅用于处理怪兽区空位不足或受青眼精灵龙限制时的规则溢出生送墓，属合法惯用法，非脚本缺陷）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(30353551,0))  --"特殊召唤"
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -21,27 +21,27 @@ function c30353551.initial_effect(c)
 	c:RegisterEffect(e2)
 	if not c30353551.global_check then
 		c30353551.global_check=true
-		-- 其数量等于在同1回合中自己被战斗破坏的2星以下的通常怪兽的数量。
+		-- 在同1回合中自己被战斗破坏的2星以下的通常怪兽的数量（注册全局战斗破坏计数监听效果）
 		local ge1=Effect.CreateEffect(c)
 		ge1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 		ge1:SetCode(EVENT_BATTLED)
 		ge1:SetOperation(c30353551.checkop)
-		-- 将战斗破坏计数用的全局效果注册到游戏中，在每次伤害计算后（EVENT_BATTLED）触发，用于累计本回合双方被战斗破坏的2星以下通常怪兽的数量。
+		-- 向全局（玩家 0）注册该战斗破坏计数用持续效果
 		Duel.RegisterEffect(ge1,0)
-		-- 其数量等于在同1回合中自己被战斗破坏的2星以下的通常怪兽的数量。
+		-- 在每1个回合的结束阶段时（按回合开始时清零各玩家计数，确保仅统计同1回合内被战斗破坏的数量）
 		local ge2=Effect.CreateEffect(c)
 		ge2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 		ge2:SetCode(EVENT_PHASE_START+PHASE_DRAW)
 		ge2:SetOperation(c30353551.clear)
-		-- 将每回合重置计数用的全局效果注册到游戏中，在抽卡阶段开始时（EVENT_PHASE_START+PHASE_DRAW）将双方计数清零，确保统计的是同一回合内的数量。
+		-- 向全局（玩家 0）注册该回合初计数清零用持续效果
 		Duel.RegisterEffect(ge2,0)
 	end
 end
--- 本回合内每次战斗伤害计算后，若攻击怪兽或被攻击怪兽因战斗被破坏且为2星以下通常怪兽，则将对应控制者的本回合计数加1。
+-- 伤害计算后监听双方怪兽，若攻击怪兽或被攻击怪兽被战斗破坏且为2星以下的通常怪兽，则为其当前控制者累加计数
 function c30353551.checkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取本次战斗中的攻击怪兽。
+	-- 获取此次战斗进行攻击的怪兽
 	local a=Duel.GetAttacker()
-	-- 获取本次战斗中的被攻击对象（直接攻击时为nil）。
+	-- 获取此次战斗中被攻击的目标怪兽
 	local d=Duel.GetAttackTarget()
 	if a:IsStatus(STATUS_BATTLE_DESTROYED) and a:IsType(TYPE_NORMAL) and a:IsLevelBelow(2) then
 		c30353551[a:GetControler()]=c30353551[a:GetControler()]+1
@@ -50,49 +50,49 @@ function c30353551.checkop(e,tp,eg,ep,ev,re,r,rp)
 		c30353551[d:GetControler()]=c30353551[d:GetControler()]+1
 	end
 end
--- 将玩家0和玩家1的计数清零，用于在新回合开始时重置本回合被战斗破坏的2星以下通常怪兽数量统计。
+-- 在每个回合的抽卡阶段开始时，将双方的战斗破坏计数清零
 function c30353551.clear(e,tp,eg,ep,ev,re,r,rp)
 	c30353551[0]=0
 	c30353551[1]=0
 end
--- 筛选可特殊召唤的卡：满足2星以下、通常怪兽且能被此效果特殊召唤。
+-- 筛选2星以下且当前可以被效果特殊召唤的通常怪兽
 function c30353551.filter(c,e,tp)
 	return c:IsType(TYPE_NORMAL) and c:IsLevelBelow(2) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 特殊召唤效果发动时的判定：本回合计数大于0，且若计数大于1时场上没有禁止同时特殊召唤2只以上怪兽的效果（如青眼精灵龙）则满足发动条件；并将特殊召唤的信息写入连锁操作。
+-- 发动检查：本回合已有被战破的2星以下通常怪兽，且数量为1或未受青眼精灵龙限制同时特召2只以上的约束时才能发动，并登记卡组特召操作信息
 function c30353551.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local ct=c30353551[tp]
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if chk==0 then return ct>0 and (ct==1 or not Duel.IsPlayerAffectedByEffect(tp,59822133)) end
-	-- 设置当前连锁的操作信息，宣告从卡组特殊召唤ct只怪兽，供相关效果（如星尘龙等）进行发动检测。
+	-- 设置当前连锁的特殊召唤操作信息：预计从自己卡组特殊召唤 ct 只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,ct,tp,LOCATION_DECK)
 end
--- 效果处理：从卡组选择ct张符合条件的通常怪兽；若怪兽区空格不足则调整特召数量，能全特召则全部特召，否则特召可用空格数的怪兽并将剩余卡送去墓地；同时若青眼精灵龙效果适用中，每次最多特殊召唤1只。
+-- 效果处理：从卡组选 ct 只满足条件的怪兽，再根据可用怪兽区空位及青眼精灵龙限制决定全部特召、部分特召其余送墓或全部送墓
 function c30353551.operation(e,tp,eg,ep,ev,re,r,rp)
 	local ct=c30353551[tp]
-	-- 向玩家显示'请选择要特殊召唤的卡'的提示消息，用于选择特殊召唤的怪兽。
+	-- 提示自己选择要从卡组特殊召唤的怪兽
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从卡组中选择ct张满足filter条件的卡（2星以下通常怪兽且可特殊召唤），这些卡将成为本次特殊召唤的对象。
+	-- 从自己卡组中恰好选择 ct 只2星以下的通常怪兽
 	local g=Duel.SelectMatchingCard(tp,c30353551.filter,tp,LOCATION_DECK,0,ct,ct,nil,e,tp)
 	if g:GetCount()==0 then return end
-	-- 获取自己场上主要怪兽区的可用空格数，以判断能否全部特殊召唤。
+	-- 获取自己主要怪兽区当前可用的空位数量
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if ft>1 and Duel.IsPlayerAffectedByEffect(tp,59822133) then ft=1 end
 	if ft<=0 then
-		-- 当可用怪兽区空格为0时，将选出的所有卡送去墓地（因无空格可特殊召唤）。
+		-- 若怪兽区无空位，则按规则处理将已选怪兽全部效果送去墓地（注：YGO402 提示缺少 CATEGORY_TOGRAVE 属误报/合法惯用法，卡文并无送墓效果，此处仅是空位不足时的溢出生送墓兜底）
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	elseif ft>=g:GetCount() then
-		-- 当可用怪兽区空格足够时，将选出的所有怪兽表侧表示特殊召唤到自己场上。
+		-- 若可用空位足够，则将选中的全部怪兽以表侧表示特殊召唤至自己场上
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		-- 在只能特殊召唤部分怪兽时，再次提示玩家选择要特殊召唤的卡。
+		-- 提示自己从已选怪兽中挑选能够实际特殊召唤的怪兽
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		local sg=g:Select(tp,ft,ft,nil)
-		-- 将选中的部分怪兽表侧表示特殊召唤到自己场上。
+		-- 将能放置的 ft 只怪兽以表侧表示特殊召唤至自己场上
 		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 		g:Sub(sg)
-		-- 将因可用怪兽区不足而未能特殊召唤的剩余卡送去墓地。
+		-- 将因空位不足或青眼精灵龙限制而未能特殊召唤的剩余怪兽效果送去墓地
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	end
 end
