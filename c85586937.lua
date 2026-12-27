@@ -5,11 +5,11 @@
 -- ②：这张卡反转的场合才能发动。把最多有自己场上的反转怪兽数量的对方场上的表侧表示卡送去墓地。
 -- ③：自己结束阶段，以自己墓地1只反转怪兽为对象才能发动。那只怪兽里侧守备表示特殊召唤。
 local s,id,o=GetID()
--- 注册卡片效果的初始化函数，包含①②③效果的定义。
+-- 注册卡片「睡醒一杯！伯爵茶」的①②③三个效果（各1回合1次）。
 function s.initial_effect(c)
 	-- ①：这张卡在手卡存在的场合才能发动。从自己手卡选1只其他的反转怪兽丢弃，这张卡表侧攻击表示或里侧守备表示特殊召唤。
 	local e1=Effect.CreateEffect(c)
-	e1:SetDescription(aux.Stringid(id,0))
+	e1:SetDescription(aux.Stringid(id,0))  --"特殊召唤"
 	e1:SetCategory(CATEGORY_HANDES_SELF+CATEGORY_SPECIAL_SUMMON+CATEGORY_MSET)
 	e1:SetType(EFFECT_TYPE_IGNITION)
 	e1:SetRange(LOCATION_HAND)
@@ -41,97 +41,97 @@ function s.initial_effect(c)
 	e3:SetOperation(s.spop2)
 	c:RegisterEffect(e3)
 end
--- 过滤条件：手卡中可因效果丢弃的反转怪兽。
+-- ①效果丢弃过滤条件：反转怪兽且可以因效果被丢弃。
 function s.dfilter(c)
 	return c:IsType(TYPE_FLIP) and c:IsDiscardable(REASON_EFFECT)
 end
--- 效果①的发动准备：检查怪兽区域空位、手卡是否有其他可丢弃的反转怪兽，以及自身是否能特殊召唤。
+-- 定义①效果的发动检查：确认自己怪兽区有空位、手卡有其他可丢弃反转怪兽，且自身能以表侧攻击或里侧守备表示特殊召唤。
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否有可用的怪兽区域空格。
+	-- 检查自己怪兽区域是否有至少1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查手卡中是否存在除这张卡以外的、可因效果丢弃的反转怪兽。
+		-- 检查自己手卡中是否存在除这张卡自身外的至少1只可丢弃反转怪兽。
 		and Duel.IsExistingMatchingCard(s.dfilter,tp,LOCATION_HAND,0,1,e:GetHandler())
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_ATTACK+POS_FACEDOWN_DEFENSE)
 	end
-	-- 设置连锁处理中的操作信息：特殊召唤自身。
+	-- 登记将这张卡自身特殊召唤的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- 效果①的处理：从手卡丢弃1只反转怪兽，将这张卡表侧攻击表示或里侧守备表示特殊召唤。
+-- ①效果处理：从手卡选1只其他反转怪兽作为效果丢弃，若成功送墓且自身仍与当前连锁有联系，则表侧攻击或里侧守备表示特殊召唤自身。
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 提示玩家选择要丢弃的手卡。
+	-- 向控制者发送选择要丢弃的手牌的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISCARD)  --"请选择要丢弃的手牌"
-	-- 玩家从手卡选择1只除这张卡以外的反转怪兽。
+	-- 让控制者从自己手卡选择1只除自身外（若自身仍与当前效果有联系）满足 dfilter 的反转怪兽。
 	local tc=Duel.SelectMatchingCard(tp,s.dfilter,tp,LOCATION_HAND,0,1,1,aux.ExceptThisCard(e))
-	-- 若成功将选中的卡因效果丢弃送去墓地，且此卡仍与连锁有关联。
+	-- 将所选反转怪兽作为效果丢弃送去墓地，确认成功且自身仍与当前连锁有联系（注：Group 对象在 Lua 中恒为真值，tc 判空略显多余但 SendtoGrave 对空组返回 0，不影响实际行为）。
 	if tc and Duel.SendtoGrave(tc,REASON_EFFECT+REASON_DISCARD)>0 and c:IsRelateToChain() then
-		-- 将此卡以表侧攻击表示或里侧守备表示特殊召唤。
+		-- 【轻微规范提示 / YGO350】以表侧攻击表示或里侧守备表示特殊召唤自身到自己场上。此行未在里侧守备特召后调用 Duel.ConfirmCards(1-tp, c)；由于①效果是从手卡发动自身（发动时已向对方公开卡名），规则上对方已知晓该卡，未确认不致引发实际信息问题，但若遵循最严格的 YGOPro 脚本规范，可在 c:IsFacedown() 时补上 Duel.ConfirmCards(1-tp, c)。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP_ATTACK+POS_FACEDOWN_DEFENSE)
 	end
 end
--- 过滤条件：对方场上表侧表示且能送去墓地的卡。
+-- ②效果送墓过滤条件：表侧表示且能够送去墓地的卡。
 function s.tgfilter(c)
 	return c:IsFaceup() and c:IsAbleToGrave()
 end
--- 过滤条件：自己场上表侧表示的反转怪兽。
+-- ②效果计数过滤条件：表侧表示的反转怪兽。
 function s.cfilter(c)
 	return c:IsFaceup() and c:IsType(TYPE_FLIP)
 end
--- 效果②的发动准备：计算自己场上反转怪兽数量，并确认对方场上有可送去墓地的表侧表示卡。
+-- 定义②效果的发动检查与操作信息：统计己方表侧反转怪兽数量并确认对方存在表侧可送墓卡。
 function s.tgtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取自己场上表侧表示的反转怪兽数量。
+	-- 统计自己怪兽区表侧表示的反转怪兽数量。
 	local ct=Duel.GetMatchingGroupCount(s.cfilter,tp,LOCATION_MZONE,0,nil)
-	-- 检查自己场上是否有反转怪兽，且对方场上是否存在至少1张表侧表示的卡。
+	-- 检查自己场上有至少1只表侧反转怪兽，且对方场上存在至少1张表侧表示且可送去墓地的卡。
 	if chk==0 then return ct>0 and Duel.IsExistingMatchingCard(s.tgfilter,tp,0,LOCATION_ONFIELD,1,nil) end
-	-- 获取对方场上所有满足送去墓地条件的表侧表示卡片。
+	-- 获取对方场上所有表侧表示且可送去墓地的卡组。
 	local g=Duel.GetMatchingGroup(s.tgfilter,tp,0,LOCATION_ONFIELD,nil)
-	-- 设置连锁处理中的操作信息：将对方场上的卡送去墓地。
+	-- 登记将对方场上满足条件的卡送去墓地（预计至少1张）的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,g,1,0,0)
 end
--- 效果②的处理：将最多有自己场上反转怪兽数量的对方场上的表侧表示卡送去墓地。
+-- ②效果处理：按处理时己方表侧反转怪兽数量为上限，选对方场上表侧表示卡提示对象并送去墓地。
 function s.tgop(e,tp,eg,ep,ev,re,r,rp)
-	-- 重新计算当前自己场上表侧表示的反转怪兽数量。
+	-- 重新统计处理时自己怪兽区表侧表示的反转怪兽数量。
 	local ct=Duel.GetMatchingGroupCount(s.cfilter,tp,LOCATION_MZONE,0,nil)
 	if ct==0 then return end
-	-- 提示玩家选择要送去墓地的卡。
+	-- 向控制者发送选择要送去墓地的卡的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 玩家选择最多等同于自己场上反转怪兽数量的对方场上的表侧表示卡。
+	-- 让控制者从对方场上选择1到 ct 张表侧表示且可送去墓地的卡。
 	local g=Duel.SelectMatchingCard(tp,s.tgfilter,tp,0,LOCATION_ONFIELD,1,ct,nil)
 	if g:GetCount()>0 then
-		-- 闪烁显示被选中的卡片。
+		-- 手动为选中的对方卡片显示被选中的高亮提示动画。
 		Duel.HintSelection(g)
-		-- 将选中的卡因效果送去墓地。
+		-- 将选中的对方卡片因效果送去墓地。
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	end
 end
--- 效果③的发动条件：必须是自己的回合。
+-- ③效果的发动条件：当前回合玩家为自己。
 function s.spcon2(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查当前回合玩家是否为自己。
+	-- 检查当前是否是自己的回合。
 	return Duel.GetTurnPlayer()==tp
 end
--- 过滤条件：墓地中可以里侧守备表示特殊召唤的反转怪兽。
+-- ③效果特召过滤条件：反转怪兽且能够以里侧守备表示特殊召唤。
 function s.spfilter(c,e,tp)
 	return c:IsType(TYPE_FLIP) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
 end
--- 效果③的发动准备：选择自己墓地1只反转怪兽作为对象。
+-- 定义③效果的对象转移校验与发动检查：检查自己怪兽区有空位且自己墓地有可里侧守备特召的反转怪兽。
 function s.sptg2(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and s.spfilter(chkc,e,tp) end
-	-- 检查自己场上是否有空位，且墓地中是否存在可特殊召唤的反转怪兽。
+	-- 检查自己怪兽区是否有空位，且自己墓地存在至少1只满足 spfilter 条件的反转怪兽。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.IsExistingTarget(s.spfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 提示玩家选择要特殊召唤的卡。
+	-- 向控制者发送选择要特殊召唤的卡的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 玩家选择墓地中1只反转怪兽作为效果对象。
+	-- 让控制者从自己墓地选择1只满足 spfilter 条件的反转怪兽作为效果对象。
 	local g=Duel.SelectTarget(tp,s.spfilter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 设置连锁处理中的操作信息：特殊召唤选中的对象。
+	-- 登记将该对象怪兽特殊召唤的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 效果③的处理：将选中的墓地反转怪兽里侧守备表示特殊召唤。
+-- ③效果处理：若对象仍与当前连锁有联系且不受王家长眠之谷限制，则将其以里侧守备表示特殊召唤到自己场上。
 function s.spop2(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取在发动时选择的效果对象。
+	-- 获取③效果指定的唯一对象怪兽。
 	local tc=Duel.GetFirstTarget()
-	-- 检查对象卡是否仍与连锁有关联，且不受王家长眠之谷的影响。
+	-- 确认对象怪兽仍与当前连锁有联系且未被王家长眠之谷等效果限制离开墓地。
 	if tc:IsRelateToChain() and aux.NecroValleyFilter()(tc) then
-		-- 将目标怪兽以里侧守备表示特殊召唤。
+		-- 【轻微规范提示 / YGO350】将对象怪兽以里侧守备表示特殊召唤到自己场上。此行未调用 Duel.ConfirmCards(1-tp, tc)；由于对象来自公开的墓地且发动时已通过 SelectTarget 公开确认，规则上无信息不对称问题，但按部分 YGOPro 脚本惯例可在特召后补充 Duel.ConfirmCards(1-tp, tc)。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)
 	end
 end

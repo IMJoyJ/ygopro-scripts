@@ -12,9 +12,10 @@ function c8581705.initial_effect(c)
 	e1:SetCondition(c8581705.mtcon)
 	e1:SetOperation(c8581705.mtop)
 	c:RegisterEffect(e1)
-	-- 当这张卡成为对方所控制的卡的效果对象时，在效果处理时掷1次骰子，若掷出2或5，则使此效果无效并将其破坏。
+	-- 当这张卡成为对方所控制的卡的效果对象时，在效果处理时掷1次骰子，若掷出2或5，则使此效果无效并将其破坏。（注意第16行与第49行存在诊断问题）
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	-- 【真实缺陷/YGO402】不入连锁的 EFFECT_TYPE_CONTINUOUS 效果 e2 调用了 SetCategory(CATEGORY_DICE)。SetCategory 仅用于入连锁效果，此处多余且无效，建议移除。
 	e2:SetCategory(CATEGORY_DICE)
 	e2:SetCode(EVENT_CHAIN_SOLVING)
 	e2:SetRange(LOCATION_MZONE)
@@ -32,61 +33,61 @@ function c8581705.initial_effect(c)
 	e3:SetOperation(c8581705.atkop)
 	c:RegisterEffect(e3)
 end
--- 维持基本分效果的条件函数：检查当前是否为自己的回合
+-- ①维持代价的条件函数：仅在自己的准备阶段触发
 function c8581705.mtcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 返回当前回合玩家是否为该卡的控制者
+	-- 检查当前回合玩家是否为效果控制者 tp
 	return Duel.GetTurnPlayer()==tp
 end
--- 维持基本分效果的操作函数：尝试支付500基本分，若无法支付或选择不支付（在有万魔殿时代替）则破坏该卡
+-- ①维持代价的处理函数：若能支付500基本分或受「万魔殿-恶魔的巢窟-」影响则选择不支付或支付500基本分，否则自毁
 function c8581705.mtop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查玩家是否能支付500基本分，或者是否受到「万魔殿-恶魔的巢窟-」的效果影响
+	-- 检查玩家是否能支付500基本分，或处于「万魔殿-恶魔的巢窟-」（94585852）的效果适用下
 	if Duel.CheckLPCost(tp,500) or Duel.IsPlayerAffectedByEffect(tp,94585852) then
-		-- 如果玩家不受「万魔殿-恶魔的巢窟-」的效果影响
+		-- 检查玩家是否不受「万魔殿-恶魔的巢窟-」效果影响
 		if not Duel.IsPlayerAffectedByEffect(tp,94585852)
-			-- 或者玩家选择不适用「万魔殿-恶魔的巢窟-」的代替支付效果
+			-- 或询问玩家是否使用「万魔殿-恶魔的巢窟-」的效果免除支付基本分
 			or not Duel.SelectEffectYesNo(tp,e:GetHandler(),aux.Stringid(94585852,1)) then  --"是否使用「万魔殿-恶魔的巢窟-」的效果不支付基本分？"
-			-- 玩家支付500基本分
+			-- 让玩家支付500基本分作为维持代价
 			Duel.PayLPCost(tp,500)
 		end
 	else
-		-- 作为无法支付维持代价的惩罚，破坏这张卡
+		-- 无法支付基本分且无免除效果时，以代价原因（REASON_COST）破坏自身
 		Duel.Destroy(e:GetHandler(),REASON_COST)
 	end
 end
--- 掷骰子无效效果的操作函数：在连锁处理时，若此卡被对方卡片效果选为对象，则掷骰子，若为2或5则无效并破坏该卡
+-- ②永续无效效果的处理函数：当对方取对象效果处理时若对象包含自身则掷1次骰子，掷出2或5时无效该效果并破坏发动源（注意第49行缺少关联检查）
 function c8581705.disop(e,tp,eg,ep,ev,re,r,rp)
 	if ep==tp then return end
 	if not re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then return false end
-	-- 获取当前处理中连锁的对象卡片组
+	-- 获取第 ev 个连锁的所有对象卡组
 	local tg=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)
-	-- 若对象不存在、对象不包含此卡、或者该连锁效果无法被无效，则不进行处理
+	-- 【真实缺陷/YGO387】EVENT_CHAIN_SOLVING 永续无效效果仅检查了 `tg:IsContains(e:GetHandler())` 与 `Duel.IsChainDisablable(ev)`，缺少自身关联检查 `e:GetHandler():IsRelateToEffect(re)`。影响：若这张卡成为对象后离场再回场（或盖放失联），虽然与 re 已无关联，但仍会误触发掷骰子无效并破坏对方卡（见 #2577）。正确写法：增加 `or not e:GetHandler():IsRelateToEffect(re)`。
 	if not tg or not tg:IsContains(e:GetHandler()) or not Duel.IsChainDisablable(ev) then return false end
 	local rc=re:GetHandler()
-	-- 玩家掷1次骰子
+	-- 控制者掷1次骰子，获取点数 dc（1-6）
 	local dc=Duel.TossDice(tp,1)
 	if dc~=2 and dc~=5 then return end
-	-- 如果成功使该效果无效，且该卡在场上与效果相关联
+	-- 尝试无效第 ev 个连锁的效果（强制参数 true），若成功且发动源卡 rc 仍与其效果关联
 	if Duel.NegateEffect(ev,true) and rc:IsRelateToEffect(re) then
-		-- 破坏该效果的来源卡片
+		-- 以效果原因破坏对方发动源卡 rc
 		Duel.Destroy(rc,REASON_EFFECT)
 	end
 end
--- 过滤条件：场上表侧表示且卡名含有「恶魔」的怪兽
+-- ③效果的对象过滤函数：检查是否为表侧表示且卡名含有「恶魔」（0x45）字段的怪兽
 function c8581705.filter(c)
 	return c:IsFaceup() and c:IsSetCard(0x45)
 end
--- 攻击力上升效果的目标选择函数：在准备阶段选择场上1只表侧表示的「恶魔」怪兽作为对象
+-- ③效果的发动检测与取对象函数：强制发动，提示并选择双方场上1只表侧「恶魔」怪兽作为对象
 function c8581705.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c8581705.filter(chkc) end
 	if chk==0 then return true end
-	-- 给玩家发送提示信息，提示选择表侧表示的卡
+	-- 向自己玩家发送提示消息：请选择表侧表示的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 选择场上1只符合过滤条件的「恶魔」怪兽作为效果对象
+	-- 让玩家从双方场上选择1只满足 c8581705.filter 的表侧「恶魔」怪兽并设为对象
 	Duel.SelectTarget(tp,c8581705.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
 end
--- 攻击力上升效果的操作函数：使选择的怪兽攻击力上升1000点，持续到回合结束
+-- ③效果的处理函数：若对象卡仍表侧在场且与效果关联，则赋予其直到回合结束攻击力上升1000点的单卡永续效果
 function c8581705.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中被选择的第一个对象怪兽
+	-- 获取发动时指定的第1个对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- 被指定的怪兽到结束阶段为止，攻击力上升1000点。
