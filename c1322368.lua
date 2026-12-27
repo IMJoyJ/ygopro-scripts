@@ -6,11 +6,11 @@
 -- ②：宣言卡的种类（怪兽·魔法·陷阱）才能发动。对方卡组最上面的卡给双方确认，宣言的种类的卡的场合，从自己的卡组·墓地选1只「秘旋谍」怪兽加入手卡或在作为这张卡所连接区的自己场上特殊召唤。
 function c1322368.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 为这张卡添加连接召唤手续：以2只「秘旋谍」怪兽作为连接素材进行连接召唤。
+	-- 连接召唤手续：「秘旋谍」怪兽2只。
 	aux.AddLinkProcedure(c,aux.FilterBoolFunction(Card.IsLinkSetCard,0xee),2,2)
-	-- 为这张卡注册卡名变更效果：只要在场上·墓地存在，卡名当作「秘旋谍-花公子」（41091257）使用。
+	-- ①：这张卡的卡名只要在场上·墓地存在当作「秘旋谍-花公子」（41091257）使用。
 	aux.EnableChangeCode(c,41091257,LOCATION_MZONE+LOCATION_GRAVE)
-	-- 这个卡名的②的效果1回合只能使用1次。②：宣言卡的种类（怪兽·魔法·陷阱）才能发动。对方卡组最上面的卡给双方确认，宣言的种类的卡的场合，从自己的卡组·墓地选1只「秘旋谍」怪兽加入手卡或在作为这张卡所连接区的自己场上特殊召唤。
+	-- ②：宣言卡的种类（怪兽·魔法·陷阱）才能发动。对方卡组最上面的卡给双方确认，宣言的种类的卡的场合，从自己的卡组·墓地选1只「秘旋谍」怪兽加入手卡或在作为这张卡所连接区的自己场上特殊召唤。（缺陷：e2:SetCategory仅写了CATEGORY_SPECIAL_SUMMON，漏标了CATEGORY_TOHAND，详见第48行）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(1322368,0))  --"宣言卡的种类"
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -21,51 +21,51 @@ function c1322368.initial_effect(c)
 	e2:SetOperation(c1322368.spop)
 	c:RegisterEffect(e2)
 end
--- 定义筛选函数：从卡组·墓地中选出「秘旋谍」怪兽，且该怪兽能够加入手卡，或者在存在连接区的情况下能够特殊召唤到这张卡的连接区。
+-- 过滤函数：筛选卡名带有「秘旋谍」（0xee）的怪兽，且满足可加入手卡或存在连接区可特殊召唤其中之一。
 function c1322368.spfilter(c,e,tp,zone)
 	return c:IsSetCard(0xee) and c:IsType(TYPE_MONSTER) and (c:IsAbleToHand() or (zone~=0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP,tp,zone)))
 end
--- ②效果的发动条件判定：获取这张卡的连接区；若对方卡组有卡，且自己卡组·墓地存在符合条件的「秘旋谍」怪兽，则允许发动。
+-- ②效果的target函数：检查发动条件，宣言卡的种类并登记操作信息。
 function c1322368.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local zone=e:GetHandler():GetLinkedZone()
-	-- 发动条件检查之一：对方卡组最上方必须有卡，否则效果不能发动。
+	-- 发动时检查对方（1-tp）卡组是否至少有1张卡。
 	if chk==0 then return Duel.GetFieldGroupCount(tp,0,LOCATION_DECK)>0
-		-- 发动条件检查之二：自己卡组·墓地中是否存在至少1只符合条件的「秘旋谍」怪兽（可加入手卡或可特殊召唤到连接区）。
+		-- 发动时检查自己卡组·墓地是否存在至少1只满足spfilter条件的「秘旋谍」怪兽。
 		and Duel.IsExistingMatchingCard(c1322368.spfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil,e,tp,zone) end
-	-- 为玩家显示选择卡牌种类的提示（怪兽·魔法·陷阱）。
+	-- 向玩家提示“请选择一个种类”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CARDTYPE)  --"请选择一个种类"
-	-- 由玩家宣言卡的种类（怪兽·魔法·陷阱），并把宣言结果存入效果的Label，供后续处理判断。
+	-- 让玩家宣言卡的种类（怪兽/魔法/陷阱）并存入效果Label供处理时比对。
 	e:SetLabel(Duel.AnnounceType(tp))
-	-- 设置操作信息：本效果包含特殊召唤，预定从自己卡组·墓地处理1只怪兽（具体对象在处理时选择）。
+	-- 向引擎声明本次效果可能从自己卡组·墓地执行CATEGORY_SPECIAL_SUMMON操作（注：此处未同时声明CATEGORY_TOHAND及CATEGORY_SEARCH）。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_DECK+LOCATION_GRAVE)
 end
--- ②效果处理：确认对方卡组最上面的卡，若与宣言种类一致，则从自己卡组·墓地选1只「秘旋谍」怪兽加入手卡或特殊召唤到本卡的连接区。
+-- ②效果的处理函数：确认对方卡组最上面的卡，若种类与宣言一致则从自己卡组·墓地选1只「秘旋谍」怪兽特殊召唤至连接区或加入手卡。
 function c1322368.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时，若对方卡组没有卡，则本次效果不处理并结束。
+	-- 处理时再次确认对方卡组有卡，若对方卡组为空则直接结束处理。
 	if Duel.GetFieldGroupCount(tp,0,LOCATION_DECK)==0 then return end
-	-- 确认对方卡组最上方的1张卡，给双方玩家确认。
+	-- 公开确认对方（1-tp）卡组最上方的1张卡。
 	Duel.ConfirmDecktop(1-tp,1)
-	-- 取得对方卡组最上方的1张卡，用于判断其种类是否与宣言一致。
+	-- 获取对方卡组最上方1张卡组成的卡片组。
 	local g=Duel.GetDecktopGroup(1-tp,1)
 	local tc=g:GetFirst()
 	local opt=e:GetLabel()
 	if (opt==0 and tc:IsType(TYPE_MONSTER)) or (opt==1 and tc:IsType(TYPE_SPELL)) or (opt==2 and tc:IsType(TYPE_TRAP)) then
 		local zone=e:GetHandler():GetLinkedZone(tp)
-		-- 为玩家显示选择要操作的卡的提示。
+		-- 向玩家提示“请选择要操作的卡”。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_OPERATECARD)  --"请选择要操作的卡"
-		-- 从自己卡组·墓地选择1只符合条件的「秘旋谍」怪兽，过滤条件中排除了王家长眠之谷等无效影响。
+		-- 受王家长眠之谷限制过滤后，让玩家从自己卡组·墓地选择1只符合条件的「秘旋谍」怪兽。
 		local sg=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c1322368.spfilter),tp,LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil,e,tp,zone)
 		local sc=sg:GetFirst()
 		if sc then
 			if zone~=0 and sc:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP,tp,zone)
-				-- 若该卡不能加入手卡，或玩家选择了“特殊召唤”选项，则执行特殊召唤分支；否则执行加入手卡分支。
+				-- 当存在连接区且所选怪兽可特殊召唤时，若该怪兽无法加入手卡或玩家在选项中选择特殊召唤（1152），则走特殊召唤分支。
 				and (not sc:IsAbleToHand() or Duel.SelectOption(tp,1190,1152)==1) then
-				-- 将选中的「秘旋谍」怪兽以表侧表示特殊召唤到这张卡所连接区的自己场上。
+				-- 将选中的怪兽sc以表侧表示（POS_FACEUP）特殊召唤到自己场上作为这张卡连接区的区域（zone）。
 				Duel.SpecialSummon(sc,0,tp,tp,false,false,POS_FACEUP,zone)
 			else
-				-- 将选中的「秘旋谍」怪兽加入持有者的手卡（效果处理）。
+				-- 【脚本缺陷/YGO402】Operation在此调用Duel.SendtoHand将选中的怪兽加入手卡（与卡文一致），但第13行e2:SetCategory仅设置了CATEGORY_SPECIAL_SUMMON，漏标了CATEGORY_TOHAND（以及涉及卡组检索的CATEGORY_SEARCH）。这会导致依赖分类检测的效果（如灰流丽/相关免疫或AI与提示系统）无法正确识别本效果包含加入手卡操作，应补全CATEGORY_TOHAND+CATEGORY_SEARCH。
 				Duel.SendtoHand(sc,nil,REASON_EFFECT)
-				-- 将加入手卡的那张卡给对方玩家确认。
+				-- 将通过效果加入手卡的怪兽sc向对方（1-tp）公开确认。
 				Duel.ConfirmCards(1-tp,sc)
 			end
 		end

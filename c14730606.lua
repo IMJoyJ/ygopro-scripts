@@ -16,7 +16,7 @@ function c14730606.initial_effect(c)
 	e2:SetCondition(c14730606.raccon)
 	e2:SetValue(RACE_PLANT)
 	c:RegisterEffect(e2)
-	-- 场上表侧表示存在的这张卡被对方的效果破坏送去墓地时，从自己卡组抽1张卡。
+	-- 场上表侧表示存在的这张卡被对方的效果破坏送去墓地时，从自己卡组抽1张卡。（缺陷：e3 漏写了 e3:SetCategory(CATEGORY_DRAW)，但 drtg 无条件声明了 CATEGORY_DRAW 操作信息；此外 drcon 未检查 REASON_EFFECT）
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(14730606,0))  --"抽卡"
 	e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)
@@ -26,31 +26,31 @@ function c14730606.initial_effect(c)
 	e3:SetOperation(c14730606.drop)
 	c:RegisterEffect(e3)
 end
--- 该函数为‘自己回合’条件判断：当前回合玩家是这张卡的控制者时返回true，使种族变更效果只在己方回合适用。
+-- e2 的生效条件：仅在自己回合生效
 function c14730606.raccon(e)
-	-- 判断当前回合玩家是否等于效果的控制者，即只在效果持有者的回合时才成立。
+	-- 判断当前回合玩家是否为这张卡的控制者
 	return Duel.GetTurnPlayer()==e:GetHandlerPlayer()
 end
--- 该函数判断送墓诱发效果的触发条件：这张卡从场上表侧表示存在时，被对方发动的效果破坏并送去墓地，且此前的控制者为自己，满足才可发动抽卡效果。
+-- e3 的发动条件：此前在场上表侧表示、由自己控制且被对方破坏送去墓地（未额外判断 REASON_EFFECT，存在与卡文“被对方的效果破坏”略有偏差的隐患）
 function c14730606.drcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousLocation(LOCATION_ONFIELD) and c:IsPreviousPosition(POS_FACEUP)
 		and c:IsPreviousControler(tp) and c:IsReason(REASON_DESTROY) and rp==1-tp
 end
--- 该函数为抽卡效果的目标设定：无需选择对象，设定抽卡玩家为自己、抽卡数量为1，并登记抽卡类操作信息。
+-- e3 的发动目标：必发效果始终返回 true，设定抽卡玩家为自己、数量为 1，并声明抽卡操作信息
 function c14730606.drtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 将当前连锁的对象玩家设为效果发动者（自己），表示抽卡玩家是自己。
+	-- 设定当前连锁的对象玩家为效果发动者（自己）
 	Duel.SetTargetPlayer(tp)
-	-- 将当前连锁的对象参数设为1，表示抽卡数量为1张。
+	-- 设定当前连锁的对象参数为 1（抽卡数量）
 	Duel.SetTargetParam(1)
-	-- 设置操作信息：效果分类为抽卡（CATEGORY_DRAW），目标玩家为tp，目标组为nil，抽卡数由参数1指定。
+	-- 声明当前连锁将执行从卡组抽 1 张卡的操作信息（真实缺陷 [YGO316]：此处无条件声明了 CATEGORY_DRAW，但效果 e3 注册时完全省略了 SetCategory(CATEGORY_DRAW)，导致依赖效果 Category 的检测无法识别 e3 为抽卡效果，应在 e3 初始化时补上 e3:SetCategory(CATEGORY_DRAW)）
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- 该函数为抽卡效果的处理：从连锁信息中取得抽卡玩家和抽卡数，执行抽卡。
+-- e3 的效果处理：读取连锁信息中的目标玩家与抽卡数量并执行抽卡
 function c14730606.drop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁信息中保存的对象玩家和对象参数，分别赋值给p和d，即抽卡玩家和抽卡数量。
+	-- 从当前连锁获取目标玩家 p 与目标参数 d（抽卡数）
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
-	-- 让玩家p以效果原因（REASON_EFFECT）抽取d张卡，即实际执行抽卡。
+	-- 让玩家 p 以效果原因从卡组抽 d 张卡
 	Duel.Draw(p,d,REASON_EFFECT)
 end
