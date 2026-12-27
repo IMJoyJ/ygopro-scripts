@@ -30,23 +30,23 @@ function s.initial_effect(c)
 	e2:SetOperation(s.operation)
 	c:RegisterEffect(e2)
 end
--- ①效果的发动条件与取对象处理：检查对方战斗怪兽是否仍与战斗相关且控制权可变更，若是则将其设为对象并登记获得控制权的操作信息。
+-- ①效果的发动准备（不取对象）：检查对方战斗怪兽是否仍与战斗相关且控制权可变更，通过SetTargetCard记录该怪兽供处理时获取，并登记获得控制权的操作信息。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 获取与这张卡战斗的对方怪兽（即对方操控的战斗怪兽）。
 	local bc=Duel.GetBattleMonster(1-tp)
 	if chk==0 then return bc and bc:IsRelateToBattle() and bc:IsControlerCanBeChanged() end
-	-- 将该战斗怪兽设置为当前效果的对象，建立与效果的关联。
+	-- 不取对象，通过SetTargetCard记录该对方战斗怪兽，供处理阶段通过GetFirstTarget获取。
 	Duel.SetTargetCard(bc)
 	-- 登记连锁信息：本效果将变更对象怪兽的控制权，数量为1，供后续时点判定使用。
 	Duel.SetOperationInfo(0,CATEGORY_CONTROL,bc,1,0,0)
 end
--- 效果处理：取得对象怪兽，若其仍与战斗相关则获得其控制权，并使其变为不死族、攻击力和守备力变成0（效果随怪兽离场等标准情况重置）。
+-- ①②共用的效果处理：取出target阶段记录的对方战斗怪兽，若其仍与战斗相关则获得其控制权，并使其变为不死族、攻击力和守备力变成0（随怪兽离场等标准情况重置）。
 function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取出效果发动时设定的对象怪兽（即被战斗破坏的这张卡的战斗对象）。
+	-- 取出target阶段记录的那只对方战斗怪兽（①效果中为战斗破坏本卡的怪兽，②效果中为战斗破坏己方不死族怪兽的怪兽）。
 	local bc=Duel.GetFirstTarget()
 	if bc:IsRelateToBattle() then
-		-- 获得对象怪兽的控制权，将其转移到我方场上。
+		-- 获得该对方战斗怪兽的控制权，将其转移到我方场上。
 		Duel.GetControl(bc,tp)
 		-- 那只怪兽变成不死族。
 		local e1=Effect.CreateEffect(c)
@@ -68,7 +68,7 @@ end
 function s.cfilter(c,tp)
 	return c:GetPreviousRaceOnField()==RACE_ZOMBIE and c:IsReason(REASON_BATTLE) and c:IsPreviousControler(tp)
 end
--- ②效果发动条件：本卡自身不在本次被战斗破坏的怪兽之中，且存在己方不死族怪兽被对方怪兽战斗破坏，记录其战斗对象（对方怪兽）并确认该对象控制权可变更。
+-- ②效果发动条件：本卡自身不在本次被战斗破坏的怪兽之中，且存在己方不死族怪兽被对方怪兽战斗破坏，将那只对方战斗怪兽记录到LabelObject并确认其由对方控制。
 function s.condition2(e,tp,eg,ep,ev,re,r,rp)
 	if eg:IsContains(e:GetHandler()) then return false end
 	local ac=eg:Filter(s.cfilter,nil,tp):GetFirst()
@@ -77,11 +77,11 @@ function s.condition2(e,tp,eg,ep,ev,re,r,rp)
 	e:SetLabelObject(bc)
 	return bc and bc:IsControler(1-tp)
 end
--- ②效果的对象选择：取条件阶段记录的战斗对象，若其仍与战斗相关且控制权可变更，则将其设为对象并登记获得控制权的操作信息。
+-- ②效果的发动准备（不取对象）：取出条件阶段记录的对方战斗怪兽，若其仍与战斗相关且控制权可变更，则用SetTargetCard记录该怪兽并登记获得控制权的操作信息。
 function s.target2(e,tp,eg,ep,ev,re,r,rp,chk)
 	local bc=e:GetLabelObject()
 	if chk==0 then return bc and bc:IsRelateToBattle() and bc:IsControlerCanBeChanged() end
-	-- 将记录的战斗对象（对方怪兽）设置为当前效果的对象。
+	-- 不取对象，通过SetTargetCard记录该对方战斗怪兽，供处理阶段通过GetFirstTarget获取。
 	Duel.SetTargetCard(bc)
 	-- 登记连锁信息：本效果将变更对象怪兽的控制权，数量为1。
 	Duel.SetOperationInfo(0,CATEGORY_CONTROL,bc,1,0,0)

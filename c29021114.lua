@@ -52,7 +52,7 @@ function c29021114.spop1(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从手牌选择1只满足spfilter1条件的机械族·4星怪兽（必须选择1张）。
 	local g=Duel.SelectMatchingCard(tp,c29021114.spfilter1,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己的主要怪兽区，不检查召唤条件与苏生限制。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己的主要怪兽区，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
@@ -82,7 +82,7 @@ function c29021114.spop2(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从卡组选择1只满足spfilter2条件的4星『零件』怪兽（必须选择1张）。
 	local g=Duel.SelectMatchingCard(tp,c29021114.spfilter2,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己的主要怪兽区，不检查召唤条件与苏生限制。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己的主要怪兽区，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

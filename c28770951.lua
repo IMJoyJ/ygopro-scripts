@@ -47,7 +47,7 @@ end
 -- ①的效果处理：若这张卡仍与效果相关且可以重叠，目标怪兽仍与效果相关且不受该效果免疫，则将这张卡重叠到目标怪兽下方作为超量素材。
 function c28770951.matop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的那只对象怪兽。
+	-- 取得效果发动时选择的那只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and c:IsCanOverlay() and tc:IsRelateToEffect(e) and not tc:IsImmuneToEffect(e) then
 		-- 将手牌中的这张卡作为超量素材叠放到对象怪兽下方。

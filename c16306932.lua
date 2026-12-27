@@ -115,7 +115,7 @@ function c16306932.spop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 判定：这张卡自身仍与效果关联，且成功被效果破坏，且目标怪兽仍与效果关联，条件满足才继续处理。
 	if c:IsRelateToEffect(e) and Duel.Destroy(c,REASON_EFFECT)~=0 and tc:IsRelateToEffect(e) then
-		-- 将目标怪兽以表侧攻击表示特殊召唤到自己场上（不检查召唤条件与苏生限制）。
+		-- 将目标怪兽以表侧攻击表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

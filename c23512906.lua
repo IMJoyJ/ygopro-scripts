@@ -63,7 +63,7 @@ end
 -- ①效果处理：若此卡仍与效果关联，则将其从手卡以表侧攻击表示特殊召唤到自己场上。
 function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 确认卡片仍与效果关联后，以表侧攻击表示形式特殊召唤此卡，不检查召唤条件与苏生限制。
+	-- 确认卡片仍与效果关联后，以表侧攻击表示形式特殊召唤此卡，正常检查召唤条件与苏生限制。
 	if c:IsRelateToEffect(e) then Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP) end
 end
 -- 定义②效果可选择墓地的怪兽条件：不是战士族、属于「黄金荣耀」字段、且可以表侧守备表示特殊召唤。

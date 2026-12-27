@@ -29,7 +29,7 @@ function c11287364.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 处理效果：若对象仍与效果关联且为表侧表示，则对其赋予攻击力下降500的持续效果。
 function c11287364.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 对方场上表侧表示存在的1只怪兽的攻击力下降500。

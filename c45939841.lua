@@ -39,7 +39,7 @@ function c45939841.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 定义效果处理时的操作：取得对象卡并将其破坏。
 function c45939841.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡。
+	-- 取得效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 以效果原因破坏对象卡。

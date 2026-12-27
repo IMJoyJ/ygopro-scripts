@@ -91,7 +91,7 @@ end
 -- 效果处理：给对象怪兽增加1次可攻击次数，并设置“本回合自己只能用1只怪兽攻击”的限制——记录首次攻击宣言的怪兽，禁止其他怪兽攻击。
 function s.daop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的1只对象怪兽。
+	-- 获取效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
 		-- 作为对象的怪兽在同1次的战斗阶段中可以作2次攻击。

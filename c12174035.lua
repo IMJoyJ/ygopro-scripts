@@ -53,7 +53,7 @@ end
 -- 效果处理时确认此卡和对象仍关联且对象表侧表示，则将水压加农炮装备给目标怪兽。
 function c12174035.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的装备对象怪兽。
+	-- 获取效果发动时选择的装备对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 将水压加农炮作为装备卡装备到目标怪兽上。

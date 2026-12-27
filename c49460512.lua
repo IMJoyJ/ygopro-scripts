@@ -43,7 +43,7 @@ end
 function c49460512.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将此卡以表侧攻击表示特殊召唤到自己场上，且不检查召唤条件、不检查苏生限制。
+	-- 将此卡以表侧攻击表示特殊召唤到自己场上，且正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 触发条件：此卡作为素材时，仅当该次召唤为同调召唤（REASON_SYNCHRO）时才适用本效果。

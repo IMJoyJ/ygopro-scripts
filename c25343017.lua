@@ -130,7 +130,7 @@ function c25343017.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取当前效果的对象卡（被选为特殊召唤对象的除外怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧攻击表示特殊召唤到发动者场上（不检查召唤条件，不检查苏生限制）。
+		-- 将对象怪兽以表侧攻击表示特殊召唤到发动者场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

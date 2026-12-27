@@ -70,7 +70,7 @@ function c63193879.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果发动的Operation，获取选择的对象怪兽，并根据玩家的选择使其等级上升或下降1星
 function c63193879.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前效果处理时选择的对象怪兽
+	-- 获取当前效果发动时选择的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- ●选择的怪兽的等级上升1星。●选择的怪兽的等级下降1星。

@@ -118,6 +118,6 @@ function c51208046.spop(e,tp,eg,ep,ev,re,r,rp)
 		or not Duel.IsPlayerCanSpecialSummonMonster(tp,51208047,0xfb,TYPES_TOKEN_MONSTER,0,0,1,RACE_FAIRY,ATTRIBUTE_LIGHT) then return end
 	-- 创建1只卡号为51208047的「淘气仙星衍生物」token给tp玩家。
 	local token=Duel.CreateToken(tp,51208047)
-	-- 将衍生物以表侧表示形式特殊召唤到tp玩家场上（不检查召唤条件与苏生限制）。
+	-- 将衍生物以表侧表示形式特殊召唤到tp玩家场上（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 end

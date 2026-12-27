@@ -52,7 +52,7 @@ function c48092532.operation(e,tp,eg,ep,ev,re,r,rp)
 			Duel.SendtoGrave(e:GetHandler(),REASON_EFFECT)
 			return
 		end
-		-- 将这张卡以表侧表示形式特殊召唤到玩家tp的场上（不检查召唤条件和苏生限制）。
+		-- 将这张卡以表侧表示形式特殊召唤到玩家tp的场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

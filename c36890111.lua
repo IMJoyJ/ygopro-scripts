@@ -98,7 +98,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从当前连锁中取得已选择的特殊召唤对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将目标「机关傀儡」怪兽以表侧守备表示特殊召唤到对方玩家(1-tp)的怪兽区，不检查召唤条件和苏生限制。
+		-- 将目标「机关傀儡」怪兽以表侧守备表示特殊召唤到对方玩家(1-tp)的怪兽区，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,1-tp,false,false,POS_FACEUP_DEFENSE)
 	end
 end

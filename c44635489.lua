@@ -56,7 +56,7 @@ end
 -- 效果处理：若这张卡仍在场上表侧表示且与效果关联，对象也仍与效果关联，则创建一个使这张卡等级变为对象等级的效果并注册。
 function c44635489.lvop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的1只对象怪兽。
+	-- 取得效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and c:IsFaceup() and tc:IsRelateToEffect(e)
 		and (not tc:IsLocation(LOCATION_MZONE) or tc:IsFaceup()) then

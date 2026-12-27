@@ -35,6 +35,6 @@ end
 function c25206027.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以正面表示形式特殊召唤到自己场上，不检查召唤条件且不限制苏生。
+	-- 将这张卡以正面表示形式特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end

@@ -90,7 +90,7 @@ function c21565445.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：若对象仍与效果关联，则将其表侧表示特殊召唤到自己场上。
 function c21565445.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡。
+	-- 取得效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
 		-- 将对象怪兽以表侧表示特殊召唤到自己场上。

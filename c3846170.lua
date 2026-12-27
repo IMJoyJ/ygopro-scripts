@@ -65,7 +65,7 @@ function c3846170.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从己方卡组中选出1张符合条件的「机巧」怪兽（满足4星以下、可特召等），作为本次特殊召唤的对象。
 	local g=Duel.SelectMatchingCard(tp,c3846170.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧攻击表示特殊召唤到己方场上，且不检查召唤条件与苏生限制。
+		-- 将选择的怪兽以表侧攻击表示特殊召唤到己方场上，且正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_ATTACK)
 	end
 end

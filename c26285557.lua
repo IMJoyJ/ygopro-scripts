@@ -52,7 +52,7 @@ function c26285557.activate(e,tp,eg,ep,ev,re,r,rp)
 	if tc1~=e:GetLabelObject() then tc1,tc2=tc2,tc1 end
 	-- 当 tc1 是自己场上的卡且与效果关联，并成功被效果破坏，且 tc2 仍与效果关联时，才继续特殊召唤。
 	if tc1:IsControler(tp) and tc1:IsRelateToEffect(e) and Duel.Destroy(tc1,REASON_EFFECT)>0 and tc2:IsRelateToEffect(e) then
-		-- 将墓地对象怪兽 tc2 以表侧表示特殊召唤到当前玩家场上（不检查召唤条件与苏生限制）。
+		-- 将墓地对象怪兽 tc2 以表侧表示特殊召唤到当前玩家场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc2,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

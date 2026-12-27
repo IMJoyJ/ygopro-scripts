@@ -141,7 +141,7 @@ function c43698897.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ②效果的实际处理：将仍与效果关联的对象卡加入其持有者手牌。
 function c43698897.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡。
+	-- 取得效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将对象卡加入手牌（效果处理后）。

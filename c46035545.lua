@@ -121,7 +121,7 @@ function c46035545.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：对象怪兽回到持有者手卡后，若成功回手，则从额外卡组选择最多2只「DD」灵摆怪兽放置到自己的灵摆区域，并赋予‘灵摆效果不能发动’的限制。
 function c46035545.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽。
+	-- 取得效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象怪兽仍与效果相关且能够加入手卡并实际将其送回持有者手卡；若回手成功则继续后续处理。
 	if tc:IsRelateToEffect(e) and Duel.SendtoHand(tc,nil,REASON_EFFECT)~=0

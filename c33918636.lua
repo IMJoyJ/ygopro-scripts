@@ -79,7 +79,7 @@ function c33918636.spop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	local zone=bit.band(e:GetHandler():GetLinkedZone(tp),0x1f)
 	if tc:IsRelateToEffect(e) and zone~=0 then
-		-- 将对象怪兽以表侧守备表示特殊召唤到本卡连接区，不检查召唤条件与苏生限制。
+		-- 将对象怪兽以表侧守备表示特殊召唤到本卡连接区，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE,zone)
 	end
 end

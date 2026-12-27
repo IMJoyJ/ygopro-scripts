@@ -23,7 +23,7 @@ end
 -- 效果处理阶段：确认发动者仍与效果关联、对象仍与效果关联且对象不免疫此效果时，将对象设为该卡的永续对象，并给对象附加上不能攻击的效果。
 function c38247752.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的1只对象怪兽。
+	-- 取得效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc and tc:IsRelateToEffect(e)
 		and not tc:IsImmuneToEffect(e) then

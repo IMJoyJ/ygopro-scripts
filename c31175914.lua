@@ -29,7 +29,7 @@ function c31175914.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：若对象怪兽仍与效果关联且表侧表示，则赋予其攻击力下降1000的效果，直到结束阶段时重置。
 function c31175914.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的第一只对象怪兽。
+	-- 获取效果发动时选择的第一只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 攻击力直到结束阶段时下降1000。

@@ -59,7 +59,7 @@ function c49249907.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从卡组中筛选并选择1张满足filter条件的「妖仙兽」怪兽，作为特殊召唤的对象。
 	local g=Duel.SelectMatchingCard(tp,c49249907.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧攻击表示特殊召唤到己方场上（sumtype为0，且不检查召唤条件与苏生限制）。
+		-- 将选中的怪兽以表侧攻击表示特殊召唤到己方场上（sumtype为0，且正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

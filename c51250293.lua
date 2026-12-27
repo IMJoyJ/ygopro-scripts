@@ -70,6 +70,6 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 	-- 让玩家从手卡·墓地以及可能存在的卡组（由e:GetLabel决定）中选择1只满足「威风妖怪」系列且可特殊召唤的怪兽，并通过王家长眠之谷过滤器排除受影响者。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter),tp,LOCATION_GRAVE+LOCATION_HAND+e:GetLabel(),0,1,1,nil,e,tp)
-	-- 将选择的怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件和苏生限制。
+	-- 将选择的怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 end

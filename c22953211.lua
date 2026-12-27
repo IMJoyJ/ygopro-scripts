@@ -41,6 +41,6 @@ function c22953211.tkop(e,tp,eg,ep,ev,re,r,rp)
 		or not Duel.IsPlayerCanSpecialSummonMonster(tp,22953212,0,TYPES_TOKEN_MONSTER,2000,2000,4,RACE_MACHINE,ATTRIBUTE_WIND,POS_FACEUP_DEFENSE) then return end
 	-- 创建1只卡编号为22953212的「铃猫衍生物」token，控制者为tp。
 	local token=Duel.CreateToken(tp,22953212)
-	-- 将刚创建的「铃猫衍生物」以表侧守备表示特殊召唤到tp的场上（不检查召唤条件与苏生限制）。
+	-- 将刚创建的「铃猫衍生物」以表侧守备表示特殊召唤到tp的场上（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 end

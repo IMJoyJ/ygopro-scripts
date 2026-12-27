@@ -99,7 +99,7 @@ function c14357527.spop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 将这张卡以表侧攻击表示特殊召唤给自己（无视召唤条件和苏生限制，因为已用效果特殊召唤）。
+		-- 将这张卡以表侧攻击表示特殊召唤给自己（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

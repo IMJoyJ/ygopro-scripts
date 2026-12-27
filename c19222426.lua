@@ -116,7 +116,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 判断对象怪兽是否仍与本次连锁相关（未被无效/离场），并且其墓地效果不受王家长眠之谷禁止，从而可以特殊召唤。
 	if tc:IsRelateToChain() and aux.NecroValleyFilter()(tc) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己的怪兽区（不检查召唤条件，不限制召唤类型）。
+		-- 将对象怪兽以表侧表示特殊召唤到自己的怪兽区（正常检查召唤条件与苏生限制，无特殊召唤类型）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

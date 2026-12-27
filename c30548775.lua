@@ -52,7 +52,7 @@ function c30548775.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得效果发动时选择的那个对象卡（本效果只选1张，所以用GetFirstTarget获取）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将目标素材以表侧表示特殊召唤到己方场上（sumtype=0表示视为效果特殊召唤，不检查召唤条件，不限制苏生限制）。
+		-- 将目标素材以表侧表示特殊召唤到己方场上（sumtype=0表示视为效果特殊召唤，正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

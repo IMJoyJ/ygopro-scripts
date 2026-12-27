@@ -66,7 +66,7 @@ end
 function c36553319.ssop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 以表侧表示将此卡特殊召唤到自己的主要怪兽区（不检查召唤条件与苏生限制）。
+	-- 以表侧表示将此卡特殊召唤到自己的主要怪兽区（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- ③的发动目标处理：从双方场上选择1只可以除外的怪兽作为对象，并设置除外操作信息。
@@ -83,7 +83,7 @@ function c36553319.rmtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ③的效果处理：将对象怪兽暂时除外，并在结束阶段将其返回场上，同时注册返回用效果。
 function c36553319.rmop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	-- 若对象仍与效果关联，则将其以效果原因暂时除外；成功后才继续设置结束阶段返回处理。
 	if tc:IsRelateToEffect(e) and Duel.Remove(tc,0,REASON_EFFECT+REASON_TEMPORARY)~=0 then

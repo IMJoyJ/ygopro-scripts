@@ -35,7 +35,7 @@ function c19439119.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 特殊召唤效果的结算：取回对象卡，若与效果关联，则将其以表侧攻击表示特殊召唤。
 function c19439119.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的第1张对象卡。
+	-- 取得效果发动时选择的第1张对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
 		-- 将对象怪兽以表侧表示特殊召唤到持有者（自己）场上。

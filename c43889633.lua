@@ -86,7 +86,7 @@ function c43889633.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取除外区中所有带对应FieldID标记的怪兽，作为本次特殊召唤的对象。
 	local tg=Duel.GetMatchingGroup(c43889633.spfilter,tp,LOCATION_REMOVED,LOCATION_REMOVED,nil,fid)
 	if #tg>0 then
-		-- 将上述怪兽全部以表侧表示特殊召唤到控制者场上，不进行召唤条件/苏生限制的检查（因为是效果除外的回归）。
+		-- 将上述怪兽全部以表侧表示特殊召唤到控制者场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tg,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

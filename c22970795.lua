@@ -97,7 +97,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取③效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽特殊召唤到自己场上，表侧表示（POS_FACEUP），不检查召唤条件与苏生限制。
+		-- 将对象怪兽特殊召唤到自己场上，表侧表示（POS_FACEUP），正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

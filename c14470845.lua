@@ -108,7 +108,7 @@ function c14470845.spop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		-- 让玩家从符合条件的「扰乱」怪兽中选择2只卡名不同的怪兽（aux.dncheck保证卡名互不相同）。
 		local g1=g:SelectSubGroup(tp,aux.dncheck,false,2,2)
-		-- 将选择的2只「扰乱」怪兽以表侧表示特殊召唤到我方场上（不检查召唤条件与苏生限制）。
+		-- 将选择的2只「扰乱」怪兽以表侧表示特殊召唤到我方场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g1,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

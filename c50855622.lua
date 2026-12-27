@@ -77,7 +77,7 @@ function c50855622.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得发动时选择的那1只对象怪兽（第一目标）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将目标怪兽以表侧表示特殊召唤到己方场上（不检查召唤条件与苏生限制）。
+		-- 将目标怪兽以表侧表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

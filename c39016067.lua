@@ -94,7 +94,7 @@ function s.penop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local op=e:GetLabel()
 	if op==1 then
-		-- 将这张卡以表侧表示特殊召唤到自己场上（无视召唤条件与苏生限制）。
+		-- 将这张卡以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	elseif op==2 then
 		-- 若这张卡被效果成功破坏，并且自己主要怪兽区仍有空位，才继续从灵摆区域特召。

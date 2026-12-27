@@ -42,7 +42,7 @@ function c27345070.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：取得对象后先处理王家长眠之谷等限制，再根据玩家选择或条件将对象以表侧守备表示特殊召唤或加入手牌。
 function c27345070.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的1只对象怪兽。
+	-- 获取效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 如果对象受王家长眠之谷影响且当前连锁可被无效，则无效并终止效果处理。

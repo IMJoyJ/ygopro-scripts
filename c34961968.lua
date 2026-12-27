@@ -41,7 +41,7 @@ function c34961968.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：取得对象怪兽，若对象仍与该效果关联，则给它赋予“这个回合不会被战斗破坏”的效果。
 function c34961968.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽（本效果只取1只对象）。
+	-- 取得效果发动时选择的对象怪兽（本效果只取1只对象）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 这个回合，选择的自己怪兽不会被战斗破坏。

@@ -38,7 +38,7 @@ function c15653824.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从己方卡组中获取第一张符合c15653824.spfilter过滤条件的「骷髅骑士」。
 	local tc=Duel.GetFirstMatchingCard(c15653824.spfilter,tp,LOCATION_DECK,0,nil,e,tp)
 	if tc then
-		-- 将选中的「骷髅骑士」以表侧攻击表示特殊召唤到己方场上，不检查召唤条件且不检查苏生限制。
+		-- 将选中的「骷髅骑士」以表侧攻击表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

@@ -37,7 +37,7 @@ end
 -- 效果处理时的操作：对对象怪兽施加攻击力变为0、效果无效化处理，这些状态均持续到回合结束。
 function c15240238.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的那1只对象怪兽。
+	-- 获取效果发动时选择的那1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) and tc:GetAttack()>0 then
 		-- 直到回合结束时选择的怪兽的攻击力变成0。

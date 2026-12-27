@@ -67,7 +67,7 @@ function c28124263.opa(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 	-- 让玩家从自己的手卡·墓地中选择1张满足filter条件且不受「王家长眠之谷」影响的「变形斗士」怪兽（处理时选择，不取对象）。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c28124263.filter),tp,LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 将选中的怪兽以表侧攻击表示特殊召唤到己方场上，无视召唤条件但遵守苏生限制；若没有选到则不会特殊召唤。
+	-- 将选中的怪兽以表侧攻击表示特殊召唤到己方场上，正常检查召唤条件与苏生限制；若没有选到则不会特殊召唤。
 	Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 守备表示效果的适用条件：仅当这张卡在场上处于表侧守备表示时，才发动“名字带有「变形斗士」的怪兽不能成为效果对象”的永续效果。

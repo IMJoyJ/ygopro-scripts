@@ -67,7 +67,7 @@ end
 function c35183584.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 以表侧表示将这张卡特殊召唤到自己场上，召唤类型为0（普通效果特殊召唤），不检查召唤条件与苏生限制。
+	-- 以表侧表示将这张卡特殊召唤到自己场上，召唤类型为0（普通效果特殊召唤），正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 定义②效果下降数值的统计过滤器：筛选自己场上表侧表示且种族为龙的怪兽。

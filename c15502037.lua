@@ -54,7 +54,7 @@ function c15502037.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从手牌中选择1只满足c15502037.filter条件的「磁石战士」怪兽。
 	local g=Duel.SelectMatchingCard(tp,c15502037.filter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件与苏生限制）。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
@@ -91,7 +91,7 @@ function c15502037.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从卡组中选择1只满足c15502037.spfilter条件的「磁石战士」怪兽。
 		local g=Duel.SelectMatchingCard(tp,c15502037.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 		if g:GetCount()>0 then
-			-- 将选择的怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件与苏生限制）。
+			-- 将选择的怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end

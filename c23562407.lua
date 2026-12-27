@@ -123,7 +123,7 @@ end
 -- 效果处理时，若此卡及对象怪兽仍与效果相关、对象是本方场上表侧表示的「圣骑士」战士族怪兽且满足装备限制和场上唯一限制，则将此卡从墓地装备给对象怪兽。
 function c23562407.operation2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc and c:IsRelateToEffect(e) and tc:IsRelateToEffect(e) and tc:IsFaceup()
 		and tc:IsControler(tp) and tc:IsSetCard(0x107a) and c23562407.eqlimit(nil,tc) and c:CheckUniqueOnField(tp) then

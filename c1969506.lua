@@ -65,7 +65,7 @@ function c1969506.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if sg:GetCount()==0 or (sg:GetCount()>1 and Duel.IsPlayerAffectedByEffect(tp,59822133)) then return end
 	if ft>=sg:GetCount() then
-		-- 将选中的怪兽以表侧表示特殊召唤到己方场上（不检查召唤条件、不检查苏生限制）。
+		-- 将选中的怪兽以表侧表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

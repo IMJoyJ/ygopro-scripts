@@ -41,7 +41,7 @@ function c2783661.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：对仍与效果相关且表侧表示的对象怪兽赋予不能攻击的效果。
 function c2783661.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象卡。
+	-- 获取效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 那只怪兽只要在场上表侧表示存在不能攻击。

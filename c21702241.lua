@@ -44,7 +44,7 @@ function c21702241.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理时，若这张卡和所选对象都与效果关联且对象仍为表侧表示，则将这张卡装备给该对象。
 function c21702241.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡（装备目标）。
+	-- 取得效果发动时选择的对象卡（装备目标）。
 	local tc=Duel.GetFirstTarget()
 	if e:GetHandler():IsRelateToEffect(e) and tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 将这张装备卡装备给对象怪兽。

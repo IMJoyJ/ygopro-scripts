@@ -79,7 +79,7 @@ function c15543940.activate(e,tp,eg,ep,ev,re,r,rp)
 			Duel.SendtoGrave(mat1,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
 			-- 中断当前效果处理，使素材送墓与融合召唤不在同一时点被处理，以正确触发召唤成功时点。
 			Duel.BreakEffect()
-			-- 将融合怪兽tc以融合召唤方式特殊召唤到自己的场上，正面表示，不检查召唤条件、不限制苏生限制。
+			-- 将融合怪兽tc以融合召唤方式特殊召唤到自己的场上，正面表示，正常检查召唤条件与苏生限制。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)
 		else
 			-- 从连锁素材提供的素材组中选择融合怪兽tc所需的融合素材。

@@ -85,7 +85,7 @@ function c36046926.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 第二个效果的处理函数：将效果对象怪兽以效果原因破坏。
 function c36046926.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取本次效果处理时选择的第一个（也是唯一一个）对象卡。
+	-- 获取本次效果发动时选择的第一个（也是唯一一个）对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 以效果原因（REASON_EFFECT）破坏该对象怪兽。

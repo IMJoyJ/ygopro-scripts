@@ -55,7 +55,7 @@ function c26236560.desop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 判定：目标卡仍与效果关联，且破坏成功（实际被破坏数量不为0），且这张卡自身仍与效果关联（没有离开手卡等）。三者满足才继续特殊召唤。
 	if tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)~=0 and c:IsRelateToEffect(e) then
-		-- 将这张手卡里的怪兽以表侧表示特殊召唤到自己的怪兽区（无视召唤条件/苏生限制，因为是效果特殊召唤）。
+		-- 将这张手卡里的怪兽以表侧表示特殊召唤到自己的怪兽区（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 	-- 这个效果的发动后，直到回合结束时自己不是恶魔族怪兽不能特殊召唤。②：场上的这张卡被战斗或者「破械童子 阿罗汉」以外的卡的效果破坏的场合才能发动。从手卡·卡组把「破械童子 阿罗汉」以外的1只「破械」怪兽特殊召唤。

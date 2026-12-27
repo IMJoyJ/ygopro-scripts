@@ -84,7 +84,7 @@ function c46237548.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得这个效果发动时选择的对象卡片。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件/苏生限制，因为已通过tgfilter验证）。
+		-- 将对象怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制，且已通过tgfilter验证）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

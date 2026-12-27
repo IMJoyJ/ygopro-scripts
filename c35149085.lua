@@ -37,7 +37,7 @@ function c35149085.spfilter(c,e,tp,lv)
 end
 -- 效果处理阶段：获取对象怪兽，确认其仍表侧且与效果关联后，将其返回手牌；回手成功且场上仍有空格时，从手牌选择符合条件的兽族怪兽并表侧特殊召唤。
 function c35149085.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象卡。
+	-- 获取效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		local lv=tc:GetLevel()

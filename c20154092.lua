@@ -36,7 +36,7 @@ function c20154092.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 定义效果处理函数：将对象怪兽的攻击力直到结束阶段时变成0。
 function c20154092.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的这只对象怪兽。
+	-- 取得效果发动时选择的这只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- 对应效果原文：‘选择的怪兽的攻击力直到结束阶段时变成0。’——为对象怪兽添加一个永续效果：将其攻击力最终数值固定为0，并在结束阶段重置。

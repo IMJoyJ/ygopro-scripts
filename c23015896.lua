@@ -75,7 +75,7 @@ end
 function c23015896.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 以自身效果（SUMMON_VALUE_SELF）将这张卡表侧表示特殊召唤到其持有者场上，不检查召唤条件和苏生限制。
+		-- 以自身效果（SUMMON_VALUE_SELF）将这张卡表侧表示特殊召唤到其持有者场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(c,SUMMON_VALUE_SELF,tp,tp,false,false,POS_FACEUP)
 	end
 end

@@ -40,7 +40,7 @@ function c4433488.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取本次效果发动时选择的取对象卡片。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧攻击/守备表示（默认表侧表示）特殊召唤到自己场上，且不检查召唤条件、不检查苏生限制。
+		-- 将对象怪兽以表侧攻击/守备表示（默认表侧表示）特殊召唤到自己场上，且正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
