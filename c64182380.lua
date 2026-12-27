@@ -6,12 +6,12 @@
 -- ②：把这张卡1个超量素材取除，以场上1张魔法·陷阱卡为对象才能发动。那张卡破坏，这张卡的攻击力上升500。
 -- ③：持有超量素材的这张卡被破坏的场合才能发动。把最多有这张卡持有的超量素材数量的「炎王」怪兽从自己墓地特殊召唤。
 local s,id,o=GetID()
--- 初始化卡片效果：注册①超量召唤成功时破坏场上其他怪兽、②去除素材破坏魔陷并加攻、③持有素材被破坏时特召墓地「炎王」怪兽的效果
+-- 初始化「炎王神 大鹏不死鸟·永炎」的苏生限制、超量召唤手续以及①②③三个效果
 function s.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 添加超量召唤手续：8星怪兽2只以上
+	-- 添加超量召唤手续：8星怪兽×2只以上
 	aux.AddXyzProcedure(c,nil,8,2,nil,nil,99)
-	-- ①：这张卡超量召唤的场合才能发动。场上的其他怪兽全部破坏。
+	-- 这个卡名的①的效果1回合只能使用1次。①：这张卡超量召唤的场合才能发动。场上的其他怪兽全部破坏。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_DESTROY)
@@ -23,7 +23,7 @@ function s.initial_effect(c)
 	e1:SetTarget(s.dmtg)
 	e1:SetOperation(s.dmop)
 	c:RegisterEffect(e1)
-	-- ②：把这张卡1个超量素材取除，以场上1张魔法·陷阱卡为对象才能发动。那张卡破坏，这张卡的攻击力上升500。
+	-- 这个卡名的②的效果1回合只能使用1次。②：把这张卡1个超量素材取除，以场上1张魔法·陷阱卡为对象才能发动。那张卡破坏，这张卡的攻击力上升500。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
 	e2:SetCategory(CATEGORY_DESTROY+CATEGORY_ATKCHANGE)
@@ -35,7 +35,7 @@ function s.initial_effect(c)
 	e2:SetTarget(s.dstg)
 	e2:SetOperation(s.dsop)
 	c:RegisterEffect(e2)
-	-- ③：持有超量素材的这张卡被破坏的场合才能发动。把最多有这张卡持有的超量素材数量的「炎王」怪兽从自己墓地特殊召唤。
+	-- 这个卡名的③的效果1回合只能使用1次。③：持有超量素材的这张卡被破坏的场合才能发动。把最多有这张卡持有的超量素材数量的「炎王」怪兽从自己墓地特殊召唤。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,2))
 	e3:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -48,49 +48,49 @@ function s.initial_effect(c)
 	e3:SetOperation(s.spop)
 	c:RegisterEffect(e3)
 end
--- 效果①的发动条件：这张卡超量召唤成功
+-- ①效果的发动条件：检查这张卡是否为超量召唤出场
 function s.dmcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_XYZ)
 end
--- 效果①的发动准备：检查场上是否存在其他怪兽，并设置破坏的操作信息
+-- ①效果的发动检查与操作信息设置：获取场上除自身外的全部怪兽，确认至少存在1只
 function s.dmtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取场上除这张卡以外的所有怪兽
+	-- 获取双方怪兽区除这张卡以外的全部怪兽组成的卡片组
 	local g=Duel.GetMatchingGroup(nil,tp,LOCATION_MZONE,LOCATION_MZONE,e:GetHandler())
 	if chk==0 then return #g>0 end
-	-- 设置破坏的操作信息，目标为获取到的其他怪兽
+	-- 设置当前连锁操作信息：预计破坏场上除自身外的全部怪兽
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,#g,0,0)
 end
--- 效果①的处理：破坏场上除这张卡以外的所有怪兽
+-- ①效果的处理：获取场上除自身（若仍与效果关联则排除自身）外的全部怪兽并全部破坏
 function s.dmop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取场上除这张卡以外的所有怪兽（排除自身）
+	-- 获取双方怪兽区除这张卡以外的全部怪兽（通过aux.ExceptThisCard(e)排除仍关联的自身）
 	local g=Duel.GetMatchingGroup(nil,tp,LOCATION_MZONE,LOCATION_MZONE,aux.ExceptThisCard(e))
-	-- 破坏获取到的怪兽
+	-- 将场上其他怪兽全部以效果破坏
 	Duel.Destroy(g,REASON_EFFECT)
 end
--- 效果②的代价：取除这张卡的1个超量素材
+-- ②效果的发动代价：检查并取除这张卡1个超量素材
 function s.dscost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return c:CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	c:RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- 效果②的发动准备：选择场上1张魔法·陷阱卡作为对象，并设置破坏的操作信息
+-- ②效果的发动对象检查与选择：选取场上1张魔法·陷阱卡作为对象并设置破坏操作信息
 function s.dstg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsOnField() and chkc:IsType(TYPE_SPELL+TYPE_TRAP) end
-	-- 检查场上是否存在可以作为对象的魔法·陷阱卡
+	-- 发动检查：确认场上是否存在至少1张可作为对象的魔法·陷阱卡
 	if chk==0 then return Duel.IsExistingTarget(Card.IsType,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil,TYPE_SPELL+TYPE_TRAP) end
-	-- 提示玩家选择要破坏的卡
+	-- 向操作玩家发送选择提示：请选择要破坏的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 玩家选择场上1张魔法·陷阱卡作为效果对象
+	-- 让操作玩家从双方场上选择1张魔法·陷阱卡作为效果对象
 	local g=Duel.SelectTarget(tp,Card.IsType,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil,TYPE_SPELL+TYPE_TRAP)
-	-- 设置破坏的操作信息，目标为选择的对象卡
+	-- 设置当前连锁操作信息：预计破坏已选中的魔法·陷阱卡对象（数量1）
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
--- 效果②的处理：破坏作为对象的卡，若破坏成功且自身在场上表侧表示存在，则自身攻击力上升500
+-- ②效果的处理：破坏对象魔法·陷阱卡，若成功破坏且自身仍表侧在场并与效果关联，则自身攻击力上升500
 function s.dsop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果的对象卡
+	-- 获取本次效果指定的魔法·陷阱卡对象
 	local tc=Duel.GetFirstTarget()
-	-- 检查对象卡是否仍与效果相关联，将其破坏，并检查破坏是否成功以及自身是否仍在场上表侧表示存在
+	-- 确认对象仍关联且成功以效果破坏，同时自身仍与效果关联并处于表侧表示
 	if tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)>0 and c:IsRelateToEffect(e) and c:IsFaceup() then
 		-- 这张卡的攻击力上升500。
 		local e1=Effect.CreateEffect(c)
@@ -101,35 +101,35 @@ function s.dsop(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 	end
 end
--- 效果③的发动条件：这张卡在怪兽区域被破坏
+-- ③效果的发动条件：确认被破坏前位于怪兽区
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_MZONE)
 end
--- 过滤条件：墓地中可以特殊召唤的「炎王」怪兽
+-- 墓地特殊召唤过滤函数：筛选可特殊召唤的「炎王」(0x81)怪兽
 function s.filter(c,e,tp)
 	return c:IsSetCard(0x81) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果③的发动准备：获取被破坏时持有的超量素材数量，检查墓地是否有可特召的「炎王」怪兽，并设置特殊召唤的操作信息
+-- ③效果的发动检查：获取被破坏前持有的超量素材数量，确认大于0、自己怪兽区有空位且墓地有符合条件的「炎王」怪兽
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local ct=e:GetHandler():GetPreviousOverlayCountOnField()
-	-- 检查被破坏时持有的超量素材数量是否大于0，且自己场上是否有空余的怪兽区域
+	-- 发动检查：确认被破坏前超量素材数大于0且自己怪兽区至少有1个空位
 	if chk==0 then return ct>0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查自己墓地是否存在至少1只可以特殊召唤的「炎王」怪兽
+		-- 发动检查：确认自己墓地存在至少1只符合filter条件的「炎王」怪兽
 		and Duel.IsExistingMatchingCard(s.filter,tp,LOCATION_GRAVE,0,1,nil,e,tp) end
 	e:SetLabel(ct)
-	-- 设置特殊召唤的操作信息，目标为自己墓地的怪兽
+	-- 设置当前连锁操作信息：预计从自己墓地特殊召唤至少1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_GRAVE)
 end
--- 效果③的处理：从自己墓地选择最多等同于被破坏时持有素材数量的「炎王」怪兽特殊召唤
+-- ③效果的处理：从自己墓地选择最多有此前记录的超量素材数量的「炎王」怪兽特殊召唤（存在未检查青眼精灵龙59822133及未按空位限制上限的缺陷）
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上是否有空余的怪兽区域，若无则不处理
+	-- 若自己怪兽区没有可用空位则直接终止效果处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 提示玩家选择要特殊召唤的卡
+	-- 向操作玩家发送选择提示：请选择要特殊召唤的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 玩家从自己墓地选择1张以上、最多等同于被破坏时持有素材数量的「炎王」怪兽
+	-- 从自己墓地选择1至e:GetLabel()只「炎王」怪兽（缺陷：未先用Duel.GetLocationCount及青眼精灵龙59822133限制最大可选数量）
 	local g=Duel.SelectMatchingCard(tp,s.filter,tp,LOCATION_GRAVE,0,1,e:GetLabel(),nil,e,tp)
 	if #g>0 then
-		-- 将选择的怪兽表侧表示特殊召唤
+		-- 将选中的「炎王」怪兽表侧表示特殊召唤到自己怪兽区。脚本缺陷(YGO383)：上限为e:GetLabel()可多于1只，但未检查青眼精灵龙(59822133)生效时将上限缩减为1（也未对ft取math.min），会导致青眼精灵龙在场时可选2只以上却无法同时特召
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

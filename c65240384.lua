@@ -9,7 +9,7 @@ function c65240384.initial_effect(c)
 	e1:SetCode(EVENT_DAMAGE_STEP_END)
 	e1:SetOperation(c65240384.posop)
 	c:RegisterEffect(e1)
-	-- ①：只以里侧表示的这只怪兽1只为对象的魔法卡发动时发动。这张卡变成表侧守备表示，那个发动无效。
+	-- ①：只以里侧表示的这只怪兽1只为对象的魔法卡发动时发动。这张卡变成表侧守备表示，那个发动无效。【脚本缺陷/YGO402】e2是必发诱发即时效果(EFFECT_TYPE_QUICK_F)，在negop中调用了Duel.NegateActivation(ev)，但完全未调用e2:SetCategory(CATEGORY_NEGATE)，导致依赖CATEGORY_NEGATE检测发动无效类效果的判定无法识别该效果；应补充SetCategory(CATEGORY_NEGATE)（并通常在target中设置SetOperationInfo）。
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_QUICK_F)
 	e2:SetCode(EVENT_CHAINING)
@@ -19,31 +19,31 @@ function c65240384.initial_effect(c)
 	e2:SetOperation(c65240384.negop)
 	c:RegisterEffect(e2)
 end
--- 伤害步骤结束时的处理：这张卡是攻击对象且为守备表示并且仍与本次战斗关联时，将其变成表侧攻击表示。
+-- 执行②效果的不入连锁处理：在伤害步骤结束时，若这张卡是本次攻击对象、处于守备表示且仍与本次战斗关联，则将其变为表侧攻击表示
 function c65240384.posop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 确认这张卡是本次攻击的对象、处于守备表示、且仍与本次战斗关联（未在伤害计算后离场）。
+	-- 判断这张卡是否是本次攻击的目标、当前是否为守备表示，并且仍与本次战斗关联
 	if c==Duel.GetAttackTarget() and c:IsDefensePos() and c:IsRelateToBattle() then
-		-- 将这张卡变成表侧攻击表示。
+		-- 将这张卡的表示形式变更为表侧攻击表示
 		Duel.ChangePosition(c,POS_FACEUP_ATTACK)
 	end
 end
--- ①效果的发动条件：发动的连锁是取对象的魔法卡的发动，且对象只有1张、是这张卡本身、且这张卡处于里侧表示。
+-- 检查①效果的发动条件：当连锁发动的是取对象魔法卡的发动(EFFECT_TYPE_ACTIVATE)，且唯一的对象是处于里侧表示的这张卡时返回true
 function c65240384.negcon(e,tp,eg,ep,ev,re,r,rp)
 	if re:IsActiveType(TYPE_SPELL) and re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then
-		-- 取得当前连锁的效果对象卡片组。
+		-- 获取当前发动的连锁ev所指定的对象卡片组tg
 		local tg=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)
 		return tg:GetCount()==1 and tg:GetFirst()==e:GetHandler() and e:GetHandler():IsFacedown()
 	else
 		return false
 	end
 end
--- ①效果的处理：这张卡仍与这个效果关联并成功变成表侧守备表示后，将那次魔法卡的发动无效。
+-- 执行①效果处理：若这张卡仍与本效果关联，将其变为表侧守备表示；成功变更后，使连锁ev的魔法卡发动无效
 function c65240384.negop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 确认这张卡仍与这个效果关联，并尝试将其变成表侧守备表示（以实际变更成功为前提继续处理）。
+	-- 确认这张卡仍与本效果关联，尝试将其变更为表侧守备表示并判断是否变更成功
 	if c:IsRelateToEffect(e) and Duel.ChangePosition(c,POS_FACEUP_DEFENSE)>0 then
-		-- 将当前连锁中那次魔法卡的发动无效。
+		-- 使连锁ev（那张只以里侧表示的这张卡为对象的魔法卡）的发动无效【脚本缺陷/YGO402】e2未设置SetCategory(CATEGORY_NEGATE)，会导致检查CATEGORY_NEGATE分类的效果无法正确识别此发动无效效果，应在e2注册时补上e2:SetCategory(CATEGORY_NEGATE)并配合target中的SetOperationInfo。
 		Duel.NegateActivation(ev)
 	end
 end
