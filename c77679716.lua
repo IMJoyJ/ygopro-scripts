@@ -32,38 +32,39 @@ function c77679716.initial_effect(c)
 	e3:SetOperation(c77679716.damop)
 	c:RegisterEffect(e3)
 end
--- 过滤场上表侧表示的「超重武者」怪兽
+-- 装备对象过滤函数：筛选自己场上表侧表示的「超重武者」（0x9a）怪兽
 function c77679716.filter(c)
 	return c:IsFaceup() and c:IsSetCard(0x9a)
 end
--- 效果①的发动准备：检查魔陷区空位并选择自己场上1只「超重武者」怪兽作为对象
+-- 效果①的目标检测函数：检查魔陷区有空位且自己场上存在除自身外可作为装备对象的表侧「超重武者」怪兽
 function c77679716.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- [真实脚本缺陷/YGO304] chkc分支漏掉了排除本卡自身（and chkc~=e:GetHandler()），与同函数Duel.IsExistingTarget和Duel.SelectTarget均排除e:GetHandler()不一致；当暗迁士等转移对象的效果触发校验时，可能误将本卡自身设为装备对象导致自我装备异常，应修正为加上and chkc~=e:GetHandler()
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c77679716.filter(chkc) end
-	-- 在发动效果时，检查自己魔陷区是否有空余格子
+	-- 检查自己魔陷区是否有至少1个可用空位放置装备卡
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 并检查自己场上是否存在除自身以外的表侧表示「超重武者」怪兽
+		-- 检查自己怪兽区是否存在除自身（e:GetHandler()）外至少1只满足filter的可取对象怪兽
 		and Duel.IsExistingTarget(c77679716.filter,tp,LOCATION_MZONE,0,1,e:GetHandler()) end
-	-- 提示玩家选择要装备的怪兽
+	-- 向玩家发送提示消息：请选择要装备的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选择自己场上1只表侧表示的「超重武者」怪兽作为效果对象
+	-- 让玩家从自己怪兽区选择1只除自身外的表侧「超重武者」怪兽作为装备对象
 	Duel.SelectTarget(tp,c77679716.filter,tp,LOCATION_MZONE,0,1,1,e:GetHandler())
 end
--- 效果①的处理：将自身作为装备卡装备给目标怪兽，并适用守备力下降1000的效果
+-- 效果①的处理函数：确认自身与对象状态有效后将自身当作装备卡装备给目标怪兽，并附加装备限制与守备力下降1000的效果
 function c77679716.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
 	if c:IsLocation(LOCATION_MZONE) and c:IsFacedown() then return end
-	-- 获取作为装备对象的目标怪兽
+	-- 获取发动时指定的装备对象怪兽
 	local tc=Duel.GetFirstTarget()
-	-- 检查魔陷区是否有空位，以及目标怪兽是否仍由自己控制、是否表侧表示、是否仍与效果相关联
+	-- 若处理时自己魔陷区无空位、对象控制权变更、变为里侧表示或与本效果失去关联，则将本卡送去墓地并中止装备
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 or tc:IsControler(1-tp) or tc:IsFacedown() or not tc:IsRelateToEffect(e) then
-		-- 若无法装备，则将这张卡送去墓地
+		-- 不满足装备条件时以效果原因将自身送去墓地
 		Duel.SendtoGrave(c,REASON_EFFECT)
 		return
 	end
-	-- 将这张卡作为装备卡装备给目标怪兽
+	-- 将本卡作为自己魔陷区的装备卡装备给目标怪兽tc
 	Duel.Equip(tp,c,tc)
-	-- 当作...装备卡使用给那只自己怪兽装备
+	-- 设置装备对象限制：仅限「超重武者」怪兽
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_EQUIP_LIMIT)
@@ -71,7 +72,7 @@ function c77679716.eqop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 	e1:SetValue(c77679716.eqlimit)
 	c:RegisterEffect(e1)
-	-- 守备力下降1000
+	-- 给那只自己怪兽装备，当作守备力下降1000的装备卡使用。
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_EQUIP)
 	e2:SetCode(EFFECT_UPDATE_DEFENSE)
@@ -79,45 +80,45 @@ function c77679716.eqop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 	c:RegisterEffect(e2)
 end
--- 限制这张卡只能装备给「超重武者」怪兽
+-- 装备对象限制函数：仅允许「超重武者」（0x9a）怪兽作为装备对象
 function c77679716.eqlimit(e,c)
 	return c:IsSetCard(0x9a)
 end
--- 过滤墓地中可以作为Cost除外的「超重武者装留 破坏铠」
+-- 效果②的cost筛选函数：筛选卡名为77679716（超重武者装留 破坏铠）且可作为cost除外的卡
 function c77679716.cfilter(c)
 	return c:IsCode(77679716) and c:IsAbleToRemoveAsCost()
 end
--- 效果②的Cost处理：将自己墓地中所有的「超重武者装留 破坏铠」全部除外
+-- 效果②的发动代价函数：检查墓地自身可否作为cost除外，发动时把墓地全部同名卡一并表侧除外
 function c77679716.damcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToRemoveAsCost() end
-	-- 获取自己墓地中所有的「超重武者装留 破坏铠」
+	-- 获取自己墓地中全部满足c77679716.cfilter条件的卡（含本卡）
 	local g=Duel.GetMatchingGroup(c77679716.cfilter,tp,LOCATION_GRAVE,0,nil)
-	-- 将这些卡全部表侧表示除外
+	-- 将取得的全部同名卡以表侧表示、REASON_COST原因除外
 	Duel.Remove(g,POS_FACEUP,REASON_COST)
 end
--- 过滤场上表侧表示、且当前守备力低于原本守备力的「超重武者」怪兽
+-- 效果②的目标筛选函数：筛选表侧表示、卡名含「超重武者」且当前守备力低于原本守备力的怪兽
 function c77679716.damfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x9a) and c:GetDefense()<c:GetBaseDefense()
 end
--- 效果②的发动准备：选择1只守备力比原本守备力低的「超重武者」怪兽作为对象，并声明伤害效果
+-- 效果②的目标检测与选择函数：检查双方场上存在守备力低于原本守备力的「超重武者」怪兽并设为对象
 function c77679716.damtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c77679716.damfilter(chkc) end
-	-- 在发动效果时，检查场上是否存在守备力低于原本守备力的「超重武者」怪兽
+	-- 检查双方怪兽区是否存在至少1只满足c77679716.damfilter的可取对象怪兽
 	if chk==0 then return Duel.IsExistingTarget(c77679716.damfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
-	-- 提示玩家选择表侧表示的怪兽
+	-- 向玩家发送提示消息：请选择表侧表示的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 选择场上1只守备力低于原本守备力的「超重武者」怪兽作为效果对象
+	-- 让玩家从双方怪兽区选择1只守备力低于原本守备力的表侧「超重武者」怪兽作为对象
 	Duel.SelectTarget(tp,c77679716.damfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
-	-- 设置效果处理信息：给与对方玩家伤害
+	-- 登记效果信息：将给与对方玩家效果伤害（具体数值于效果处理时计算）
 	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,0)
 end
--- 效果②的处理：给与对方目标怪兽当前守备力与原本守备力差值的伤害
+-- 效果②的处理函数：若目标怪兽仍表侧且与本效果有关联，则计算其守备力与原本守备力的差值并给予对方等量效果伤害
 function c77679716.damop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取作为伤害计算基准的目标怪兽
+	-- 获取发动时指定的目标怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		local val=math.abs(tc:GetDefense()-tc:GetBaseDefense())
-		-- 给与对方玩家相应的效果伤害
+		-- 以REASON_EFFECT原因给予对方玩家val点效果伤害
 		Duel.Damage(1-tp,val,REASON_EFFECT)
 	end
 end

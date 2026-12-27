@@ -27,39 +27,39 @@ function c75886890.initial_effect(c)
 	e2:SetOperation(c75886890.eqop2)
 	c:RegisterEffect(e2)
 end
--- 判断这张卡是否从怪兽区域送去墓地
+-- ①效果发动条件：检查这张卡送去墓地之前的位置是否为怪兽区域。
 function c75886890.eqcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousLocation(LOCATION_MZONE)
 end
--- 检查并支付500基本分
+-- ①效果代价函数：检查玩家能否支付500基本分，并在发动时支付。
 function c75886890.eqcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在发动准备阶段，检查玩家是否能支付500基本分
+	-- 检查发动玩家是否能支付500点基本分。
 	if chk==0 then return Duel.CheckLPCost(tp,500) end
-	-- 支付500基本分
+	-- 让发动玩家支付500点基本分作为发动代价。
 	Duel.PayLPCost(tp,500)
 end
--- 检查魔法与陷阱区域是否有空位，以及自己场上是否存在可以成为效果对象的表侧表示怪兽
+-- ①效果发动对象检查函数：检查自己魔陷区是否有空位且自己场上存在可成为对象的表侧表示怪兽。
 function c75886890.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and chkc:IsFaceup() end
-	-- 在发动准备阶段，检查自己的魔法与陷阱区域是否有空位
+	-- 检查自己魔法与陷阱区域是否有至少1个可用空格用于当作装备卡置入。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 并且检查自己场上是否存在可以成为效果对象的表侧表示怪兽
+		-- 并检查自己怪兽区域是否存在至少1只可成为对象的表侧表示怪兽。
 		and Duel.IsExistingTarget(Card.IsFaceup,tp,LOCATION_MZONE,0,1,nil) end
-	-- 提示玩家选择要装备的卡
+	-- 提示发动玩家选择要装备的目标怪兽。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选择自己场上1只表侧表示怪兽作为效果对象
+	-- 从自己怪兽区选择1只表侧表示怪兽作为本效果的取对象目标。
 	Duel.SelectTarget(tp,Card.IsFaceup,tp,LOCATION_MZONE,0,1,1,nil)
 end
--- 将这张卡作为装备卡装备给作为对象的怪兽，并设置装备限制
+-- ①效果结算函数：若此卡与对象怪兽均与效果有联系且对象表侧表示，则将此卡当作装备卡装备给该怪兽，并赋予装备对象限制。
 function c75886890.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取作为效果对象的怪兽
+	-- 获取①效果发动时选取的1只自己表侧表示怪兽对象。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc:IsFaceup() and tc:IsRelateToEffect(e) then
-		-- 将这张卡作为装备卡装备给目标怪兽
+		-- 将墓地中的这张卡当作装备卡装备给目标怪兽。
 		Duel.Equip(tp,c,tc)
-		-- 这张卡当作装备卡使用给那只自己怪兽装备。
+		-- 为当作装备卡使用的这张卡注册装备对象限制：只允许装备给自己场上的怪兽。
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_EQUIP_LIMIT)
@@ -69,41 +69,41 @@ function c75886890.eqop(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 	end
 end
--- 限制这张卡只能装备给自己的怪兽
+-- 装备限制回调函数：限定只有控制者为该装备卡持有玩家(tp)的怪兽才能装备。
 function c75886890.eqlimit(e,c)
 	local tp=e:GetHandlerPlayer()
 	return c:IsControler(tp)
 end
--- 将当作装备卡使用的这张卡送去墓地作为发动的代价，并记录原本装备的怪兽
+-- ②效果代价函数：检查此卡能否作为代价送去墓地，在送墓前用 LabelObject 记录当前装备怪兽并将自身送去墓地。
 function c75886890.eqcost2(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToGraveAsCost() end
 	e:SetLabelObject(e:GetHandler():GetEquipTarget())
-	-- 将作为代价的这张卡送去墓地
+	-- 将当作装备卡使用的这张卡作为代价送去墓地。
 	Duel.SendtoGrave(e:GetHandler(),REASON_COST)
 end
--- 过滤出自己墓地中可以装备给指定怪兽的装备魔法卡
+-- 过滤函数：筛选类型为装备魔法且能合法装备给指定怪兽 ec 的卡片；【脚本缺陷/YGO382】缺少 not c:IsForbidden() 校验。
 function c75886890.filter2(c,ec)
 	return c:IsType(TYPE_EQUIP) and c:CheckEquipTarget(ec)
 end
--- 选择自己墓地1张可以装备给原本装备怪兽的装备魔法卡作为效果对象
+-- ②效果发动对象检查函数：从自己墓地选择1张当前/此前装备怪兽可以装备的装备魔法卡为对象，并为该装备怪兽建立效果联系。
 function c75886890.eqtg2(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local ec=e:GetHandler():GetEquipTarget()
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c75886890.filter2(chkc,ec) end
-	-- 在发动准备阶段，检查是否存在原本装备的怪兽，以及自己墓地中是否存在可以装备给该怪兽的装备魔法卡
+	-- 检查此前记录的装备怪兽 ec 存在，且自己墓地存在至少1张符合 filter2 的可取对象装备魔法卡。
 	if chk==0 then return ec and Duel.IsExistingTarget(c75886890.filter2,tp,LOCATION_GRAVE,0,1,nil,ec) end
-	-- 提示玩家选择一张装备魔法卡
+	-- 提示发动玩家从墓地选择1张装备魔法卡。
 	Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(75886890,2))  --"请选择一张装备魔法卡"
-	-- 选择自己墓地1张符合条件的装备魔法卡作为效果对象
+	-- 从自己墓地选择1张装备怪兽 ec 可以装备的装备魔法卡作为取对象目标。
 	Duel.SelectTarget(tp,c75886890.filter2,tp,LOCATION_GRAVE,0,1,1,nil,e:GetLabelObject())
 	e:GetLabelObject():CreateEffectRelation(e)
 end
--- 将作为对象的装备魔法卡装备给原本装备的怪兽
+-- ②效果结算函数：取出对象装备魔法卡与记录的装备怪兽 ec，若对象卡仍与效果有联系则将其装备给 ec；【脚本缺陷/YGO382】缺少 not tc:IsForbidden() 校验。
 function c75886890.eqop2(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取作为效果对象的装备魔法卡
+	-- 获取②效果发动时选取的1张墓地装备魔法卡对象。
 	local tc=Duel.GetFirstTarget()
 	local ec=e:GetLabelObject()
 	if tc:IsRelateToEffect(e) then
-		-- 将作为对象的装备魔法卡装备给原本装备的怪兽
+		-- 【真实脚本缺陷/YGO382】从墓地等场外位置经 Duel.Equip 置入场上装备时，filter2 与 eqop2 均缺少 not c:IsForbidden() 校验；ocgcore 的 field::equip 与 CheckEquipTarget 均不检查 STATUS_FORBIDDEN，违背禁止令相关裁定(fid=14185/14310)，应补上 not c:IsForbidden()（且顺带宜校验 ec 是否仍表侧与效果有联系）。
 		Duel.Equip(tp,tc,ec)
 	end
 end

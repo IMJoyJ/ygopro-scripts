@@ -13,7 +13,7 @@ function c77116346.initial_effect(c)
 	e1:SetTarget(c77116346.target)
 	e1:SetOperation(c77116346.activate)
 	c:RegisterEffect(e1)
-	-- ②：1回合1次，「雾动机龙」卡从场上表侧表示加入自己的额外卡组的场合发动。那1张卡加入手卡。
+	-- ②：1回合1次，「雾动机龙」卡从场上表侧表示加入自己的额外卡组的场合发动。那1张卡加入手卡。【脚本缺陷/YGO402】效果e2漏写e2:SetCategory(CATEGORY_TOHAND)，尽管thtg已设置CATEGORY_TOHAND的SetOperationInfo，但缺失SetCategory会导致依赖静态分类的判定无法识别回收手卡效果
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F)
 	e2:SetCode(EVENT_TO_DECK)
@@ -24,59 +24,59 @@ function c77116346.initial_effect(c)
 	e2:SetOperation(c77116346.thop)
 	c:RegisterEffect(e2)
 end
--- 过滤卡组中满足“雾动机龙”怪兽且能加入手牌的卡
+-- 定义检索筛选函数：卡名带有「雾动机龙」（0xd8）的怪兽卡且可以加入手卡
 function c77116346.filter(c)
 	return c:IsSetCard(0xd8) and c:IsType(TYPE_MONSTER) and c:IsAbleToHand()
 end
--- 效果①发动的目标检查与操作信息设置
+-- 定义发动时的检查与信息登记函数：确认卡组有可检索的「雾动机龙」怪兽并登记操作信息
 function c77116346.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己卡组是否存在至少1张满足过滤条件的“雾动机龙”怪兽
+	-- 发动时检查自己卡组中是否存在满足条件的「雾动机龙」怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c77116346.filter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置操作信息，表示该效果包含从卡组将1张卡加入手牌的处理
+	-- 登记操作信息，预计从自己卡组把1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果①的发动时效果处理（从卡组选择1只“雾动机龙”怪兽加入手牌并给对方确认）
+-- 定义发动时的效果处理函数：从卡组选1只「雾动机龙」怪兽加入手卡并给对方确认
 function c77116346.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要加入手牌的卡
+	-- 提示自己选择要加入手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组选择1张满足过滤条件的“雾动机龙”怪兽
+	-- 让自己从卡组选择1只满足条件的「雾动机龙」怪兽
 	local g=Duel.SelectMatchingCard(tp,c77116346.filter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选择的卡因效果加入玩家手牌
+		-- 将选中的「雾动机龙」怪兽以效果原因加入持有者手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 给对方玩家确认加入手牌的卡
+		-- 向对方展示加入手卡的卡片
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 过滤从场上表侧表示加入自己额外卡组的“雾动机龙”卡
+-- 定义回收筛选函数：表侧表示、当前控制者为自己、位于额外卡组、卡名带有「雾动机龙」（0xd8）且之前位于场上的卡
 function c77116346.thfilter(c,tp)
 	return c:IsFaceup() and c:IsControler(tp) and c:IsLocation(LOCATION_EXTRA) and c:IsSetCard(0xd8)
 		and c:IsPreviousLocation(LOCATION_ONFIELD)
 end
--- 效果②的触发条件（检查是否有满足条件的“雾动机龙”卡加入额外卡组）
+-- 定义触发条件函数：事件组eg中存在满足从场上表侧加入自己额外卡组的「雾动机龙」卡
 function c77116346.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(c77116346.thfilter,1,nil,tp)
 end
--- 效果②的发动准备（筛选出满足条件的卡并设为效果对象，设置加入手牌的操作信息）
+-- 定义触发效果的发动处理函数：允许必发发动，筛选符合条件的卡并设置为连锁对象及登记回手操作信息
 function c77116346.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local g=eg:Filter(c77116346.thfilter,nil,tp)
-	-- 将满足条件的卡设为当前连锁的效果对象
+	-- 将筛选出的卡片组g设置为当前连锁的对象（广义对象，供处理时判定联系）
 	Duel.SetTargetCard(g)
-	-- 设置操作信息，表示该效果包含将目标卡片加入手牌的处理
+	-- 登记操作信息，表示预计从g中把1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
 end
--- 效果②的效果处理（将成为效果对象且仍存在于额外卡组的1张“雾动机龙”卡加入手牌并给对方确认）
+-- 定义触发效果的处理函数：筛选仍与效果保持联系的对象卡，从中选1张加入手卡并给对方确认
 function c77116346.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中仍与该效果相关的对象卡片
+	-- 从连锁对象中筛选出仍与本效果保持联系的卡组成卡片组g
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
-	-- 提示玩家选择要加入手牌的卡
+	-- 提示自己选择要加入手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
 	local rg=g:Select(tp,1,1,nil)
 	if rg:GetCount()>0 then
-		-- 将选中的卡因效果加入玩家手牌
+		-- 将选中的1张卡以效果原因加入持有者手卡。【脚本缺陷/YGO402】此处调用Duel.SendtoHand且thtg已设SetOperationInfo(0,CATEGORY_TOHAND,...)，但效果e2未设置e2:SetCategory(CATEGORY_TOHAND)，漏标分类可能导致依赖SetCategory判定的效果或工具无法识别e2为回手卡效果，应在e2初始化时补写e2:SetCategory(CATEGORY_TOHAND)
 		Duel.SendtoHand(rg,nil,REASON_EFFECT)
-		-- 给对方玩家确认加入手牌的卡
+		-- 向对方展示加入手卡的卡片
 		Duel.ConfirmCards(1-tp,rg)
 	end
 end

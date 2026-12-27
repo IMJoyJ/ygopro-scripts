@@ -6,9 +6,9 @@
 -- ③：这个回合的第2次的攻击宣言时才能发动。这张卡攻击力上升2500，得到以下效果。
 -- ●这张卡战斗破坏怪兽送去墓地时才能发动。那只怪兽在自己场上特殊召唤。
 local s,id,o=GetID()
--- 注册“No.39 光之使者 希望皇 霍普”的卡片效果：注册XYZ召唤手续，不会被「No.」以外怪兽战破的效果①，去除超量素材使己方1只怪兽本回合仅1次不被破坏的效果②，攻击宣言次数全局监测，以及第2次攻击宣言时自身增攻并获得战破特召效果的诱发效果③。
+-- 初始化卡片：设置4星怪兽×2的超量召唤手续与苏生限制，注册①战斗破坏抗性、②取除素材赋予破坏抗性、③第2次攻击宣言时加攻并赋予苏生效果，并注册全局攻击宣言计数效果
 function s.initial_effect(c)
-	-- 为卡片添加XYZ召唤手续：需要2只4星怪兽作为超量素材。
+	-- 为这张卡添加超量召唤手续：4星怪兽×2
 	aux.AddXyzProcedure(c,nil,4,2)
 	c:EnableReviveLimit()
 	-- ①：这张卡不会被和「No.」怪兽以外的怪兽的战斗破坏。
@@ -44,46 +44,47 @@ function s.initial_effect(c)
 	c:RegisterEffect(e3)
 	if not s.global_check then
 		s.global_check=true
-		-- ②：自己·对方回合，把这张卡1个超量素材取除，以自己场上1只怪兽为对象才能发动。那只怪兽在这个回合只有1次不会被战斗·效果破坏。/③：这个回合的第2次的攻击宣言时才能发动。这张卡攻击力上升2500，得到以下效果。
+		-- ●这张卡战斗破坏怪兽送去墓地时才能发动。那只怪兽在自己场上特殊召唤。（同时注册全局攻击宣言事件监听ge1以统计本回合攻击宣言次数）
 		local ge1=Effect.CreateEffect(c)
 		ge1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 		ge1:SetCode(EVENT_ATTACK_ANNOUNCE)
 		ge1:SetOperation(s.checkop)
-		-- 将全局效果注册给系统，用于监测每回合的攻击宣言次数。
+		-- 全局注册攻击宣言监听效果ge1，用于统计当回合已发生的攻击宣言次数
 		Duel.RegisterEffect(ge1,0)
 	end
 end
--- 设置该超量怪兽的「No.」编号为39。
+-- 在辅助表aux.xyz_number中登记本卡的「No.」编号为39
 aux.xyz_number[76504386]=39
--- 攻击宣言时的全局监听回调函数：每次发生攻击宣言时，为双方玩家注册一个持续到回合结束的标识效果以记录宣言次数。
+-- 全局攻击宣言处理函数：每次攻击宣言时为双方玩家登记回合结束重置的标识效果
 function s.checkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 为当前回合玩家注册一个在回合结束时重置的标记效果（表示该回合已进行过攻击宣言）。
+	-- 为玩家tp注册1个持续到回合结束的标识效果（id），记录本回合攻击宣言次数
 	Duel.RegisterFlagEffect(tp,id,RESET_PHASE+PHASE_END,0,1)
-	-- 为当前回合的对方玩家注册一个在回合结束时重置的标记效果。
+	-- 为对方玩家1-tp注册1个持续到回合结束的标识效果（id），记录本回合攻击宣言次数
 	Duel.RegisterFlagEffect(1-tp,id,RESET_PHASE+PHASE_END,0,1)
 end
--- 战破抗性的数值判定函数：排除持有「No.」字段（0x48）的怪兽（即只对「No.」怪兽以外的怪兽生效）。
+-- 战斗破坏抗性判定函数：与卡名不含「No.」（0x48）的怪兽战斗时不会被破坏
 function s.indes(e,c)
 	return not c:IsSetCard(0x48)
 end
--- 效果②的发动代价（Cost）：取除这张卡的1个超量素材。
+-- ②效果代价函数：检查并取除这张卡的1个超量素材
 function s.indcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- 效果②的发动准备（Target）：选择己方场上1只怪兽作为效果对象。
+-- ②效果对象函数：检查并选择自己场上1只怪兽作为对象（注：第62行chkc校验存在缺失位置限定缺陷）
 function s.indtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【真实脚本缺陷/YGO304】对象转移校验仅判断chkc:IsControler(tp) and chkc:IsType(TYPE_MONSTER)，缺少位置限定chkc:IsLocation(LOCATION_MZONE)，与下方IsExistingTarget/SelectTarget限定的自己怪兽区（aux.TRUE）不一致；暗迁士等转移对象效果可能将对象非法转移至墓地/手卡/除外区/魔陷区中控制者为tp的怪兽卡上，违背卡文「自己场上1只怪兽」，应改为return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp)
 	if chkc then return chkc:IsControler(tp) and chkc:IsType(TYPE_MONSTER) end
-	-- 效果发动判定：检查己方场上是否存在至少1只怪兽可以成为效果对象。
+	-- 发动前检查（chk==0）自己场上（LOCATION_MZONE）是否存在至少1只可成为对象的怪兽
 	if chk==0 then return Duel.IsExistingTarget(aux.TRUE,tp,LOCATION_MZONE,0,1,nil) end
-	-- 给玩家显示“选择效果的对象”的系统提示信息。
+	-- 向玩家tp发送提示消息：请选择效果的对象
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)  --"请选择效果的对象"
-	-- 让玩家选择自己怪兽区域的1只怪兽作为效果对象，同时将其设置为当前连锁的对象卡。
+	-- 让玩家tp选择自己场上1只怪兽作为对象
 	Duel.SelectTarget(tp,aux.TRUE,tp,LOCATION_MZONE,0,1,1,nil)
 end
--- 效果②的效果处理（Operation）：若对象怪兽仍在场上且与连锁相关，为其注册一个在回合结束前有效的“只有1次不会被战斗·效果破坏”的抗性效果。
+-- ②效果处理函数：给目标怪兽赋予本回合只有1次不会被战斗·效果破坏的永续效果
 function s.indop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果发动阶段所选择的需要赋予破坏抗性的己方对象怪兽。
+	-- 获取当前连锁的对象卡tc
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToChain() then
 		-- 那只怪兽在这个回合只有1次不会被战斗·效果破坏。
@@ -97,20 +98,20 @@ function s.indop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e1)
 	end
 end
--- 抗性的伤害与效果判定函数：当抗性判定原因为战斗破坏或效果破坏时生效。
+-- 破坏抗性判定值函数：破坏原因包含战斗破坏（REASON_BATTLE）或效果破坏（REASON_EFFECT）时返回true
 function s.valcon(e,re,r,rp)
 	return bit.band(r,REASON_BATTLE+REASON_EFFECT)~=0
 end
--- 效果③的发动条件：当前为这个回合的第2次攻击宣言时。
+-- ③效果发动条件函数：判断当前是否为本回合的第2次攻击宣言
 function s.atkcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断当前玩家在全局环境下已注册有1次攻击宣言标识（表明当前是本回合的第2次攻击宣言）。
+	-- 检测本回合已记录的攻击宣言标识数是否等于1（即当前正处于第2次攻击宣言）
 	return Duel.GetFlagEffect(tp,id)==1
 end
--- 效果③的发动准备（Target）：直接返回真以允许效果发动。
+-- ③效果目标函数：发动前检查固定返回true
 function s.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 end
--- 效果③的效果处理（Operation）：若自身仍在场上且表侧表示，则攻击力上升2500；并且如果自身未处于其他反转改变状态，则赋予自身一个在攻击破坏对方怪兽送去墓地时可以发动、将那只怪兽在己方场上特殊召唤的诱发效果。
+-- ③效果处理函数：提升这张卡2500攻击力，若未受到攻击力变动反转影响则赋予战斗破坏送墓时苏生对方怪兽的效果
 function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToChain() then
@@ -128,7 +129,7 @@ function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 			e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
 			e2:SetCode(EVENT_BATTLE_DESTROYING)
 			e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
-			-- 设置新增效果的发动条件：自身战斗破坏对方怪兽且那只怪兽被送去墓地。
+			-- 设置获得效果的发动条件为aux.bdgcon：自身与战斗有关且被战斗破坏的怪兽已送去墓地
 			e2:SetCondition(aux.bdgcon)
 			e2:SetTarget(s.sptg)
 			e2:SetOperation(s.spop)
@@ -138,27 +139,27 @@ function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 end
--- 新增效果的发动准备（Target）：检查主要怪兽区域是否有空位，以及被战破的怪兽是否在墓地且可特殊召唤；将该被战破的怪兽设为连锁对象，并设置特殊召唤的操作信息。
+-- 获得效果的目标函数：检查并记录被战斗破坏的怪兽bc为处理对象并登记特殊召唤信息
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local bc=e:GetHandler():GetBattleTarget()
 	if chk==0 then
-		-- 效果发动判定：检查己方主要怪兽区域是否还有可用的空位。
+		-- 发动前检查（chk==0）自己主要怪兽区是否有至少1个空位
 		return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 			and bc:IsLocation(LOCATION_GRAVE)
 			and bc:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP)
 	end
-	-- 将战斗破坏的对方怪兽设置为当前连锁的对象卡。
+	-- 将战斗破坏送去墓地的怪兽bc设置为当前连锁的对象（不取对象）
 	Duel.SetTargetCard(bc)
-	-- 设置操作信息：特殊召唤被选为对象的被战破怪兽。
+	-- 登记当前连锁的特殊召唤操作信息（CATEGORY_SPECIAL_SUMMON），目标为bc
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,bc,1,0,0)
 end
--- 新增效果的效果处理（Operation）：若对象怪兽仍在墓地且不受“王家长眠之谷”影响，将其在己方场上特殊召唤。
+-- 获得效果的处理函数：将目标怪兽特殊召唤到自己场上
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取连锁对象（即被战斗破坏并送去墓地的对方怪兽）。
+	-- 获取当前连锁的对象卡tc
 	local tc=Duel.GetFirstTarget()
-	-- 检查该怪兽是否仍与连锁相关，且在不受“王家长眠之谷”影响的情况下执行后续效果。
+	-- 检查tc是否仍与当前连锁有联系，且满足王家长眠之谷相关过滤（不受墓地封锁影响）
 	if tc:IsRelateToChain() and aux.NecroValleyFilter()(tc) then
-		-- 将该怪兽以表侧表示特殊召唤到发动者的场上。
+		-- 将目标怪兽tc以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
