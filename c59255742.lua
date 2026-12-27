@@ -5,12 +5,12 @@
 -- ②：对方把怪兽特殊召唤时，把自己场上1只战士族·地属性的同调怪兽解放才能发动。得到那些怪兽的控制权。
 -- ③：表侧表示的这张卡从场上离开的场合发动。自己场上的全部怪兽的控制权回归原本持有者。
 function c59255742.initial_effect(c)
-	-- 开启全局洗脑解除标记检测（用于处理控制权回归原本持有者的效果）。
+	-- 启用全局标记 GLOBALFLAG_BRAINWASHING_CHECK，用于支持③效果通过 EFFECT_REMOVE_BRAINWASHING 将控制权归还原本持有者的检测机制
 	Duel.EnableGlobalFlag(GLOBALFLAG_BRAINWASHING_CHECK)
 	c:EnableReviveLimit()
-	-- 为这张卡添加融合召唤手续，需要2个满足过滤条件ffilter的怪兽作为素材。
+	-- 注册融合召唤手续：需要 2 只满足 ffilter（战士族·地属性的同调怪兽）的怪兽作为融合素材，且允许使用替代融合素材（insf=true）
 	aux.AddFusionProcFunRep(c,c59255742.ffilter,2,true)
-	-- ①：这张卡或者原本持有者是对方的自己怪兽战斗破坏对方怪兽送去墓地时才能发动。破坏的那只怪兽在自己场上特殊召唤。
+	-- ①：这张卡或者原本持有者是对方的自己怪兽战斗破坏对方怪兽送去墓地时才能发动。破坏的那只怪兽在自己场上特殊召唤。（此为本卡自身战斗破坏场合的诱发选发效果）
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e1:SetCode(EVENT_BATTLE_DESTROYING)
@@ -19,7 +19,7 @@ function c59255742.initial_effect(c)
 	e1:SetTarget(c59255742.sptg)
 	e1:SetOperation(c59255742.spop)
 	c:RegisterEffect(e1)
-	-- ①：这张卡或者原本持有者是对方的自己怪兽战斗破坏对方怪兽送去墓地时才能发动。破坏的那只怪兽在自己场上特殊召唤。
+	-- ①：这张卡或者原本持有者是对方的自己怪兽战斗破坏对方怪兽送去墓地时才能发动。破坏的那只怪兽在自己场上特殊召唤。（此为原本持有者是对方的自己怪兽战斗破坏对方怪兽场合的诱发选发效果）
 	local e2=Effect.CreateEffect(c)
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
@@ -29,7 +29,7 @@ function c59255742.initial_effect(c)
 	e2:SetTarget(c59255742.sptg2)
 	e2:SetOperation(c59255742.spop)
 	c:RegisterEffect(e2)
-	-- ②：对方把怪兽特殊召唤时，把自己场上1只战士族·地属性的同调怪兽解放才能发动。得到那些怪兽的控制权。
+	-- ②：对方把怪兽特殊召唤时，把自己场上1只战士族·地属性的同调怪兽解放才能发动。得到那些怪兽的控制权。（注意 target 第97行与 operation 第103行漏传 LOCATION_REASON_CONTROL，属真实缺陷）
 	local e3=Effect.CreateEffect(c)
 	e3:SetCategory(CATEGORY_CONTROL)
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
@@ -49,112 +49,112 @@ function c59255742.initial_effect(c)
 	c:RegisterEffect(e4)
 end
 c59255742.material_type=TYPE_SYNCHRO
--- 融合素材过滤条件：地属性、战士族且是同调怪兽。
+-- 融合素材与②效果解放代价共用的过滤函数：检查卡片是否为地属性、战士族、同调怪兽
 function c59255742.ffilter(c)
 	return c:IsFusionAttribute(ATTRIBUTE_EARTH) and c:IsRace(RACE_WARRIOR) and c:IsFusionType(TYPE_SYNCHRO)
 end
--- 效果①（自身战破）的发动条件：自身在战斗中，且被破坏的对方怪兽被送去墓地。
+-- 自身①效果的发动条件函数：确认本卡仍在战斗关系中且非里侧表示，并且战斗对象已在墓地且为怪兽卡
 function c59255742.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local bc=c:GetBattleTarget()
 	if not c:IsRelateToBattle() or c:IsFacedown() then return false end
 	return bc:IsLocation(LOCATION_GRAVE) and bc:IsType(TYPE_MONSTER)
 end
--- 效果①（原本持有者是对方的自己怪兽战破）的发动条件：战斗破坏对方怪兽的怪兽由自己控制但原本持有者是对方，且被破坏的怪兽送去墓地。
+-- 他卡①效果的发动条件函数：仅当同时被战破的怪兽为 1 只、破坏者（ReasonCard）控制者为自己且原本持有者为对方，且被破坏怪兽为因战斗送去墓地的怪兽时成立
 function c59255742.spcon2(e,tp,eg,ep,ev,re,r,rp)
 	local tc=eg:GetFirst()
 	local rc=tc:GetReasonCard()
 	return eg:GetCount()==1 and rc:IsControler(tp) and rc:GetOwner()~=tp
 		and tc:IsType(TYPE_MONSTER) and tc:IsReason(REASON_BATTLE) and tc:IsLocation(LOCATION_GRAVE)
 end
--- 效果①（自身战破）的靶向/发动检查：检查自己场上是否有空怪兽位，且被破坏的怪兽是否可以特殊召唤。
+-- 自身①效果的发动检查与目标设置：检查自己怪兽区有空位且战斗对象怪兽能正常特殊召唤，将其记录为连锁对象并设置特殊召唤操作信息
 function c59255742.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local bc=e:GetHandler():GetBattleTarget()
-	-- 检查自己场上是否有可用的怪兽区域。
+	-- 在发动合法性检查时，确认自己主要怪兽区至少有 1 个可用空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and bc:IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 将战斗破坏的怪兽设为效果处理的对象。
+	-- 将战斗对象怪兽设置为当前连锁的对象（广义对象，不取对象效果的记录方式）
 	Duel.SetTargetCard(bc)
-	-- 设置特殊召唤的操作信息，包含对象怪兽和数量1。
+	-- 设置当前连锁的操作信息：将特殊召唤该战斗对象怪兽 1 只
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,bc,1,0,0)
 end
--- 效果①（原本持有者是对方的自己怪兽战破）的靶向/发动检查：检查自己场上是否有空怪兽位，且被破坏的怪兽是否可以特殊召唤。
+-- 他卡①效果的发动检查与目标设置：取得被战破怪兽及其破坏者并核对空位与可特殊召唤性，设置为连锁对象及操作信息
 function c59255742.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	local tc=eg:GetFirst()
 	local rc=tc:GetReasonCard()
 	local bc=rc:GetBattleTarget()
-	-- 检查自己场上是否有可用的怪兽区域。
+	-- 在发动合法性检查时，确认自己主要怪兽区至少有 1 个可用空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and bc:IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 将战斗破坏的怪兽设为效果处理的对象。
+	-- 将战斗对象怪兽设置为当前连锁的对象
 	Duel.SetTargetCard(bc)
-	-- 设置特殊召唤的操作信息，包含对象怪兽 and 数量1。
+	-- 设置当前连锁的操作信息：将特殊召唤该战斗对象怪兽 1 只
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,bc,1,0,0)
 end
--- 效果①的特殊召唤效果处理。
+-- ①效果处理函数（两段共用）：取得连锁对象怪兽，若其仍与本效果有联系则在自己场上表侧表示特殊召唤
 function c59255742.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前效果处理的对象怪兽。
+	-- 获取当前连锁中记录的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己场上。
+		-- 将目标怪兽在自己场上表侧表示特殊召唤（不无视召唤条件与苏生限制）
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 效果②的解放Cost过滤条件：自己场上的地属性·战士族同调怪兽，且解放后仍有足够的怪兽区域容纳夺取控制权的怪兽。
+-- ②效果的代价过滤函数：要求是地属性·战士族·同调怪兽，且该卡离场后自己至少有 1 个用于转移控制权的怪兽区空位（此处正确使用了 LOCATION_REASON_CONTROL），并确保待夺取集合中存在非该卡自身的怪兽
 function c59255742.costfilter(c,tp,g)
-	-- 检查怪兽是否为地属性战士族同调怪兽，且解放该怪兽后自己场上有足够的格子容纳夺取控制权的怪兽（排除自身）。
+	-- 综合判定候选解放怪兽是否满足②效果的素材条件、控制权转移空位条件（含 LOCATION_REASON_CONTROL）以及非自身的夺取对象存在性
 	return c59255742.ffilter(c) and Duel.GetMZoneCount(tp,c,tp,LOCATION_REASON_CONTROL)>0 and g:IsExists(aux.TRUE,1,c)
 end
--- 效果②的发动Cost处理：解放自己场上1只战士族·地属性的同调怪兽。
+-- ②效果的代价函数：筛选对方特殊召唤且可转移控制权的怪兽集合，检查并选择解放自己场上 1 只满足 costfilter 的怪兽作为发动代价
 function c59255742.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local g=eg:Filter(c59255742.filter,nil,tp)
-	-- 检查自己场上是否存在至少1只满足解放条件的怪兽。
+	-- 发动前检查自己场上是否存在至少 1 只满足解放及空位条件的战士族·地属性同调怪兽
 	if chk==0 then return Duel.CheckReleaseGroup(tp,c59255742.costfilter,1,nil,tp,g) end
-	-- 选出1只满足条件的怪兽作为解放对象。
+	-- 让玩家从满足条件的怪兽中选择 1 只作为解放代价
 	local g=Duel.SelectReleaseGroup(tp,c59255742.costfilter,1,1,nil,tp,g)
-	-- 将选中的怪兽作为Cost解放。
+	-- 以代价原因（REASON_COST）解放所选怪兽
 	Duel.Release(g,REASON_COST)
 end
--- 效果②的控制权夺取对象过滤条件：对方特殊召唤的且可以改变控制权的怪兽。
+-- ②效果待夺取怪兽过滤函数：要求由对方特殊召唤，且忽略空位检查（参数 true）时控制权允许被变更
 function c59255742.filter(c,tp)
 	return c:IsSummonPlayer(1-tp) and c:IsControlerCanBeChanged(true)
 end
--- 效果②的靶向/发动检查：检查是否有对方特殊召唤的怪兽，且自己场上有足够的格子容纳它们。
+-- ②效果的目标函数：检查至少存在 1 只待夺取怪兽且满足空位条件，记录连锁对象与控制权操作信息（注意第97行漏传 LOCATION_REASON_CONTROL，属真实缺陷）
 function c59255742.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local g=eg:Filter(c59255742.filter,nil,tp)
-	-- 检查是否有对方特殊召唤的怪兽，且自己场上的空位是否足够（因为Cost会解放1只，所以格子数需要大于等于召唤数量减1）。
+	-- [真实缺陷/YGO117] 调用 Duel.GetLocationCount(tp,LOCATION_MZONE) 未传第 3 参 tp 与第 4 参 LOCATION_REASON_CONTROL；据 ocgcore libduel.cpp:1960 与 field.cpp:706-708/778，默认 reason=LOCATION_REASON_TOFIELD 会额外调用 filter_must_use_mzone 并以错误原因查询 EFFECT_MAX_MZONE，与同卡第84行 costfilter 使用 LOCATION_REASON_CONTROL 不一致，在存在格子限制效果时会导致发动可用空位误判。应改为 Duel.GetLocationCount(tp,LOCATION_MZONE,tp,LOCATION_REASON_CONTROL)>=g:GetCount()-1
 	if chk==0 then return g:GetCount()>0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>=g:GetCount()-1 end
-	-- 将这些特殊召唤的怪兽设为效果处理的对象。
+	-- 将待夺取的对方特殊召唤怪兽群记录为当前连锁对象（不取对象）
 	Duel.SetTargetCard(g)
-	-- 设置控制权转移的操作信息。
+	-- 设置当前连锁的操作信息：变更上述怪兽的控制权
 	Duel.SetOperationInfo(0,CATEGORY_CONTROL,g,g:GetCount(),0,0)
 end
--- 效果②的控制权夺取效果处理。
+-- ②效果处理函数：筛选仍与本效果有联系的连锁对象怪兽，检查空位后获得其控制权（注意第103行漏传 LOCATION_REASON_CONTROL，属真实缺陷）
 function c59255742.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中仍与效果相关的对象怪兽。
+	-- 从当前连锁对象中过滤出仍与本效果有联系（未离场等）的怪兽
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
-	-- 如果自己场上的空位不足以容纳这些怪兽，则不处理。
+	-- [真实缺陷/YGO117] 调用 Duel.GetLocationCount(tp,LOCATION_MZONE) 缺少第 3 参 tp 与第 4 参 LOCATION_REASON_CONTROL；默认 LOCATION_REASON_TOFIELD 会按放置到场而非控制权转移计算空位（见 ocgcore field.cpp:706-708/778），在受 EFFECT_MUST_USE_MZONE 或特定 EFFECT_MAX_MZONE 限制时可能误判空位不足而错误提前 return。应改为 Duel.GetLocationCount(tp,LOCATION_MZONE,tp,LOCATION_REASON_CONTROL)<g:GetCount()
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<g:GetCount() then return end
-	-- 夺取这些怪兽的控制权。
+	-- 让当前玩家获得过滤后怪兽组的控制权（永久转移）
 	Duel.GetControl(g,tp)
 end
--- 效果③的发动条件：表侧表示的这张卡从场上离开。
+-- ③效果的发动条件函数：仅当本卡离场前的表示形式为表侧表示时满足触发条件
 function c59255742.ctcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousPosition(POS_FACEUP)
 end
--- 效果③的控制权回归对象过滤条件：当前控制者不等于原本持有者的怪兽。
+-- ③效果的过滤函数：判定怪兽当前控制者与原本持有者是否不同（用于确认存在需回归控制权的怪兽）
 function c59255742.ctfilter(c)
 	return c:GetControler()~=c:GetOwner()
 end
--- 效果③的靶向/发动检查：检查自己场上是否存在控制权被改变的怪兽。
+-- ③效果的发动合法性检查：确认自己怪兽区存在至少 1 只控制者与原本持有者不同的怪兽（注：必发效果下若无则空发或依规则判定）
 function c59255742.cttg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否存在至少1只控制权被改变的怪兽。
+	-- 检查自己怪兽区是否存在至少 1 只控制权已被夺取的怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c59255742.ctfilter,tp,LOCATION_MZONE,0,1,nil) end
 end
--- 效果③的控制权回归效果处理（通过注册洗脑解除效果实现）。
+-- ③效果的处理函数：遍历自己怪兽区所有不受免疫影响且未挂标记的怪兽打上临时标记并存入 tg，注册场地 EFFECT_REMOVE_BRAINWASHING 效果令其控制权回归原本持有者，并注册在当前连锁结算完毕后清理标记与临时效果的 reset 监听器（注：代码第118、120行存在重复声明 local tc，且 e2 无 Operation 仅作 LabelObject 传递载体，属冗余遗留写法）
 function c59255742.ctop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取自己场上的所有怪兽。
+	-- 获取自己怪兽区内的全部怪兽
 	local g=Duel.GetFieldGroup(tp,LOCATION_MZONE,0)
 	local tc=g:GetFirst()
 	local tg=Group.CreateGroup()
@@ -167,44 +167,44 @@ function c59255742.ctop(e,tp,eg,ep,ev,re,r,rp)
 		tc=g:GetNext()
 	end
 	tg:KeepAlive()
-	-- ③：表侧表示的这张卡从场上离开的场合发动。自己场上的全部怪兽的控制权回归原本持有者。
+	-- ③：自己场上的全部怪兽的控制权回归原本持有者。（创建一个场地范围的洗脑解除效果，使带 59255742 标记且在怪兽区的怪兽包括里侧表示控制权回归原本持有者）
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_REMOVE_BRAINWASHING)
 	e1:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
 	e1:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
-	-- 设置洗脑解除效果的影响对象为带有特定Flag标记的怪兽。
+	-- 限定该洗脑解除效果仅作用于带有 1 个 59255742 标识效果的怪兽
 	e1:SetTarget(aux.TargetEqualFunction(Card.GetFlagEffect,1,59255742))
 	e1:SetLabelObject(tg)
-	-- 在全局注册该洗脑解除效果。
+	-- 将 wash/洗脑解除效果 e1 注册到当前玩家场上
 	Duel.RegisterEffect(e1,tp)
-	-- ③：表侧表示的这张卡从场上离开的场合发动.自己场上的全部怪兽的控制权回归原本持有者。
+	-- ③效果的辅助清理链对象：创建一个监听 EVENT_CHAIN_SOLVED 的空操作连续效果 e2，仅用于通过 LabelObject 持有 e1（历史遗留写法）
 	local e2=Effect.CreateEffect(e:GetHandler())
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e2:SetCode(EVENT_CHAIN_SOLVED)
 	e2:SetProperty(EFFECT_FLAG_DELAY)
 	e2:SetLabelObject(e1)
-	-- 在全局注册该连锁解决后的清理效果。
+	-- 将辅助连续效果 e2 注册到当前玩家场上
 	Duel.RegisterEffect(e2,tp)
-	-- ③：表侧表示的这张卡从场上离开的场合发动。自己场上的全部怪兽的控制权回归原本持有者。
+	-- ③效果处理结束后的清理机制：注册监听当前连锁 ID 的 EVENT_CHAIN_SOLVED 连续效果 e3，在本次连锁处理完毕时调用 reset 移除全部怪兽上的临时标记、销毁 tg 组并重置 e1/e2/e3
 	local e3=Effect.CreateEffect(e:GetHandler())
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e3:SetCode(EVENT_CHAIN_SOLVED)
 	e3:SetLabelObject(e2)
-	-- 将当前连锁的ID保存到效果e3的Label中，以便在重置时进行匹配。
+	-- 记录当前正在处理的连锁 ID，供 reset 回调精确匹配本次连锁结算完成事件
 	e3:SetLabel(Duel.GetChainInfo(0,CHAININFO_CHAIN_ID))
 	e3:SetOperation(c59255742.reset)
-	-- 在全局注册用于重置Flag和临时效果的监听效果。
+	-- 将清理监听效果 e3 注册到当前玩家场上
 	Duel.RegisterEffect(e3,tp)
 end
--- 重置函数：在当前连锁处理完毕后，清除所有临时注册的效果和怪兽身上的Flag标记。
+-- 清理回调函数：当本次连锁处理完毕（CHAIN_ID 匹配）时，移除 tg 中全部怪兽的 59255742 标记、删除群组并重置 e1、e2、e3
 function c59255742.reset(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查当前解决的连锁ID是否与保存的连锁ID一致。
+	-- 判定刚刚结算完成的连锁 ID 是否等于创建时记录的本次连锁 ID
 	if Duel.GetChainInfo(ev,CHAININFO_CHAIN_ID)==e:GetLabel() then
 		local e2=e:GetLabelObject()
 		local e1=e2:GetLabelObject()
 		local tg=e1:GetLabelObject()
-		-- 遍历所有被施加了临时Flag标记的怪兽。
+		-- 遍历此前记录的全部已标记怪兽以逐一清除临时标识效果
 		for tc in aux.Next(tg) do
 			tc:ResetFlagEffect(59255742)
 		end
