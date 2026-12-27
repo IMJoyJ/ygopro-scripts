@@ -6,9 +6,9 @@
 -- ①：自己受到效果伤害时才能发动。这张卡从手卡特殊召唤，自己基本分回复受到的伤害的数值。
 -- ②：只要这张卡在怪兽区域存在，自己受到的效果伤害变成0。
 function c92536468.initial_effect(c)
-	-- 为卡片注册灵摆怪兽属性（包括灵摆召唤和灵摆卡的发动）
+	-- 为这张卡注册灵摆怪兽通用属性（灵摆卡的发动与灵摆召唤）
 	aux.EnablePendulumAttribute(c)
-	-- ①：自己受到效果伤害时才能把这个效果发动。这张卡破坏，并且这个回合，给与基本分伤害的效果再变成让基本分回复的效果。
+	-- ①：自己受到效果伤害时才能把这个效果发动。这张卡破坏，并且这个回合，给与基本分伤害的效果再变成让基本分回复的效果。（注：e2注册时漏写SetCategory(CATEGORY_DESTROY)）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(92536468,0))  --"这张卡破坏"
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
@@ -42,20 +42,20 @@ function c92536468.initial_effect(c)
 	e5:SetCode(EFFECT_NO_EFFECT_DAMAGE)
 	c:RegisterEffect(e5)
 end
--- 检查触发条件是否为自己受到效果伤害
+-- 定义e2与e3共用的触发条件函数：受到伤害的玩家是自己，且伤害原因为效果伤害
 function c92536468.effcon(e,tp,eg,ep,ev,re,r,rp)
 	return ep==tp and bit.band(r,REASON_EFFECT)~=0
 end
--- 灵摆效果①的发动准备（检查可行性并设置破坏自身的操作信息）
+-- 定义灵摆效果e2的发动目标函数：始终可发动并声明破坏这张卡的操作信息
 function c92536468.revtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置当前连锁的操作信息为破坏自身
+	-- 设置当前连锁包含破坏这张卡的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,e:GetHandler(),1,0,0)
 end
--- 灵摆效果①的效果处理（破坏自身，并注册“给与伤害的效果变成回复效果”的全局效果）
+-- 定义灵摆效果e2的效果处理函数：破坏这张卡，若成功破坏则注册这个回合效果伤害变回复的全局效果
 function c92536468.revop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 若此卡仍存在于灵摆区，则将其破坏，并在破坏成功时执行后续效果
+	-- [缺陷 YGO402] 检查这张卡仍与效果有联系并将其破坏，但e2注册时漏写了e2:SetCategory(CATEGORY_DESTROY)，虽在revtg设置了SetOperationInfo，依赖Effect.IsHasCategory(CATEGORY_DESTROY)的检查或提示无法识别e2是破坏效果；应在e2初始化时补上。
 	if c:IsRelateToEffect(e) and Duel.Destroy(c,REASON_EFFECT)~=0 then
 		-- 并且这个回合，给与基本分伤害的效果再变成让基本分回复的效果。
 		local e1=Effect.CreateEffect(c)
@@ -65,34 +65,34 @@ function c92536468.revop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetTargetRange(1,1)
 		e1:SetValue(c92536468.revval)
 		e1:SetReset(RESET_PHASE+PHASE_END)
-		-- 将“伤害变回复”的效果注册给玩家
+		-- 向发动玩家tp注册持续到回合结束的全局效果e1（效果伤害变成回复）
 		Duel.RegisterEffect(e1,tp)
 	end
 end
--- 过滤伤害类型，仅将效果伤害转化为回复
+-- 定义伤害反转判定值函数：若为效果伤害（REASON_EFFECT）则返回true使其变为回复
 function c92536468.revval(e,re,r,rp,rc)
 	return bit.band(r,REASON_EFFECT)~=0
 end
--- 怪兽效果①的发动准备（检查怪兽区域空格及自身是否能特殊召唤，并设置特殊召唤和回复LP的操作信息）
+-- 定义怪兽效果e3的发动目标函数：检查自己怪兽区有空位且这张卡可特殊召唤
 function c92536468.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在发动准备阶段，检查自己场上是否有可用的怪兽区域空格
+	-- 检查自己怪兽区域是否有可用的空格
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置当前连锁的操作信息为特殊召唤自身
+	-- 设置当前连锁包含特殊召唤这张卡的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
-	-- 设置当前连锁的操作信息为自己回复等同于受到的伤害数值的生命值
+	-- 设置当前连锁包含使自己回复ev点基本分的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_RECOVER,nil,0,tp,ev)
 end
--- 怪兽效果①的效果处理（将自身特殊召唤，并回复受到的伤害数值的生命值）
+-- 定义怪兽效果e3的效果处理函数：将这张卡特殊召唤，成功后回复与受到的伤害相同数值的基本分
 function c92536468.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 若此卡仍在手卡，则将其以表侧表示特殊召唤，并在特殊召唤成功时执行后续效果
+	-- 检查这张卡仍与效果有联系且从手卡表侧特殊召唤成功
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 使自己回复等同于受到的伤害数值的生命值
+		-- 使自己基本分回复刚才受到的伤害数值ev
 		Duel.Recover(tp,ev,REASON_EFFECT)
 	end
 end
--- 将自己受到的效果伤害数值改变为0
+-- 定义怪兽效果e4的伤害数值变更函数：若为效果伤害则将伤害数值改为0，否则保持原数值val
 function c92536468.damval(e,re,val,r,rp,rc)
 	if bit.band(r,REASON_EFFECT)~=0 then return 0 end
 	return val

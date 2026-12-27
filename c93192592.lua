@@ -5,10 +5,10 @@
 -- ①：这张卡同调召唤的场合才能发动。从自己墓地把2只「味美喵」怪兽效果无效特殊召唤。
 -- ②：对方把魔法·陷阱·怪兽的效果发动时，让这张卡回到额外卡组才能发动。从自己墓地把最多2只「味美喵」怪兽特殊召唤。
 local s,id,o=GetID()
--- 注册卡片初始效果（同调召唤手续、将连接1怪兽当作1星调整使用的效果、①效果同调召唤成功时从墓地特召2只、②效果对方发动效果时回额外特召墓地最多2只）
+-- 初始化「棒棒糖猫★味美喵奖品」的苏生限制、同调召唤手续以及固有效果与①②效果。
 function s.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 添加同调召唤手续（1只调整或连接1怪兽 + 1只非调整且非连接怪兽）
+	-- 设置同调召唤手续：1只满足s.matfilter1的调整（或连接1怪兽）＋1只满足s.matfilter2的非调整、非连接怪兽。
 	aux.AddSynchroMixProcedure(c,s.matfilter1,nil,nil,s.matfilter2,1,1)
 	-- 这张卡同调召唤的场合，可以把自己场上1只连接1怪兽当作1星调整使用。
 	local e0=Effect.CreateEffect(c)
@@ -46,19 +46,19 @@ function s.initial_effect(c)
 	e2:SetOperation(s.spop)
 	c:RegisterEffect(e2)
 end
--- 过滤同调素材中的调整怪兽（可以是调整，或者是连接1的连接怪兽）
+-- 同调素材1的过滤函数：匹配调整怪兽，或者连接值为1的连接怪兽。
 function s.matfilter1(c,syncard)
 	return c:IsTuner(syncard) or c:IsType(TYPE_LINK) and c:IsLink(1)
 end
--- 过滤同调素材中的非调整怪兽（必须是非调整且不能是连接怪兽）
+-- 同调素材2的过滤函数：匹配调整以外且不是连接怪兽的怪兽。
 function s.matfilter2(c,syncard)
 	return c:IsNotTuner(syncard) and not c:IsType(TYPE_LINK)
 end
--- 过滤可以当作同调素材使用的怪兽（必须是连接1的连接怪兽）
+-- EFFECT_SYNCHRO_LEVEL_EX的影响范围过滤函数：仅作用于连接值为1的连接怪兽。
 function s.syntg(e,c)
 	return c:IsType(TYPE_LINK) and c:IsLink(1)
 end
--- 设定作为同调素材时的等级（如果是这张卡进行同调召唤，则该连接1怪兽当作1星使用，否则为0星）
+-- 同调等级覆盖值：若目标同调怪兽是这张卡自身则将其视为1星，否则返回0。
 function s.synval(e,syncard)
 	if e:GetHandler()==syncard then
 		return 1
@@ -66,40 +66,40 @@ function s.synval(e,syncard)
 		return 0
 	end
 end
--- 效果①的发动条件（这张卡同调召唤成功的场合）
+-- ①效果的发动条件：自身必须是以同调召唤的方式特殊召唤成功的。
 function s.gspcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_SYNCHRO)
 end
--- 过滤墓地中可以特殊召唤的「味美喵」怪兽
+-- ①效果的苏生过滤函数：筛选自己墓地中可以表侧表示特殊召唤的「味美喵」怪兽。
 function s.gspfilter(c,e,tp)
 	return c:IsSetCard(0x1ca) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP)
 end
--- 效果①的发动准备（检查怪兽区域空位数、精灵龙限制以及墓地是否存在2只可特召的「味美喵」怪兽，并设置特殊召唤的操作信息）
+-- ①效果的发动合法性检查：确认自己怪兽区至少有2个空位、未受「青眼精灵龙」限制且墓地至少有2只可特召的「味美喵」怪兽。
 function s.gsptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上的怪兽区域空位数是否至少有2个
+	-- 检查自己场上可用的主要/额外怪兽区域空位是否不少于2格。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>=2
 		-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 		and not Duel.IsPlayerAffectedByEffect(tp,59822133)
-		-- 检查自己墓地是否存在至少2只满足特召条件的「味美喵」怪兽
+		-- 检查自己墓地是否存在至少2只满足s.gspfilter条件的「味美喵」怪兽。
 		and Duel.IsExistingMatchingCard(s.gspfilter,tp,LOCATION_GRAVE,0,2,nil,e,tp) end
-	-- 设置特殊召唤的操作信息（从自己墓地特殊召唤2只怪兽）
+	-- 向系统声明本次效果处理将从自己墓地特殊召唤2只怪兽的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,2,tp,LOCATION_GRAVE)
 end
--- 效果①的效果处理（从自己墓地选择2只「味美喵」怪兽，将其效果无效并特殊召唤）
+-- ①效果的处理函数：满足空位与限制条件时，从自己墓地选择2只「味美喵」怪兽效果无效特殊召唤。
 function s.gspop(e,tp,eg,ep,ev,re,r,rp)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<2 or Duel.IsPlayerAffectedByEffect(tp,59822133) then return end
-	-- 获取自己墓地中不受「王家长眠之谷」影响且满足特召条件的「味美喵」怪兽组
+	-- 获取自己墓地中满足s.gspfilter且不受「王家长眠之谷」影响的怪兽组。
 	local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(s.gspfilter),tp,LOCATION_GRAVE,0,nil,e,tp)
 	if g:GetCount()>=2 then
-		-- 提示玩家选择要特殊召唤的卡片
+		-- 向自己玩家发送“请选择要特殊召唤的卡”的选择提示。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		local sg=g:Select(tp,2,2,nil)
-		-- 遍历选中的怪兽组
+		-- 遍历选中的2只「味美喵」怪兽，依次执行特殊召唤与效果无效化。
 		for tc in aux.Next(sg) do
-			-- 逐步将选中的怪兽以表侧表示特殊召唤
+			-- 以分解步骤的方式将当前怪兽表侧表示特殊召唤到自己场上。
 			Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP)
-			-- 效果无效
+			-- 从自己墓地把2只「味美喵」怪兽效果无效特殊召唤。
 			local e1=Effect.CreateEffect(e:GetHandler())
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_DISABLE)
@@ -107,47 +107,48 @@ function s.gspop(e,tp,eg,ep,ev,re,r,rp)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 			tc:RegisterEffect(e1)
 			local e2=e1:Clone()
+			-- [缺陷/YGO307] 克隆e1并改为EFFECT_DISABLE_EFFECT时漏写e2:SetValue(RESET_TURN_SET)。虽然e1/e2的SetReset(RESET_EVENT+RESETS_STANDARD)已含RESET_TURN_SET，但ocgcore在processor.cpp:2068/4115为该怪兽已发动的效果生成EFFECT_DISABLE_CHAIN时读取的是deffect->get_value()，未设置时为0，导致怪兽发动效果后变为里侧表示时，已生成的连锁无效状态缺少RESET_TURN_SET重置标记而可能无法正确解除。应在register前补充e2:SetValue(RESET_TURN_SET)。
 			e2:SetCode(EFFECT_DISABLE_EFFECT)
 			tc:RegisterEffect(e2)
 		end
-		-- 完成特殊召唤的后续处理
+		-- 结束SpecialSummonStep分解流程，统一结算特殊召唤完成并触发相关时点。
 		Duel.SpecialSummonComplete()
 	end
 end
--- 效果②的发动条件（对方把魔法·陷阱·怪兽的效果发动时）
+-- ②效果的发动条件：确认当前连锁的发动玩家rp为对方（1-tp）。
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return rp==1-tp
 end
--- 效果②的发动代价（让这张卡回到额外卡组）
+-- ②效果的代价函数：检查自身能否作为代价返回额外卡组，并支付代价将自身送回额外卡组。
 function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToExtraAsCost() end
-	-- 将这张卡作为发动代价送回额外卡组
+	-- 作为发动代价将这张卡自身返回持有者的额外卡组。
 	Duel.SendtoDeck(e:GetHandler(),nil,0,REASON_COST)
 end
--- 过滤墓地中可以特殊召唤的「味美喵」怪兽
+-- ②效果的苏生过滤函数：筛选自己墓地中可以特殊召唤的「味美喵」怪兽。
 function s.spfilter(c,e,tp)
 	return c:IsSetCard(0x1ca) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果②的发动准备（检查怪兽区域空位数以及墓地是否存在可特召的「味美喵」怪兽，并设置特殊召唤的操作信息）
+-- ②效果的目标检查：确认自身离开后自己怪兽区至少有1个空位，且墓地至少有1只可特召的「味美喵」怪兽。
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查这张卡离开场上后自己场上的怪兽区域空位数是否大于0，且自己墓地是否存在至少1只满足特召条件的「味美喵」怪兽
+	-- 检查这张卡离场（回额外）后自己怪兽区是否至少有1个空位，且墓地存在至少1只符合条件的「味美喵」怪兽。
 	if chk==0 then return Duel.GetMZoneCount(tp,e:GetHandler(),tp)>0 and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 设置特殊召唤的操作信息（从自己墓地特殊召唤1只怪兽）
+	-- 向系统声明本次效果处理将从自己墓地特殊召唤怪兽（至少1只）的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_GRAVE)
 end
--- 效果②的效果处理（从自己墓地选择最多2只「味美喵」怪兽特殊召唤）
+-- ②效果的处理函数：结合怪兽区空位与「青眼精灵龙」限制确定最多可特召数（1~2只），从自己墓地选择并特殊召唤。
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 计算可以特殊召唤的最大数量（最多2只且不超过当前怪兽区域空位数）
+	-- 计算实际最多可特殊召唤的数量：取2与自己怪兽区当前空位数的较小值。
 	local ft=math.min(2,Duel.GetLocationCount(tp,LOCATION_MZONE))
 	if ft==0 then return end
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if Duel.IsPlayerAffectedByEffect(tp,59822133) then ft=1 end
-	-- 提示玩家选择要特殊召唤的卡片
+	-- 向自己玩家发送“请选择要特殊召唤的卡”的选择提示。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从自己墓地选择1到ft张不受「王家长眠之谷」影响且满足特召条件的「味美喵」怪兽
+	-- 从自己墓地选择1至ft只满足s.spfilter且不受「王家长眠之谷」影响的「味美喵」怪兽。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter),tp,LOCATION_GRAVE,0,1,ft,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧表示特殊召唤
+		-- 将选中的「味美喵」怪兽表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
