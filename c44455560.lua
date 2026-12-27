@@ -74,7 +74,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 			local lv=thg:GetFirst():GetLevel()
 			-- 当确实有卡加入手卡、该卡有等级、本卡当前等级不同且玩家选择“是”时，才执行等级变更的任意处理。
 			if th*lv>0 and c:GetLevel()~=lv and Duel.SelectYesNo(tp,aux.Stringid(id,0)) then  --"是否变成相同等级？"
-				-- 中断当前效果处理，使等级变更处理与前后的破坏/检索处理在不同时点结算，避免错时点。
+				-- 插入效果处理间断，使等级变更处理与前后的破坏/检索处理在不同时点结算。
 				Duel.BreakEffect()
 				-- 对应①最后一句：“那之后，可以把这张卡的等级变成和这个效果加入手卡的怪兽相同。”
 				local e1=Effect.CreateEffect(c)

@@ -62,7 +62,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
 		-- 让玩家从卡组选择1张满足条件的「予幻」魔法·陷阱卡
 		local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
-		-- 中断效果处理
+		-- 插入效果处理间断，使后续将所选卡加入手牌视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 将选中的卡加入手牌
 		Duel.SendtoHand(g,nil,REASON_EFFECT)

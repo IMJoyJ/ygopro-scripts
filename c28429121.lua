@@ -82,7 +82,7 @@ function c28429121.activate(e,tp,eg,ep,ev,re,r,rp)
 		tc:SetMaterial(mat)
 		-- 解放选择的仪式素材（包括通常素材及对方场上怪兽；墓地素材等按规则除外）。
 		Duel.ReleaseRitualMaterial(mat)
-		-- 中断当前效果处理，使后续特殊召唤与之前的解放处理变为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续特殊召唤与之前的解放处理变为不同时处理。
 		Duel.BreakEffect()
 		-- 这个效果仪式召唤的怪兽的攻击力变成一半。
 		local e1=Effect.CreateEffect(e:GetHandler())

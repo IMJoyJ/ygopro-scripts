@@ -94,7 +94,7 @@ function c2810642.operation(e,tp,eg,ep,ev,re,r,rp)
 	local dc=Duel.GetFirstTarget()
 	-- 若攻击怪兽仍与当前效果存在关联，则将其以效果破坏；破坏成功时才继续执行跳过战斗阶段。
 	if dc:IsRelateToEffect(e) and Duel.Destroy(dc,REASON_EFFECT)~=0 then
-		-- 中断当前效果处理，使后续的跳过战斗阶段视为不同时处理，避免造成错误的时点。
+		-- 插入效果处理间断，使后续的跳过战斗阶段视为不同时处理。
 		Duel.BreakEffect()
 		-- 跳过对方本回合的战斗阶段（直接结束战斗阶段），即强制进入结束步骤。
 		Duel.SkipPhase(1-tp,PHASE_BATTLE,RESET_PHASE+PHASE_BATTLE_STEP,1)

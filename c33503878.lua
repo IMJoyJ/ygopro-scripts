@@ -69,7 +69,7 @@ function c33503878.operation(e,tp,eg,ep,ev,re,r,rp)
 		if (Duel.CheckLocation(tp,LOCATION_PZONE,0) or Duel.CheckLocation(tp,LOCATION_PZONE,1)) and not tc:IsForbidden()
 			-- 让玩家选择后续处理方式：当选择选项0（放置到灵摆区域）时条件成立；否则将执行破坏。
 			and Duel.SelectOption(tp,aux.Stringid(33503878,2),aux.Stringid(33503878,3))==0 then  --"在灵摆区域放置/破坏"
-			-- 中断当前效果处理，使后续的放置处理视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续的放置处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 将对象怪兽移动到自己的灵摆区域，表侧表示放置并立刻适用其效果。
 			Duel.MoveToField(tc,tp,tp,LOCATION_PZONE,POS_FACEUP,true)

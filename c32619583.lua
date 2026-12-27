@@ -30,7 +30,7 @@ function c32619583.spop(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetHandler():IsRelateToEffect(e) and Duel.SpecialSummon(e:GetHandler(),0,tp,tp,false,false,POS_FACEUP)>0
 		-- 判断丢弃效果来源于对方（rp==1-tp）、这张卡丢弃前的控制者为当前效果使用者，并且对方手牌数超过1张，满足这些条件才发动“对方选2张手卡回到卡组下面”的追加处理。
 		and rp==1-tp and tp==e:GetLabel() and Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)>1 then
-		-- 中断当前效果链，使后续的“选手卡回卡组”处理与特殊召唤不在同一时点处理，避免错误合并时点导致漏发或错发。
+		-- 插入效果处理间断，使后续的“选手卡回卡组”处理与特殊召唤不在同一时点处理。
 		Duel.BreakEffect()
 		-- 向对方玩家显示选择提示“请选择要返回卡组的卡”，为接下来选择手卡做准备。
 		Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"

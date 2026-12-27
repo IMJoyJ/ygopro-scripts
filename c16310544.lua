@@ -22,7 +22,7 @@ function c16310544.extraop(e,tp,eg,ep,ev,re,r,rp,tc,mat)
 	local g=Duel.GetMatchingGroup(aux.TRUE,tp,0,LOCATION_ONFIELD,nil)
 	-- 判断是否满足追加效果的发动条件：墓地有装备魔法卡种类（ct>0）、对方场上有卡（#g>0），并询问玩家是否选择破坏对方场上的卡。
 	if ct>0 and #g>0 and Duel.SelectYesNo(tp,aux.Stringid(16310544,0)) then  --"是否选对方场上的卡破坏？"
-		-- 中断当前效果处理，使之后的破坏和伤害处理与之前的仪式召唤效果视为不同时处理，避免错误的时点判定。
+		-- 插入效果处理间断，使之后的破坏和伤害处理与之前的仪式召唤效果视为不同时处理。
 		Duel.BreakEffect()
 		-- 向玩家发送选择提示消息，要求从候选的对方场上卡片中选择要破坏的卡（HINTMSG_DESTROY）。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

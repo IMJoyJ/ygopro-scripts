@@ -66,7 +66,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 判断此卡仍与当前连锁相关（未被无效或离场）且特殊召唤成功。
 	if c:IsRelateToChain() and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0
 		and e:GetLabel()>0 and c:IsCanAddCounter(0x1f,e:GetLabel()) then
-		-- 中断当前效果处理，使特殊召唤与后续放置指示物视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使特殊召唤与后续放置指示物视为不同时处理。
 		Duel.BreakEffect()
 		c:AddCounter(0x1f,e:GetLabel())
 	end

@@ -91,7 +91,7 @@ function c89839552.thop2(e,tp,eg,ep,ev,re,r,rp)
 		local og=Duel.GetMatchingGroup(c89839552.thfilter3,tp,0,LOCATION_DECK,nil,tp)
 		-- 对方选择是否从卡组将怪兽加入手卡
 		if og:GetCount()>0 and Duel.SelectYesNo(1-tp,aux.Stringid(89839552,2)) then  --"是否从卡组把1只怪兽加入手卡？"
-			-- 中断效果处理
+			-- 插入效果处理间断，使后续对方从卡组检索加入手卡视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 提示对方选择要加入手卡的怪兽
 			Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

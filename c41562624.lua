@@ -79,7 +79,7 @@ end
 function c41562624.drop(e,tp,eg,ep,ev,re,r,rp)
 	-- 判断是否成功抽卡
 	if Duel.Draw(tp,1,REASON_EFFECT)>0 then
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使抽卡与后续丢弃手牌视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 洗切玩家的手牌
 		Duel.ShuffleHand(tp)

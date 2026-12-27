@@ -49,7 +49,7 @@ function c43739056.ctop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 判断此卡仍与本效果关联、控制权已经成功转移给对方，并询问此卡原控制者是否变更属性；只有这些条件都满足时才执行后续属性变更操作。
 	if c:IsRelateToEffect(e) and Duel.GetControl(c,1-tp)>0 and Duel.SelectYesNo(tp,aux.Stringid(43739056,0)) then  --"是否改变属性？"
-		-- 中断当前效果处理，使后续属性变更处理视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续属性变更处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 向玩家发出提示消息，请其选择要宣言的属性（HINTMSG_ATTRIBUTE），用于后续的属性选择界面。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATTRIBUTE)  --"请选择要宣言的属性"

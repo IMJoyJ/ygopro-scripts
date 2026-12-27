@@ -33,7 +33,7 @@ end
 function c31213049.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 判断连锁是否成功无效且对方手卡存在，决定是否继续执行丢弃手卡效果。
 	if Duel.NegateActivation(ev) and Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)>0 then
-		-- 中断当前效果处理流程，防止错时点。
+		-- 插入效果处理间断，使前后步骤视为「那之后」的不同时处理。
 		Duel.BreakEffect()
 		-- 令对方丢弃1张手卡，丢弃原因为效果或丢弃。
 		Duel.DiscardHand(1-tp,nil,1,1,REASON_EFFECT+REASON_DISCARD)

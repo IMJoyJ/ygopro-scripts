@@ -64,7 +64,7 @@ function c52296675.drop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 检查这张卡仍与效果关联，并尝试用效果破坏；只有破坏成功时才继续后续抽卡。
 	if c:IsRelateToEffect(e) and Duel.Destroy(c,REASON_EFFECT)~=0 then
-		-- 中断当前效果，使破坏和抽卡不在同一时点处理，避免引起错误的连锁时点。
+		-- 插入效果处理间断，使破坏和抽卡不在同一时点处理。
 		Duel.BreakEffect()
 		-- 自己从卡组抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

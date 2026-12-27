@@ -44,7 +44,7 @@ function c51562916.activate(e,tp,eg,ep,ev,re,r,rp)
 	local sg=Duel.GetMatchingGroup(c51562916.spfilter,tp,LOCATION_HAND,0,nil,e,tp)
 	-- 若手牌存在可选怪兽且玩家选择“是”确认发动特殊召唤，则进入特召处理；否则跳过特殊召唤。
 	if sg:GetCount()~=0 and Duel.SelectYesNo(tp,aux.Stringid(51562916,0)) then  --"是否要特殊召唤水属性怪兽？"
-		-- 中断当前效果处理，使后续特殊召唤与前面的破坏处理不同时进行，避免错误时点和同连锁效果触发。
+		-- 插入效果处理间断，使后续特殊召唤与前面的破坏处理不同时进行。
 		Duel.BreakEffect()
 		-- 向玩家提示正在选择要特殊召唤的卡，选择界面显示“请选择要特殊召唤的卡”。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

@@ -54,7 +54,7 @@ function c2411269.operation(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Damage(1-tp,ct1*100,REASON_EFFECT)
 	end
 	if ct2>0 and c:IsFaceup() and c:IsRelateToEffect(e) then
-		-- 伤害处理完成后调用Duel.BreakEffect()，使后续的恐龙族攻击力上升效果作为独立处理，避免错过时点。
+		-- 伤害处理完成后调用Duel.BreakEffect()，使后续的恐龙族攻击力上升效果作为独立处理。
 		if ct1>0 then Duel.BreakEffect() end
 		-- ●恐龙族：这张卡的攻击力上升那个数量×200。
 		local e1=Effect.CreateEffect(c)

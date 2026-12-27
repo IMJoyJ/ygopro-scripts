@@ -60,7 +60,7 @@ function c33055499.activate(e,tp,eg,ep,ev,re,r,rp)
 		local g=c:GetColumnGroup():Filter(c33055499.filter,nil,tp)
 		-- 当同一纵列存在对方怪兽时，弹出询问‘是否把对方怪兽破坏？’，由玩家决定是否执行破坏；选择否则跳过破坏。
 		if #g>0 and Duel.SelectYesNo(tp,aux.Stringid(33055499,2)) then  --"是否把对方怪兽破坏？"
-			-- 中断当前效果处理，使后续的破坏不在特殊召唤成功的同一时点进行，避免与其他时点效果产生互挤或卡时点。
+			-- 插入效果处理间断，使后续的破坏不在特殊召唤成功的同一时点进行。
 			Duel.BreakEffect()
 			local tg=g:Clone()
 			if #tg>1 then

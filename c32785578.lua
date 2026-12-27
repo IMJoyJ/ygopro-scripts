@@ -51,7 +51,7 @@ function c32785578.activate(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c32785578.stfilter,tp,LOCATION_HAND+LOCATION_DECK,0,nil)
 		-- 若破坏成功、存在可选卡且玩家选择“是”，则执行后续盖放处理。
 		if res>0 and g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(32785578,0)) then  --"是否选卡盖放？"
-			-- 中断当前效果处理，使后续的盖放处理与前面的攻击无效/破坏错开时点，避免错过时点。
+			-- 插入效果处理间断，使后续的盖放处理与前面的攻击无效/破坏错开时点。
 			Duel.BreakEffect()
 			-- 弹出卡片选择提示，提示玩家选择要盖放的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"

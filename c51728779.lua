@@ -118,7 +118,7 @@ function c51728779.cpop(e,tp,eg,ep,ev,re,r,rp)
 	e:SetLabelObject(te:GetLabelObject())
 	local op=te:GetOperation()
 	if op then op(e,tp,eg,ep,ev,re,r,rp) end
-	-- 中断当前效果链，使后续回卡组的处理与复制效果的处理视为不同时处理，避免错误时点。
+	-- 插入效果处理间断，使后续回卡组的处理与复制效果的处理视为不同时处理。
 	Duel.BreakEffect()
 	-- 将用于复制的墓地魔法·陷阱卡以效果原因洗回持有者的卡组（弹回卡组并洗切）。
 	Duel.SendtoDeck(te:GetHandler(),nil,SEQ_DECKSHUFFLE,REASON_EFFECT)

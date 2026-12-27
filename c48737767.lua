@@ -33,7 +33,7 @@ function c48737767.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 and Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)~=0 then
 		-- 洗切tp的卡组。
 		Duel.ShuffleDeck(tp)
-		-- 中断当前效果处理，使后续处理视为不同时点，避免错失时点。
+		-- 插入效果处理间断，使后续处理视为不同时点。
 		Duel.BreakEffect()
 		-- 让tp抽1张卡；若未能抽卡（如卡组为空）则终止处理。
 		if Duel.Draw(tp,1,REASON_EFFECT)==0 then return end

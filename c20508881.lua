@@ -90,7 +90,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
 		-- 执行抽卡操作
 		if Duel.Draw(p,d,REASON_EFFECT)==d then
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使抽卡与后续丢弃手牌视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 判断手牌是否存在「绚岚」卡或速攻魔法卡
 			if Duel.IsExistingMatchingCard(s.cfilter,p,LOCATION_HAND,0,1,nil) then

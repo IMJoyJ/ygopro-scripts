@@ -51,7 +51,7 @@ function c47128571.activate(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Duel.GetOperatedGroup()
 		-- 判断是否实际破坏了卡、攻击无效是否成功、且被破坏的卡中存在符合条件的墓地怪兽，三者满足才继续。
 		if sg:GetCount()>0 and Duel.NegateAttack() and sg:IsExists(c47128571.cfilter,1,nil,tp) then
-			-- 中断当前效果处理，使后续处理作为不同时点处理，避免错过时点。
+			-- 插入效果处理间断，使后续处理作为不同时点处理。
 			Duel.BreakEffect()
 			-- 提示操作者从符合条件的墓地怪兽中选择1只。
 			Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(47128571,0))  --"请选择1只怪兽"

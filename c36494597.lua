@@ -116,7 +116,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			tc:SetMaterial(mat1)
 			-- 将选择的融合素材表侧除外，作为融合素材及效果消耗。
 			Duel.Remove(mat1,POS_FACEUP,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果处理，使除外素材与特殊召唤分开处理，避免错过时点。
+			-- 插入效果处理间断，使除外素材与特殊召唤分开处理。
 			Duel.BreakEffect()
 			-- 将选择的融合怪兽以融合召唤的形式特殊召唤到自己的场上。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

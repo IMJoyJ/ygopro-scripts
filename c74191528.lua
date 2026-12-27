@@ -42,7 +42,7 @@ function c74191528.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,1-tp,aux.Stringid(74191528,0))  --"请选择自己的1张卡"
 	-- 对方从自身卡组选1张卡
 	local g2=Duel.SelectMatchingCard(1-tp,c74191528.filter,1-tp,LOCATION_DECK,0,1,1,nil,1-tp)
-	-- 中断效果处理
+	-- 插入效果处理间断，使选卡与后续洗切卡组及后续处理视为不同时处理
 	Duel.BreakEffect()
 	-- 洗切自己卡组
 	Duel.ShuffleDeck(tp)

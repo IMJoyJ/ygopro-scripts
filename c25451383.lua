@@ -83,7 +83,7 @@ function c25451383.operation(e,tp,eg,ep,ev,re,r,rp)
 	if label==2 then
 		-- 将本卡返回持有者卡组最底端；仅当实际返回成功（返回值≠0）且本卡仍位于卡组时，才继续执行后续抽卡处理。
 		if Duel.SendtoDeck(c,nil,SEQ_DECKBOTTOM,REASON_EFFECT)~=0 and c:IsLocation(LOCATION_DECK) then
-			-- 中断当前效果处理，使之后的抽卡处理与之前的回卡组处理分为不同批次，避免产生错误时点。
+			-- 插入效果处理间断，使之后的抽卡处理与之前的回卡组处理分为不同批次。
 			Duel.BreakEffect()
 			-- 让tp以效果原因（REASON_EFFECT）抽1张卡。
 			Duel.Draw(tp,1,REASON_EFFECT)

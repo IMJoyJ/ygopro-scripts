@@ -108,7 +108,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 		-- 让玩家从手卡中选择1到可用空格数（ft）张满足spfilter条件的「天杯龙」怪兽。
 		local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_HAND,0,1,ft,nil,e,tp)
 		if g:GetCount()>0 then
-			-- 中断当前效果链，使抽卡与特殊召唤成为不同时处理的操作，避免因错失时点导致无法发动后续效果。
+			-- 插入效果处理间断，使抽卡与特殊召唤成为不同时处理的操作。
 			Duel.BreakEffect()
 			-- 将选择的怪兽以表侧攻击表示特殊召唤到自己场上（不改变控制者）。
 			Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)

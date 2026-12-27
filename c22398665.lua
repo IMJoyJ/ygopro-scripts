@@ -100,7 +100,7 @@ function c22398665.operation(e,tp,eg,ep,ev,re,r,rp)
 		tc:SetMaterial(mat)
 		-- 将选择的素材作为仪式召唤的解放释放（仪式召唤手续）。
 		Duel.ReleaseRitualMaterial(mat)
-		-- 中断当前效果链，使仪式召唤的后续处理视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使仪式召唤的后续处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 将选择的怪兽以仪式召唤方式表侧攻击表示特殊召唤到场上。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

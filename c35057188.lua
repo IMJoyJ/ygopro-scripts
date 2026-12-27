@@ -73,7 +73,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		local dg=Duel.GetMatchingGroup(nil,tp,0,LOCATION_ONFIELD,nil)
 		-- 若存在除外昆虫族怪兽且对方场上有卡，则询问玩家是否选择破坏对方的卡。
 		if ct>0 and #dg>0 and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否选对方的卡破坏？"
-			-- 中断当前效果链，使特殊召唤后的破坏处理作为独立时点进行，避免错过时点。
+			-- 插入效果处理间断，使特殊召唤后的破坏处理作为独立时点进行。
 			Duel.BreakEffect()
 			-- 提示玩家选择要破坏的卡，显示‘请选择要破坏的卡’的提示信息。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

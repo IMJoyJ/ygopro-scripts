@@ -103,7 +103,7 @@ function c24094258.desop(e,tp,eg,ep,ev,re,r,rp)
 		-- 玩家从自己的额外卡组（表侧表示）选择1只满足条件的灵摆怪兽。
 		local g=Duel.SelectMatchingCard(tp,c24094258.thfilter,tp,LOCATION_EXTRA,0,1,1,nil)
 		if g:GetCount()>0 then
-			-- 中断当前效果处理，使后续加入手卡与之前的破坏处理视为不同时处理，避免错失时点。
+			-- 插入效果处理间断，使后续加入手卡与之前的破坏处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选中的灵摆怪兽加入持有者的手卡（此处为玩家tp的手卡）。
 			Duel.SendtoHand(g,tp,REASON_EFFECT)

@@ -134,7 +134,7 @@ function s.reop(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp)
 			-- 询问玩家是否要将额外卡组的「真红莲新星龙」当作同调召唤作特殊召唤。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否特殊召唤？"
-			-- 中断当前效果处理，使后续特殊召唤视为独立处理，以避免错失时点。
+			-- 插入效果处理间断，使后续特殊召唤视为独立处理。
 			Duel.BreakEffect()
 			-- 显示选择特殊召唤卡片的提示，要求玩家选择要特殊召唤的「真红莲新星龙」。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

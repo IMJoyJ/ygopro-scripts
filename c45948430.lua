@@ -73,7 +73,7 @@ function c45948430.activate(e,tp,eg,ep,ev,re,r,rp)
 		rc:SetMaterial(mat)
 		-- 将选定的2张素材怪兽送去墓地，送墓原因包含效果、仪式素材和仪式召唤。
 		Duel.SendtoGrave(mat,REASON_EFFECT+REASON_MATERIAL+REASON_RITUAL)
-		-- 中断当前效果处理，使送墓和特殊召唤分属不同时点，避免错过仪式召唤成功的时点。
+		-- 插入效果处理间断，使送墓和特殊召唤分属不同时点。
 		Duel.BreakEffect()
 		-- 将选择的仪式怪兽以表侧表示特殊召唤到自己的主要怪兽区，召唤类型为仪式召唤，不检查召唤条件与苏生限制。
 		Duel.SpecialSummon(rc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

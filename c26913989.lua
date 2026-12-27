@@ -88,7 +88,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	if sc:IsRelateToEffect(e) and sc:IsCanBeSpecialSummoned(e,0,tp,false,false) and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		-- 询问玩家是否要把展示的「于贝尔」怪兽特殊召唤到自己场上。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,3)) then  --"是否把给人观看的怪兽特殊召唤？"
-		-- 中断当前效果处理，使后续的特殊召唤作为新的连锁处理，避免错过时点。
+		-- 插入效果处理间断，使后续的特殊召唤作为独立的处理步骤。
 		Duel.BreakEffect()
 		-- 将展示的「于贝尔」怪兽以表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(sc,0,tp,tp,false,false,POS_FACEUP)

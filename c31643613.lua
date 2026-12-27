@@ -43,7 +43,7 @@ function c31643613.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c31643613.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	-- 若选择的怪兽存在且特殊召唤成功（返回数量不为0），则继续执行后续检索处理。
 	if #g>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 中断当前效果处理，使特殊召唤成功与后续检索作为不同时点处理，防止错过时点。
+		-- 插入效果处理间断，使特殊召唤成功与后续检索作为不同时点处理。
 		Duel.BreakEffect()
 		-- 向操作玩家发出选择提示：请选择要加入手卡的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

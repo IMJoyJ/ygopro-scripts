@@ -65,7 +65,7 @@ function c99937011.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(c99937011.stfilter,tp,LOCATION_DECK,0,1,nil)
 		-- 询问玩家是否选择将卡组中的「守墓的陷阱」表侧放置到自己的魔法与陷阱区域。
 		and Duel.SelectYesNo(tp,aux.Stringid(99937011,0)) then  --"是否选「守墓的陷阱」上场？"
-		-- 中断当前效果处理，使后续放置「守墓的陷阱」作为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续放置「守墓的陷阱」作为不同时处理。
 		Duel.BreakEffect()
 		-- 向玩家发送选择提示，缓存“请选择要放置到场上的卡”的提示文字，用于选择对话框。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOFIELD)  --"请选择要放置到场上的卡"

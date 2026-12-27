@@ -163,7 +163,7 @@ function s.fsop(e,tp,eg,ep,ev,re,r,rp)
 			tc:SetMaterial(mat)
 			-- 将选择的融合素材除外，作为融合召唤素材。
 			Duel.Remove(mat,POS_FACEUP,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果处理，使后续特殊召唤视为一个独立的处理（避免错过时点）。
+			-- 插入效果处理间断，使后续特殊召唤视为一个独立的处理。
 			Duel.BreakEffect()
 			-- 将选择的融合怪兽以融合召唤方式特殊召唤到己方场上。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

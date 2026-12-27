@@ -66,7 +66,7 @@ function c46052429.activate(e,tp,eg,ep,ev,re,r,rp)
 		tc:SetMaterial(mat)
 		-- 将选中的素材卡以效果·素材·仪式召唤的原因送去墓地。
 		Duel.SendtoGrave(mat,REASON_EFFECT+REASON_MATERIAL+REASON_RITUAL)
-		-- 中断当前效果链，使后续的仪式召唤处理与送墓处理分开，避免错过时点。
+		-- 插入效果处理间断，使后续的仪式召唤处理与送墓处理分开。
 		Duel.BreakEffect()
 		-- 将仪式怪兽以仪式召唤方式特殊召唤到场上。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

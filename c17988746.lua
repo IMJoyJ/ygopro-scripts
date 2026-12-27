@@ -44,7 +44,7 @@ function c17988746.operation(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and g:GetCount()>0
 			-- 向玩家询问是否发动“那之后”的追加特殊召唤处理。
 			and Duel.SelectYesNo(tp,aux.Stringid(17988746,1)) then  --"是否特殊召唤？"
-			-- 中断当前效果处理，使后续的追加特殊召唤作为独立效果处理执行，防止因同一时点处理导致错失时点。
+			-- 插入效果处理间断，使后续的追加特殊召唤作为独立效果处理执行。
 			Duel.BreakEffect()
 			-- 给出“请选择要特殊召唤的卡”的提示信息，让玩家从候选集合中选择要特殊召唤的怪兽。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

@@ -129,7 +129,7 @@ function s.rpop(e,tp,eg,ep,ev,re,r,rp)
 		local b2=sc:IsSetCard(0x207a) and sc:IsAbleToHand()
 		-- 让玩家选择将所选卡特殊召唤还是加入手卡；不可用的选项不会显示。
 		local op=aux.SelectFromOptions(tp,{b1,1152},{b2,1190})
-		-- 中断当前效果处理，使接下来的特殊召唤/加入手卡作为独立处理，避免错过时点。
+		-- 插入效果处理间断，使接下来的特殊召唤/加入手卡作为独立处理。
 		Duel.BreakEffect()
 		if op==2 then
 			-- 将选中的「圣剑」卡加入其持有者的手卡。

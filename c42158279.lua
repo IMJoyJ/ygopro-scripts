@@ -77,7 +77,7 @@ function c42158279.activate(e,tp,eg,ep,ev,re,r,rp)
 		tc:SetMaterial(mat)
 		-- 解放选定的仪式素材（墓地中的仪式魔人等卡除外）。
 		Duel.ReleaseRitualMaterial(mat)
-		-- 中断当前效果处理，使接下来的仪式召唤作为独立处理，避免时点错过。
+		-- 插入效果处理间断，使接下来的仪式召唤作为独立处理。
 		Duel.BreakEffect()
 		-- 将选择的「教导」仪式怪兽以仪式召唤方式特殊召唤到场上。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

@@ -62,7 +62,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SpecialSummonComplete()
 		-- 若这张卡拥有等级（等级在1以上），则询问玩家是否发动追加效果使其等级上升1星；玩家选择“是”才继续执行升星处理。
 		if c:IsLevelAbove(1) and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否上升等级？"
-			-- 中断当前效果处理，使后续升星处理与之前的特殊召唤视为不同时点，避免相关玩家错失时点。
+			-- 插入效果处理间断，使后续升星处理与之前的特殊召唤视为不同时点。
 			Duel.BreakEffect()
 			-- 那之后，可以让这张卡的等级上升1星。
 			local e2=Effect.CreateEffect(c)

@@ -44,7 +44,7 @@ function c99550630.activate(e,tp,eg,ep,ev,re,r,rp)
 		local dg=Duel.GetMatchingGroup(Card.IsType,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,e:GetHandler(),TYPE_SPELL+TYPE_TRAP)
 		-- 判断场上存在可选的魔法·陷阱卡、自己墓地魔法卡数量≥3，并且玩家选择“是”时，才进行追加破坏。
 		if dg:GetCount()>0 and Duel.GetMatchingGroupCount(Card.IsType,tp,LOCATION_GRAVE,0,nil,TYPE_SPELL)>=3 and Duel.SelectYesNo(tp,aux.Stringid(99550630,0)) then  --"是否选魔法·陷阱卡破坏？"
-			-- 中断当前效果处理，使追加破坏作为不同时点处理，避免错过时点。
+			-- 插入效果处理间断，使追加破坏作为不同时点处理。
 			Duel.BreakEffect()
 			-- 显示选择提示，提示玩家“请选择要破坏的卡”。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

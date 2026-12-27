@@ -44,7 +44,7 @@ function c78231355.activate(e,tp,eg,ep,ev,re,r,rp)
 		local tg=Duel.GetMatchingGroup(c78231355.tgfilter,tp,LOCATION_DECK,0,nil,g:GetFirst())
 		-- 若卡组中存在满足条件的怪兽，询问玩家是否将其送去墓地
 		if tg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(78231355,0)) then  --"是否从卡组把等级不同的怪兽送去墓地？"
-			-- 中断当前效果处理，使后续的送去墓地处理不与特殊召唤同时进行（防止错时点）
+			-- 插入效果处理间断，使后续的送去墓地处理不与特殊召唤同时进行
 			Duel.BreakEffect()
 			-- 提示玩家选择要送去墓地的卡
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

@@ -74,7 +74,7 @@ function c38436986.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 让发动者从卡组选择1只满足条件的「珠泪哀歌族」怪兽（用于送去墓地）。
 		local g=Duel.SelectMatchingCard(tp,c38436986.tgfilter,tp,LOCATION_DECK,0,1,1,nil)
 		if #g>0 then
-			-- 中断当前效果处理，使“变成里侧守备表示”与后续“从卡组送去墓地”成为不同时点处理，以避免错过触发时点。
+			-- 插入效果处理间断，使“变成里侧守备表示”与后续“从卡组送去墓地”成为不同时点处理。
 			Duel.BreakEffect()
 			-- 将选出的「珠泪哀歌族」怪兽以“效果”的原因从卡组送去墓地。
 			Duel.SendtoGrave(g,REASON_EFFECT)

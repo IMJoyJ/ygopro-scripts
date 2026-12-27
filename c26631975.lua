@@ -113,7 +113,7 @@ function c26631975.operation(e,tp,eg,ep,ev,re,r,rp)
 			tc:SetMaterial(mat1)
 			-- 将选择的融合素材按效果、融合素材、融合召唤的原因送去墓地。
 			Duel.SendtoGrave(mat1,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果处理，使后续特殊召唤作为独立处理，避免错过时点。
+			-- 插入效果处理间断，使后续特殊召唤作为独立处理。
 			Duel.BreakEffect()
 			-- 以融合召唤方式将选中的融合怪兽 tc 表侧攻击表示特殊召唤到玩家 tp 场上。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

@@ -54,7 +54,7 @@ function c43841694.activate(e,tp,eg,ep,ev,re,r,rp)
 	local sg=g:Filter(c43841694.ovfilter,tc,e)
 	-- 判断选择的超量怪兽仍与此效果关联，并尝试将其表侧表示特殊召唤到己方场上；若特殊召唤成功则继续执行后续叠放处理。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)>0 then
-		-- 中断当前效果处理，使特殊召唤与后续的素材叠放分开处理，避免错过特殊召唤成功时的时点。
+		-- 插入效果处理间断，使特殊召唤与后续的素材叠放分开处理。
 		Duel.BreakEffect()
 		if sg:GetCount()>0 then
 			-- 将选中的「魔导书」魔法卡叠放在已特殊召唤的超量怪兽下面，作为其超量素材。

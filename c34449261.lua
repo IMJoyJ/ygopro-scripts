@@ -66,7 +66,7 @@ function c34449261.activate(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 and Duel.Destroy(g,REASON_EFFECT)~=0 and dam>0 then
 		-- 获取本次破坏操作实际被破坏的怪兽组。
 		local dg=Duel.GetOperatedGroup()
-		-- 中断效果处理，使破坏与后续伤害结算视为不同时点，避免错过时点。
+		-- 插入效果处理间断，使破坏与后续伤害结算视为不同时点。
 		Duel.BreakEffect()
 		-- 若被破坏的怪兽中有原本由自己控制的怪兽，则对自己造成对应伤害。
 		if dg:IsExists(Card.IsPreviousControler,1,nil,tp) then Duel.Damage(tp,dam,REASON_EFFECT,true) end

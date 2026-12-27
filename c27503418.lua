@@ -52,7 +52,7 @@ function c27503418.activate(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(c27503418.filter1,tp,LOCATION_EXTRA,0,1,nil,e,tp,tc)
 		-- 询问玩家是否适用后续效果，即是否除外怪兽并从额外卡组特殊召唤同调怪兽。
 		and Duel.SelectYesNo(tp,aux.Stringid(27503418,0)) then  --"是否把同调怪兽特殊召唤？"
-		-- 中断当前效果处理，使后续特殊召唤视为另一次独立处理，避免造成时点遗漏。
+		-- 插入效果处理间断，使后续特殊召唤视为另一次独立处理。
 		Duel.BreakEffect()
 		-- 向玩家显示“请选择要特殊召唤的卡”的提示。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

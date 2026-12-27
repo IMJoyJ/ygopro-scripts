@@ -119,7 +119,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 					-- 让玩家从额外卡组选择1只可作为追加素材的「银河」怪兽。
 					local og=Duel.SelectMatchingCard(tp,s.xfilter,tp,LOCATION_EXTRA,0,1, 1,nil)
 					if og:GetCount()>0 then
-						-- 中断当前效果连锁，使后续的追加素材叠放处理在规则上被视为另一段处理，避免错过时点。
+						-- 插入效果处理间断，使后续的追加素材叠放处理在规则上被视为另一段处理。
 						Duel.BreakEffect()
 						-- 将选中的「银河」怪兽作为超量素材叠放到目标怪兽下面。
 						Duel.Overlay(tc,og)

@@ -36,7 +36,7 @@ function c53620899.operation(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.Draw(tp,1,REASON_EFFECT)~=0 then
 		-- 将玩家手牌洗切。
 		Duel.ShuffleHand(tp)
-		-- 中断当前效果处理流程。
+		-- 插入效果处理间断，使抽卡与后续丢弃手卡视为「那之后」的不同时处理。
 		Duel.BreakEffect()
 		-- 丢弃玩家1张手卡。
 		Duel.DiscardHand(tp,nil,1,1,REASON_EFFECT+REASON_DISCARD)

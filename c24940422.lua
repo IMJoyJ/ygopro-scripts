@@ -100,7 +100,7 @@ function c24940422.tdop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoDeck(sg,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 		-- 洗切目标玩家的卡组。
 		Duel.ShuffleDeck(p)
-		-- 中断当前效果处理，使后续抽卡作为不同时点处理，避免错过时点。
+		-- 插入效果处理间断，使后续抽卡作为不同时点处理。
 		Duel.BreakEffect()
 		-- 让目标玩家抽1张卡。
 		Duel.Draw(p,1,REASON_EFFECT)

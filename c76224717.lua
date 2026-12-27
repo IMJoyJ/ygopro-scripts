@@ -108,7 +108,7 @@ function c76224717.operation(e,tp,eg,ep,ev,re,r,rp)
 	end
 	-- 如果解放数量在2只以上且可以抽卡，则处理抽卡效果。
 	if c76224717[tp]>1 and Duel.IsPlayerCanDraw(tp,1) then
-		-- 如果之前已执行过破坏效果，则中断当前效果处理，使后续抽卡不与破坏同时处理（防止错时点）。
+		-- 如果之前已执行过破坏效果，则插入效果处理间断，使后续抽卡不与破坏同时处理。
 		if act then Duel.BreakEffect() end
 		-- 玩家从卡组抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

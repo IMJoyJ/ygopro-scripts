@@ -145,7 +145,7 @@ function c27870337.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 获取卡组中所有灵摆刻度为偶数的「七音服」灵摆怪兽，用于第二效果中选择1只放置。
 			local g2=Duel.GetMatchingGroup(c27870337.pendfilter2,tp,LOCATION_DECK,0,nil)
 			if g1:GetCount()>0 and g2:GetCount()>0 then
-				-- 中断当前效果，使“从手牌加入额外卡组”与“从卡组放置灵摆怪兽”视为不同时处理，避免错过时点。
+				-- 插入效果处理间断，使“从手牌加入额外卡组”与“从卡组放置灵摆怪兽”视为不同时处理。
 				Duel.BreakEffect()
 				-- 提示玩家从奇数刻度灵摆怪兽中选择要放置到场上的卡。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOFIELD)  --"请选择要放置到场上的卡"

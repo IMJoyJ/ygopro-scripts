@@ -104,7 +104,7 @@ function c53330789.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SpecialSummonComplete()
 		-- 若存在位于对象怪兽或特召怪兽正对面的对方场上的卡，则询问操作者是否将这些卡返回持有者手卡。
 		if #rg>0 and Duel.SelectYesNo(tp,aux.Stringid(53330789,1)) then  --"是否把对方的卡回到手卡？"
-			-- 中断当前效果，使后续的回手处理与特殊召唤处理不在同一时点进行，避免错过时点。
+			-- 插入效果处理间断，使后续的回手处理与特殊召唤处理不在同一时点进行。
 			Duel.BreakEffect()
 			-- 将选中的对方场上的卡全部返回持有者手卡。
 			Duel.SendtoHand(rg,nil,REASON_EFFECT)

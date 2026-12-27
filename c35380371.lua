@@ -109,7 +109,7 @@ function s.tdop(e,tp,eg,ep,ev,re,r,rp)
 	if res and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(Card.IsAbleToDeck),tp,LOCATION_ONFIELD+LOCATION_GRAVE,LOCATION_ONFIELD+LOCATION_GRAVE,1,nil)
 		-- 询问当前玩家是否要追加“选双方场上或墓地1张卡回到卡组最下面”的处理。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,4)) then  --"是否再选1张卡回到卡组？"
-		-- 中断当前效果，使后续的追加处理视为不同时进行，避免错误时点，同时可用于连锁的重新判定。
+		-- 插入效果处理间断，使后续的追加处理视为不同时进行。
 		Duel.BreakEffect()
 		-- 双方场上、墓地中选择1张满足条件且不受王家长眠之谷影响的卡，作为追加返回卡组最下面的对象。
 		local g2=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(Card.IsAbleToDeck),tp,LOCATION_ONFIELD+LOCATION_GRAVE,LOCATION_ONFIELD+LOCATION_GRAVE,1,1,nil)

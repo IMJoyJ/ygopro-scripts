@@ -73,7 +73,7 @@ function c11759079.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(c11759079.desfilter,tp,LOCATION_MZONE,0,1,nil,e,tp)
 		-- 询问玩家是否要适用“破坏自己场上1只「双天」怪兽，从额外卡组特殊召唤1只「双天」融合怪兽”的后续效果。
 		and Duel.SelectYesNo(tp,aux.Stringid(11759079,2)) then  --"是否要把怪兽破坏并特殊召唤融合怪兽？"
-		-- 中断当前效果处理，使后续破坏与特殊召唤不再与之前的特殊召唤同时进行，以免错过时点。
+		-- 插入效果处理间断，使后续破坏与特殊召唤不再与之前的特殊召唤同时进行。
 		Duel.BreakEffect()
 		-- 发出选择要破坏的「双天」怪兽的操作提示。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

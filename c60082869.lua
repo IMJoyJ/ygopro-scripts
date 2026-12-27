@@ -39,7 +39,7 @@ function c60082869.activate(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(Card.IsSSetable,tp,LOCATION_HAND,0,nil)
 		-- 若存在可盖放的卡，则询问玩家是否要盖放，并弹出对应的确认提示。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(60082869,0)) then  --"是否要放置魔法或陷阱卡？"
-			-- 调用BreakEffect将后续盖放处理与之前的破坏处理分为不同时点，避免错过时点。
+			-- 调用BreakEffect将后续盖放处理与之前的破坏处理分为不同时点。
 			Duel.BreakEffect()
 			-- 发出“请选择要盖放的卡”的提示消息，用于引导玩家选择手牌中要盖放的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"

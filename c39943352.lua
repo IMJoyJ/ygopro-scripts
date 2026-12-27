@@ -98,7 +98,7 @@ function c39943352.penop1(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
 		-- 让玩家从自己墓地选择1只符合条件的灵摆怪兽，作为表侧加入额外卡组的对象。
 		local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c39943352.pmfilter),tp,LOCATION_GRAVE,0,1,1,nil)
-		-- 中断当前效果处理，使后续送额外卡组的操作独立结算，避免错过时点。
+		-- 插入效果处理间断，使后续送额外卡组的操作独立结算。
 		Duel.BreakEffect()
 		-- 将选中的灵摆怪兽表侧表示加入持有者的额外卡组，原因为效果。
 		Duel.SendtoExtraP(g,nil,REASON_EFFECT)

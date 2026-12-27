@@ -52,7 +52,7 @@ function c44553392.activate(e,tp,eg,ep,ev,re,r,rp)
 		if tc:IsOriginalCodeRule(65815684) and ft>0 and #sg>0
 			-- 在破坏对象的原本卡名为「维舍斯-阿修特罗德」、主怪兽区有空位且除外区有符合条件的怪兽时，询问玩家是否选择除外的怪兽特殊召唤。
 			and Duel.SelectYesNo(tp,aux.Stringid(44553392,0)) then  --"是否选除外的怪兽特殊召唤？"
-			-- 中断当前效果处理，使后续的特殊召唤与之前的破坏视为不同时处理，避免错失时点。
+			-- 插入效果处理间断，使后续的特殊召唤与之前的破坏视为不同时处理。
 			Duel.BreakEffect()
 			-- 显示“请选择要特殊召唤的卡”的选择提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
@@ -62,7 +62,7 @@ function c44553392.activate(e,tp,eg,ep,ev,re,r,rp)
 		elseif not tc:IsOriginalCodeRule(65815684) and #ag>0
 			-- 在破坏对象的原本卡名不是「维舍斯-阿修特罗德」且己方场上有「维舍斯-阿修特罗德」时，询问玩家是否选择怪兽上升攻击力。
 			and Duel.SelectYesNo(tp,aux.Stringid(44553392,1)) then  --"是否选怪兽上升攻击力？"
-			-- 中断当前效果处理，使后续的攻击力上升与之前的破坏视为不同时处理，避免错失时点。
+			-- 插入效果处理间断，使后续的攻击力上升与之前的破坏视为不同时处理。
 			Duel.BreakEffect()
 			-- 显示“请选择表侧表示的卡”的选择提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"

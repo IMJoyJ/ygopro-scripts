@@ -56,7 +56,7 @@ function c16329071.activate(e,tp,eg,ep,ev,re,r,rp)
 	if og:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then Duel.ShuffleDeck(tp) end
 	local ct=og:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA)
 	if ct==5 then
-		-- 中断当前效果处理，使随后的抽卡处理与之前的回卡组处理分开展开，避免错失时点。
+		-- 插入效果处理间断，使随后的抽卡处理与之前的回卡组处理分开展开。
 		Duel.BreakEffect()
 		-- 自己从卡组抽2张卡。
 		Duel.Draw(tp,2,REASON_EFFECT)

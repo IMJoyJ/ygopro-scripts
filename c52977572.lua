@@ -56,7 +56,7 @@ function c52977572.spop(e,tp,eg,ep,ev,re,r,rp)
 	if c:IsFacedown() or not c:IsRelateToEffect(e) or c:IsControler(1-tp)
 		-- 若魔陷区无空位，则无法将这张卡装备，效果处理到此结束。
 		or Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
-	-- 中断当前效果的处理，使后续装备动作作为独立处理，避免错过时点。
+	-- 插入效果处理间断，使后续装备动作作为独立处理。
 	Duel.BreakEffect()
 	-- 把这张卡作为装备卡装备给特殊召唤的怪兽；装备失败则结束处理。
 	if not Duel.Equip(tp,c,tc,false) then return end

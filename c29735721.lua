@@ -44,7 +44,7 @@ function c29735721.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 将被无效的魔法卡以效果破坏。
 		Duel.Destroy(eg,REASON_EFFECT)
 	end
-	-- 中断当前效果链，使后续处理视为不同时处理，避免错过时点。
+	-- 插入效果处理间断，使后续处理视为不同时处理。
 	Duel.BreakEffect()
 	-- 获取对方手牌和卡组中的全部卡片。
 	local g=Duel.GetFieldGroup(tp,0,LOCATION_HAND+LOCATION_DECK)

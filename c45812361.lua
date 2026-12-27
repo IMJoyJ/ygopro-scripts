@@ -65,7 +65,7 @@ function c45812361.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 以效果原因让当前玩家抽2张卡，返回实际抽到的数量。
 	local ct=Duel.Draw(tp,2,REASON_EFFECT)
 	if ct==0 then return end
-	-- 中断当前效果链的处理，使后续的跳阶段处理不在同一时点进行，避免相关卡牌错失时点。
+	-- 插入效果处理间断，使后续的跳阶段处理不在同一时点进行。
 	Duel.BreakEffect()
 	-- 跳过玩家本回合的主要阶段1，使流程推进到结束阶段（需配合禁止战斗阶段效果）。
 	Duel.SkipPhase(tp,PHASE_MAIN1,RESET_PHASE+PHASE_END,1)

@@ -41,7 +41,7 @@ function c13210191.activate(e,tp,eg,ep,ev,re,r,rp)
 	local g2=Duel.GetMatchingGroup(c13210191.filter,tp,0,LOCATION_ONFIELD,nil)
 	local ct2=g2:GetCount()
 	if ct2==0 then return end
-	-- 中断当前效果，使后续的破坏处理与第一次破坏不在同一时点处理，避免错过时点。
+	-- 插入效果处理间断，使后续的破坏处理与第一次破坏不在同一时点处理。
 	Duel.BreakEffect()
 	if ct2<=ct1 then
 		-- 当对方魔陷数量不超过己方被破坏数量时，把对方场上的全部魔法陷阱卡破坏。

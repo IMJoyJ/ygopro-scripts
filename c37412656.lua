@@ -51,7 +51,7 @@ function c37412656.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 让玩家从对方场上选择1只攻击力在已加入手牌怪兽攻击力以下的表侧表示怪兽作为破坏对象。
 		local dg=Duel.SelectMatchingCard(tp,c37412656.dfilter,tp,0,LOCATION_MZONE,1,1,nil,tc:GetAttack())
 		if dg:GetCount()>0 then
-			-- 中断当前效果处理，使后续的破坏处理视为不同时进行的独立效果处理，避免错误的时点触发。
+			-- 插入效果处理间断，使后续的破坏处理视为不同时进行的独立效果处理。
 			Duel.BreakEffect()
 			-- 以效果原因破坏所选择的对方场上怪兽。
 			Duel.Destroy(dg,REASON_EFFECT)

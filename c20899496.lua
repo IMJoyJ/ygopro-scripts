@@ -79,7 +79,7 @@ function c20899496.activate(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c20899496.rmfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
 		-- 判断候选集合中是否存在满足条件的2张怪兽（双方各1只且种族相同），并征询玩家是否发动除外效果。
 		if g:CheckSubGroup(c20899496.fselect,2,2) and Duel.SelectYesNo(tp,aux.Stringid(20899496,0)) then  --"是否选怪兽除外？"
-			-- 中断当前效果链，使后续的除外处理与之前的特殊召唤不视为同时处理，避免错时点。
+			-- 插入效果处理间断，使后续的除外处理与之前的特殊召唤不视为同时处理。
 			Duel.BreakEffect()
 			-- 向玩家显示选择提示，要求其选择要除外的怪兽。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"

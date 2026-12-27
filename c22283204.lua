@@ -68,7 +68,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			sc:SetMaterial(Group.FromCards(tc))
 			-- 将选择的融合素材怪兽以效果原因送回卡组（洗牌后回到卡组）。
 			Duel.SendtoDeck(tc,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
-			-- 中断当前效果处理，使后续的融合召唤视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续的融合召唤视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选择的融合怪兽以融合召唤方式特殊召唤到己方场上，表侧表示。
 			Duel.SpecialSummon(sc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

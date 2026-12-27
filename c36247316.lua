@@ -69,7 +69,7 @@ function c36247316.activate(e,tp,eg,ep,ev,re,r,rp)
 		if c:IsRelateToEffect(e)
 			-- 在效果处理时再次确认玩家仍能特殊召唤本卡，避免因期间状态变化导致非法特殊召唤。
 			and Duel.IsPlayerCanSpecialSummonMonster(tp,36247316,0x10db,TYPES_NORMAL_TRAP_MONSTER,600,0,2,RACE_WARRIOR,ATTRIBUTE_DARK) then
-			-- 调用Duel.BreakEffect中断当前效果处理，使随后的特殊召唤作为另一次处理进行，避免错过时点。
+			-- 调用Duel.BreakEffect()插入效果处理间断，使随后的特殊召唤作为另一次处理进行。
 			Duel.BreakEffect()
 			c:AddMonsterAttribute(TYPE_NORMAL)
 			-- 将这张卡以表侧守备表示特殊召唤到自己场上，作为通常怪兽（不当作陷阱卡使用）。

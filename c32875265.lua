@@ -57,7 +57,7 @@ function c32875265.activate(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(c32875265.setfilter,tp,LOCATION_DECK,0,1,nil)
 			-- 询问玩家是否从卡组盖放1张「升阶魔法」魔法卡。
 			and Duel.SelectYesNo(tp,aux.Stringid(32875265,0)) then  --"是否盖放「升阶魔法」魔法卡？"
-			-- 中断当前效果处理，使后续盖放操作与前面的特殊召唤不视为同时处理，避免产生错误的连锁时点。
+			-- 插入效果处理间断，使后续盖放操作与前面的特殊召唤不视为同时处理。
 			Duel.BreakEffect()
 			-- 向玩家显示“请选择要盖放的卡”的提示消息。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"

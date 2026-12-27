@@ -92,7 +92,7 @@ function c32986898.desop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.Destroy(tc,REASON_EFFECT)~=0 and e:GetHandler():GetFlagEffect(32986898)~=0 then
 			local atk=tc:GetBaseAttack()
 			if atk>0 then
-				-- 中断当前效果处理，使后续的伤害不与破坏处理视为同时处理，避免错过时点。
+				-- 插入效果处理间断，使后续的伤害不与破坏处理视为同时处理。
 				Duel.BreakEffect()
 				-- 给予对方玩家效果伤害，数值为被破坏怪兽的原本攻击力的一半，小数向上取整（math.ceil）。
 				Duel.Damage(1-tp,math.ceil(atk/2),REASON_EFFECT)

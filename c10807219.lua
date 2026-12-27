@@ -84,7 +84,7 @@ function s.acop(e,tp,eg,ep,ev,re,r,rp)
 	-- 当存在可回卡组的陷阱，且（之前未发动过怪兽加入手卡效果或玩家选择发动陷阱回卡组效果）时，进入第二个可选效果的处理。
 	if b2 and (not res or Duel.SelectYesNo(tp,aux.Stringid(id,3))) then  --"是否让陷阱回到卡组？"
 		if res then
-			-- 中断当前效果处理，使后续的陷阱回卡组处理与之前的怪兽加入手卡处理视为不同时处理，避免错时点。
+			-- 插入效果处理间断，使后续的陷阱回卡组处理与之前的怪兽加入手卡处理视为不同时处理。
 			Duel.BreakEffect()
 		end
 		-- 向玩家发送选择提示，要求选择要返回卡组的卡。

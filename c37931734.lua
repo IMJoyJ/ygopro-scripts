@@ -38,7 +38,7 @@ function c37931734.activate(e,tp,eg,ep,ev,re,r,rp)
 		if fc then
 			-- 将原场地魔法卡以规则理由（REASON_RULE）送入墓地，即场地魔法卡替换的规则处理。
 			Duel.SendtoGrave(fc,REASON_RULE)
-			-- 中断当前效果处理，使后续放置新场地和抽卡处理不在同一时点，防止错误连锁时点。
+			-- 插入效果处理间断，使后续放置新场地和抽卡处理不在同一时点。
 			Duel.BreakEffect()
 		end
 		-- 将选中的「王战」场地魔法卡以表侧表示放置到自己的场地区域，同时立刻适用其效果（enable=true）。

@@ -84,7 +84,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 					-- 从手卡选择1只符合条件的「迷拟宝箱鬼」怪兽。
 					local sc=Duel.SelectMatchingCard(tp,s.spfilter2,tp,LOCATION_HAND,0,1,1,nil,e,tp):GetFirst()
 					if sc then
-						-- 中断当前连锁，使后续特殊召唤不与此前效果同时处理，避免错过时点。
+						-- 插入效果处理间断，使后续特殊召唤不与此前效果同时处理。
 						Duel.BreakEffect()
 						-- 洗切手卡，以更新手卡顺序（因为可能将手卡怪兽特殊召唤）。
 						Duel.ShuffleHand(tp)

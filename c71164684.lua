@@ -68,7 +68,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
 		-- 玩家选择对方场上1只持有该特殊召唤怪兽攻击力以下攻击力的怪兽。
 		local g=Duel.SelectMatchingCard(tp,s.atkfilter,tp,0,LOCATION_MZONE,1,1,nil,tc:GetAttack())
-		-- 中断当前效果处理，使后续的破坏处理与特殊召唤不视为同时进行（防止错时点）。
+		-- 插入效果处理间断，使后续的破坏处理与特殊召唤不视为同时进行。
 		Duel.BreakEffect()
 		-- 显式显示被选择破坏的怪兽。
 		Duel.HintSelection(g)

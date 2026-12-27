@@ -100,7 +100,7 @@ function s.rmop2(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
 		-- 让玩家从卡组中选择1只等级在被除外怪兽等级以下的鱼族怪兽。
 		local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil,tc:GetLevel())
-		-- 中断当前效果处理，使后续的加入手牌处理与除外处理不视为同时进行（防止错时点）。
+		-- 插入效果处理间断，使后续的加入手牌处理与除外处理不视为同时进行。
 		Duel.BreakEffect()
 		-- 将选中的鱼族怪兽加入玩家手牌。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)

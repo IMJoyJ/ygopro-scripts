@@ -98,7 +98,7 @@ function c29948294.activate(e,tp,eg,ep,ev,re,r,rp)
 			local g=Duel.GetMatchingGroup(c29948294.thfilter,tp,LOCATION_DECK,0,nil)
 			-- 判断是否满足丢弃怪兽并加入手牌的条件
 			if #g>0 and cc:IsDiscardable() and Duel.SelectYesNo(tp,aux.Stringid(29948294,2)) then  --"是否丢弃观看的怪兽，并把卡加入手卡？"
-				-- 中断当前效果处理
+				-- 插入效果处理间断，使后续丢弃怪兽并检索加入手牌视为「那之后」的不同时处理
 				Duel.BreakEffect()
 				-- 将所选怪兽丢弃
 				Duel.SendtoGrave(cc,REASON_EFFECT+REASON_DISCARD)

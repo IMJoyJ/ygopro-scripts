@@ -90,7 +90,7 @@ function c25415161.activate(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(c25415161.spsfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp,true)) then
 			return
 		end
-		-- 中断当前效果处理，使“返回额外”与后续“无效/特召”的处理分开，避免造成错误时点。
+		-- 插入效果处理间断，使“返回额外”与后续“无效/特召”的处理分开。
 		Duel.BreakEffect()
 		-- 判断是否强制进入“无效”分支：若对方连锁效果可无效，且自己场上没有空余怪兽区（无法特召），则只能选择无效。
 		if Duel.IsChainDisablable(ev) and (Duel.GetLocationCount(tp,LOCATION_MZONE)<=0

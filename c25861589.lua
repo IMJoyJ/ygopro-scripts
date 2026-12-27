@@ -199,7 +199,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 			mat1:Sub(rg)
 			-- 将选中的融合素材（包括手卡/场上和墓地来源）全部除外，理由为效果+素材+融合。
 			Duel.Remove(mat1+rg,POS_FACEUP,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果处理，使除外素材和融合召唤成为两个独立的处理步骤，避免错失时点。
+			-- 插入效果处理间断，使除外素材和融合召唤成为两个独立的处理步骤。
 			Duel.BreakEffect()
 			-- 以融合召唤方式将融合怪兽特殊召唤到自己场上，表侧表示。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

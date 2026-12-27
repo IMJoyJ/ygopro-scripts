@@ -75,7 +75,7 @@ function c2311090.disop(e,tp,eg,ep,ev,re,r,rp)
 		and (e:GetLabelObject():IsRank(2) or e:GetLabelObject():IsLink(2))
 		-- 若解放的怪兽是2阶或连接2，则询问玩家是否把那张无效的卡破坏。
 		and Duel.SelectYesNo(tp,aux.Stringid(2311090,2)) then  --"是否把那张卡破坏？"
-		-- 中断当前效果处理，使后续破坏处理视为另一次处理，避免错过时点。
+		-- 插入效果处理间断，使后续破坏处理视为另一次处理。
 		Duel.BreakEffect()
 		-- 破坏对方那张被无效的魔法·陷阱卡，破坏原因为效果。
 		Duel.Destroy(rc,REASON_EFFECT)

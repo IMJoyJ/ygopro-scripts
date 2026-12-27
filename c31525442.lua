@@ -62,7 +62,7 @@ function c31525442.spop(e,tp,eg,ep,ev,re,r,rp)
 	if not c:IsRelateToEffect(e) then return end
 	-- 执行特殊召唤，若成功（返回值非0）才继续后续确认卡组的处理。
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 使用Duel.BreakEffect中断当前效果，使特殊召唤后的确认卡组处理不在同一时点进行，避免错过时点，对应“那之后”的处理。
+		-- 使用Duel.BreakEffect插入效果处理间断，使特殊召唤后的确认卡组处理不在同一时点进行，对应“那之后”的处理。
 		Duel.BreakEffect()
 		for p=tp,1-tp,1-tp-tp do
 			-- 获取玩家p的卡组全部卡片，用于判断可确认的最大张数（最多5张且不超过卡组数量）。

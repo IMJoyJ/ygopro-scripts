@@ -120,7 +120,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从手卡中选择1张可以返回卡组的卡。
 		local sg=Duel.SelectMatchingCard(p,Card.IsAbleToDeck,p,LOCATION_HAND,0,1,1,nil)
 		if #sg>0 then
-			-- 中断当前效果处理，使抽卡与回卡组视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使抽卡与回卡组视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选中的手卡返回持有者的卡组最下面（SEQ_DECKBOTTOM）。
 			Duel.SendtoDeck(sg,nil,SEQ_DECKBOTTOM,REASON_EFFECT)

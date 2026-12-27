@@ -73,7 +73,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(s.xyzfilter,tp,LOCATION_MZONE,0,1,nil,e,tp)
 		-- 询问玩家是否使用『从自己墓地把1张雷火沸动卡作为超量素材叠放』的追加效果。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否获取超量素材？"
-		-- 调用Duel.BreakEffect中断当前处理，使后续的追加素材处理与破坏处理不在同一时点发生，避免错过时点。
+		-- 调用Duel.BreakEffect()插入效果处理间断，使后续的追加素材处理与破坏处理不在同一时点发生。
 		Duel.BreakEffect()
 		-- 选择自己场上1只符合条件的4阶超量怪兽，作为追加叠放素材的对象。
 		local g=Duel.SelectMatchingCard(tp,s.xyzfilter,tp,LOCATION_MZONE,0,1,1,nil,e,tp)

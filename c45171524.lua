@@ -77,7 +77,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 判断是否执行伤害分支：若尚未执行检索分支（op==0），则必须执行；若已执行检索，则只有解放发动时（label==1）才可选第二效果并询问玩家是否受到800伤害。
 	if b2 and (op==0 or e:GetLabel()==1 and Duel.SelectYesNo(tp,aux.Stringid(id,3))) then  --"是否受到伤害？"
 		if op~=0 then
-			-- 中断当前效果处理，使检索和后续伤害/特招分为不同时点处理，防止错过时点。
+			-- 插入效果处理间断，使检索和后续伤害/特招分为不同时点处理。
 			Duel.BreakEffect()
 		end
 		-- 对己方造成800点效果伤害；若实际伤害为0（例如被伤害替换效果影响），则终止后续处理，不再执行特殊召唤。

@@ -248,7 +248,7 @@ function s.fuop(e,tp,eg,ep,ev,re,r,rp)
 			tc:SetMaterial(mat1)
 			-- 将选中的融合素材送去墓地
 			Duel.SendtoGrave(mat1,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断效果处理
+			-- 插入效果处理间断，使融合素材送墓与后续融合召唤视为不同时处理
 			Duel.BreakEffect()
 			-- 将融合怪兽表侧表示特殊召唤
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

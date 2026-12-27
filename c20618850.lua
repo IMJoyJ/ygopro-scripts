@@ -48,7 +48,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 取得对方卡组最上方的4张卡，作为接下来要除外的对象。
 		local g=Duel.GetDecktopGroup(1-tp,4)
 		if #g>0 then
-			-- 中断当前效果链，使抽卡和之后的除外在不同时点处理，避免错过触发时点。
+			-- 插入效果处理间断，使抽卡和之后的除外在不同时点处理。
 			Duel.BreakEffect()
 			-- 禁用本次操作后的自动洗牌检测，因为是从卡组顶端除外，不应当洗切卡组。
 			Duel.DisableShuffleCheck()

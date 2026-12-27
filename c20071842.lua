@@ -100,7 +100,7 @@ function c20071842.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 以效果、作为仪式素材、仪式召唤相关的原因，将代替解放的「弹丸」怪兽破坏。
 			Duel.Destroy(mat2,REASON_EFFECT+REASON_MATERIAL+REASON_RITUAL)
 		end
-		-- 中断当前效果处理，使后续特殊召唤视为新的效果处理流程，避免时点被占用或错过。
+		-- 插入效果处理间断，使后续特殊召唤视为新的效果处理流程。
 		Duel.BreakEffect()
 		-- 将选择的「装弹枪管暴动龙」以仪式召唤方式特殊召唤到自己的怪兽区（正面表示）。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

@@ -70,7 +70,7 @@ function c49684352.dbop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetValue(aux.ChangeBattleDamage(1,DOUBLE_DAMAGE))
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e1)
-		-- 中断当前效果，使后续的破坏处理与之前的伤害翻倍效果处理视为不同时处理（避免错时点）。
+		-- 插入效果处理间断，使后续的破坏处理与之前的伤害翻倍效果处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 用效果将这张卡（灵摆区的虹彩之魔术师）破坏。
 		Duel.Destroy(c,REASON_EFFECT)

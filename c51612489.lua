@@ -64,7 +64,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(s.spfilter,sp,LOCATION_HAND,0,nil,e,tp,sp)
 		-- 若存在可特召的怪兽、发动者场上有空位，且该玩家选择“是”，则执行后续特殊召唤；否则不处理。
 		if #g>0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.SelectYesNo(sp,aux.Stringid(id,2)) then  --"是否特殊召唤？"
-			-- 中断当前效果的处理，使后续特殊召唤作为新的一段处理进行，避免时点被错过（制造错时点）。
+			-- 插入效果处理间断，使后续特殊召唤作为新的一段处理进行。
 			Duel.BreakEffect()
 			-- 提示回手玩家选择要特殊召唤的怪兽。
 			Duel.Hint(HINT_SELECTMSG,sp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

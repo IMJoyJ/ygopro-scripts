@@ -124,7 +124,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		tc:SetMaterial(mat)
 		-- 将仪式素材送去墓地
 		Duel.SendtoGrave(mat,REASON_EFFECT+REASON_MATERIAL+REASON_RITUAL)
-		-- 中断效果处理
+		-- 插入效果处理间断，使仪式素材送墓与后续仪式召唤视为不同时处理
 		Duel.BreakEffect()
 		-- 仪式召唤选中的「塞尼特」怪兽
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)
@@ -140,7 +140,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			-- 从墓地选择1只通常怪兽
 			local ec=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.eqfilter),tp,LOCATION_GRAVE,0,1,1,nil,tp):GetFirst()
 			if ec then
-				-- 中断效果处理
+				-- 插入效果处理间断，使仪式召唤与后续从墓地装备怪兽视为「那之后」的不同时处理
 				Duel.BreakEffect()
 				-- 作为装备卡装备给该怪兽
 				if not Duel.Equip(tp,ec,tc) then return end

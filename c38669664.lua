@@ -95,7 +95,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		end
 		-- 判断收集到的超量素材中是否有能加入手卡的卡，若有则询问玩家是否将其中1张加入手卡。
 		if rg:FilterCount(Card.IsAbleToHand,nil)>0 and Duel.SelectYesNo(tp,aux.Stringid(id,3)) then  --"是否把超量素材加入手卡？"
-			-- 中断当前效果处理，使后续加入手卡的处理与之前的检索处理作为不同时点处理，以免错过时点。
+			-- 插入效果处理间断，使后续加入手卡的处理与之前的检索处理作为不同时点处理。
 			Duel.BreakEffect()
 			local thg=rg:FilterSelect(tp,Card.IsAbleToHand,1,1,nil)
 			-- 将选中的超量素材以效果原因加入其持有者的手卡。

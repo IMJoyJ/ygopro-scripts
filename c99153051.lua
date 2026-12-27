@@ -85,7 +85,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从手牌中选择1张可以除外的卡。
 		local tg2=Duel.SelectMatchingCard(tp,Card.IsAbleToRemove,tp,LOCATION_HAND,0,1,1,nil)
 		if #tg2>0 then
-			-- 中断当前效果，使后续除外处理视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续除外处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 将所选手牌表侧表示除外。
 			Duel.Remove(tg2,POS_FACEUP,REASON_EFFECT)

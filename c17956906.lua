@@ -100,7 +100,7 @@ function c17956906.operation(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.SelectYesNo(1-tp,aux.Stringid(17956906,1)) then  --"是否特殊召唤？"
 		-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 		if Duel.IsPlayerAffectedByEffect(1-tp,59822133) then ct2=1 end
-		-- 中断当前效果处理，使后续操作视为另一段连锁处理（避免错失时点等）。
+		-- 插入效果处理间断，使后续操作作为独立的处理步骤。
 		Duel.BreakEffect()
 		-- 提示对方玩家选择要特殊召唤的卡。
 		Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

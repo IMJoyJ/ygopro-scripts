@@ -80,7 +80,7 @@ function c54334420.thop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.IsExistingMatchingCard(c54334420.sumfilter,tp,LOCATION_HAND+LOCATION_MZONE,0,1,nil)
 			-- 询问玩家是否进行鸟兽族怪兽的召唤。
 			and Duel.SelectYesNo(tp,aux.Stringid(54334420,2)) then  --"是否把鸟兽族怪兽召唤？"
-			-- 中断当前效果处理，使后续的召唤处理不与检索同时进行（避免错时点）。
+			-- 插入效果处理间断，使后续的召唤处理不与检索同时进行。
 			Duel.BreakEffect()
 			-- 洗切玩家的手牌。
 			Duel.ShuffleHand(tp)

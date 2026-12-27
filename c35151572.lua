@@ -79,7 +79,7 @@ function s.tdop(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil)
 			-- 弹出选择询问，让玩家决定是否追加把「灰灭之都 奥布西地暮」加入手卡。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把「灰灭之都 奥布西地暮」加入手卡？"
-			-- 中断当前效果，使后续检索不入连锁的追加处理独立结算，避免错过时点。
+			-- 插入效果处理间断，使后续检索不入连锁的追加处理独立结算。
 			Duel.BreakEffect()
 			-- 发送选择提示，提示玩家选择要加入手卡的卡片。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

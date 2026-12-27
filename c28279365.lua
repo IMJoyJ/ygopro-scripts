@@ -55,7 +55,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 向玩家显示选择提示：请选择要特殊召唤的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			local sg=mg:Select(tp,1,1,nil)
-			-- 中断当前效果处理，使后续特殊召唤与此前的返回额外卡组处理不在同一时点，避免错过时点。
+			-- 插入效果处理间断，使后续特殊召唤与此前的返回额外卡组处理不在同一时点。
 			Duel.BreakEffect()
 			-- 将选择的1只素材怪兽以表侧表示特殊召唤到自己场上。
 			Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)

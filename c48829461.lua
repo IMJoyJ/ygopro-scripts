@@ -88,7 +88,7 @@ function c48829461.operation(e,tp,eg,ep,ev,re,r,rp)
 		-- 从自己卡组选择1张满足thfilter的卡（即「罪 矛盾齿轮」以外的「罪」怪兽）加入手卡。
 		local g2=Duel.SelectMatchingCard(tp,c48829461.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 		if g2:GetCount()>0 then
-			-- 中断当前效果处理，使后续加入手卡的处理与之前的特殊召唤视为不同时处理，避免错误地共享时点。
+			-- 插入效果处理间断，使后续加入手卡的处理与之前的特殊召唤视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选择的「罪」怪兽加入其持有者的手卡。
 			Duel.SendtoHand(g2,nil,REASON_EFFECT)

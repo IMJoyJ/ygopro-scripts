@@ -112,7 +112,7 @@ function s.thop2(e,tp,eg,ep,ev,re,r,rp)
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否盖放？"
 			-- 洗切手卡，重置洗牌检测状态（因为随后要从手卡选择并取出卡片）。
 			Duel.ShuffleHand(tp)
-			-- 中断当前效果链，使后续的盖放处理视为不同时处理，避免错误时点。
+			-- 插入效果处理间断，使后续的盖放处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 显示“请选择要盖放的卡”的提示信息。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"

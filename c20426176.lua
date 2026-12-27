@@ -71,7 +71,7 @@ function c20426176.atrop(e,tp,eg,ep,ev,re,r,rp)
 		local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 		-- 检查墓地是否存在1张以上符合条件的「海造贼」怪兽（排除受王家长眠之谷影响的卡），若存在则询问玩家“是否选怪兽回到卡组或特殊召唤？”来决定是否进行后续处理。
 		if Duel.IsExistingMatchingCard(aux.NecroValleyFilter(c20426176.thfilter),tp,LOCATION_GRAVE,0,1,nil,e,tp,ft) and Duel.SelectYesNo(tp,aux.Stringid(20426176,2)) then  --"是否选怪兽回到卡组或特殊召唤？"
-			-- 中断当前效果处理，使后续的“回到卡组或特殊召唤”部分与前面的属性变更视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续的“回到卡组或特殊召唤”部分与前面的属性变更视为不同时处理。
 			Duel.BreakEffect()
 			-- 向玩家发送“请选择”的提示信息，准备从墓地选择卡片。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SELECT)  --"请选择"

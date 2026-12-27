@@ -60,7 +60,7 @@ function s.tsop(e,tp,eg,ep,ev,re,r,rp,chk)
 		and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(s.thfilter),tp,LOCATION_GRAVE+LOCATION_DECK,0,1,nil)
 		-- 让玩家选择是否将仪式怪兽加入手卡；选择“是”才继续执行加入手卡的处理。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否把仪式怪兽加入手卡？"
-		-- 中断当前效果处理，使后续加入手卡的处理与之前的送墓处理在不同时点进行，避免错过时点。
+		-- 插入效果处理间断，使后续加入手卡的处理与之前的送墓处理在不同时点进行。
 		Duel.BreakEffect()
 		-- 弹出选择提示消息，提示玩家选择要加入手牌的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

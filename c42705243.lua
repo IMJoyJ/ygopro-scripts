@@ -57,7 +57,7 @@ function c42705243.activate(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(c42705243.eqfilter),tp,LOCATION_HAND+LOCATION_GRAVE,0,1,nil,tp,tc)
 			-- 弹出是否选择装备魔法卡的询问，只有玩家选择“是”时才继续执行装备处理。
 			and Duel.SelectYesNo(tp,aux.Stringid(42705243,0)) then  --"是否选装备魔法卡装备？"
-			-- 中断当前连锁的效果处理，使后续‘装备装备魔法’的处理与前面的特殊召唤处理分属不同时点，避免错过时点或产生同时处理。
+			-- 插入效果处理间断，使后续‘装备装备魔法’的处理与前面的特殊召唤处理分属不同时点。
 			Duel.BreakEffect()
 			-- 弹出选择提示框，提示玩家选择要装备的装备魔法卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"

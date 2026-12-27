@@ -69,7 +69,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsPlayerCanDraw(tp,1)
 		-- 并且自己选择了「是」（询问是否抽卡）
 		and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否抽卡？"
-		-- 中断当前效果处理，使之后的抽卡视为不同时处理（避免错时点问题）
+		-- 插入效果处理间断，使之后的抽卡视为不同时处理
 		Duel.BreakEffect()
 		-- 让自己以效果原因抽1张卡
 		Duel.Draw(tp,1,REASON_EFFECT)

@@ -88,7 +88,7 @@ function c35026117.tfop(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(c35026117.desfilter,tp,LOCATION_ONFIELD,0,1,nil)
 			-- 询问玩家是否选择对方场上1只怪兽破坏，玩家选择‘是’时才执行后续破坏处理。
 			and Duel.SelectYesNo(tp,aux.Stringid(35026117,2)) then  --"是否选对方场上1只怪兽破坏？"
-			-- 中断当前效果，使后续的追加破坏处理作为单独的动作进行，避免错过时点。
+			-- 插入效果处理间断，使后续的追加破坏处理作为单独的动作进行。
 			Duel.BreakEffect()
 			-- 给玩家显示选择提示：请选择要破坏的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

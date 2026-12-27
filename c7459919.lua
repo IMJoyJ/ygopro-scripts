@@ -92,7 +92,7 @@ function c7459919.spop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=g:GetFirst()
 	-- 将选择的怪兽以表侧表示特殊召唤
 	if tc and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)>0 then
-		-- 中断效果处理，使后续的伤害处理不与特殊召唤同时进行（防止错时点）
+		-- 插入效果处理间断，使后续的伤害处理不与特殊召唤同时进行
 		Duel.BreakEffect()
 		-- 自己受到该特殊召唤怪兽攻击力数值的伤害
 		Duel.Damage(tp,tc:GetAttack(),REASON_EFFECT)

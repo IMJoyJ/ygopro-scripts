@@ -84,7 +84,7 @@ function c99330325.activate(e,tp,eg,ep,ev,re,r,rp)
 	if sg:GetCount()>0 and not Duel.IsPlayerAffectedByEffect(tp,59822133)
 		-- 在破坏后，双方场上都至少要有1个可用怪兽区域，才能分别特殊召唤1只坏兽到自己和对方场上。
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.GetLocationCount(1-tp,LOCATION_MZONE)>0 then
-		-- 中断当前效果处理，使接下来的特殊召唤处理与前面的破坏处理不在同一时点连续处理，以避免错失时点或产生不正确的连锁互动。
+		-- 插入效果处理间断，使接下来的特殊召唤处理与前面的破坏处理不在同一时点连续处理。
 		Duel.BreakEffect()
 		-- 提示操作玩家从卡组选择1只要在自己场上特殊召唤的「坏兽」怪兽。
 		Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(99330325,2))  --"请选择要在自己场上特殊召唤的怪兽"

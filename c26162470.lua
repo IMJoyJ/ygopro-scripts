@@ -83,7 +83,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 and Duel.SendtoHand(g,nil,REASON_EFFECT)~=0 and g:GetFirst():IsLocation(LOCATION_HAND) then
 		-- 确认对方玩家看到加入手牌的卡
 		Duel.ConfirmCards(1-tp,g)
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使加入手牌与后续丢弃手牌视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 提示玩家选择要丢弃的手牌
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISCARD)  --"请选择要丢弃的手牌"

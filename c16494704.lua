@@ -80,7 +80,7 @@ function c16494704.operation(e,tp,eg,ep,ev,re,r,rp)
 		Duel.ReleaseRitualMaterial(mat)
 		-- 将额外卡组中选择的「异色眼」怪兽送去墓地，作为解放的代替。
 		Duel.SendtoGrave(mat2,REASON_EFFECT+REASON_MATERIAL+REASON_RITUAL)
-		-- 中断当前效果处理，使素材处理和仪式召唤成为不同时点，避免错过特殊召唤的时点。
+		-- 插入效果处理间断，使素材处理和仪式召唤成为不同时点。
 		Duel.BreakEffect()
 		-- 将选择的龙族仪式怪兽以表侧表示仪式召唤到自己的场上。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

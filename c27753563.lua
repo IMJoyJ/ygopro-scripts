@@ -105,7 +105,7 @@ function c27753563.cmop(e,tp,eg,ep,ev,re,r,rp)
 		-- 以效果原因抽取d张卡（d为确认怪兽攻击力除以1000向下取整），返回实际抽到的张数。
 		local dn=Duel.Draw(tp,d,REASON_EFFECT)
 		if dn>0 then
-			-- 中断当前效果处理，使之后的回复LP处理与抽卡处理分开，以避免错时点。
+			-- 插入效果处理间断，使之后的回复LP处理与抽卡处理分开。
 			Duel.BreakEffect()
 			-- 回复当前玩家抽卡数量×1000基本分。
 			Duel.Recover(tp,dn*1000,REASON_EFFECT)

@@ -152,7 +152,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(Card.IsAbleToRemove,tp,0,LOCATION_EXTRA,nil)
 		-- 检查对方额外卡组是否有至少2张卡并询问是否适用除外效果
 		if #g>=2 and Duel.SelectYesNo(tp,aux.Stringid(id,3)) then  --"是否除外额外卡组？"
-			-- 中断效果处理
+			-- 插入效果处理间断，使后续除外对方额外卡组的卡视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 确认对方额外卡组
 			Duel.ConfirmCards(tp,Duel.GetFieldGroup(tp,0,LOCATION_EXTRA),true)

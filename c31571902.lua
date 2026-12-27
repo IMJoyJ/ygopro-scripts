@@ -56,7 +56,7 @@ function c31571902.tgop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 判定这张卡是否仍与效果关联、是否表侧表示，并且成功被效果送去墓地；满足这些条件才继续处理伤害。
 	if c:IsRelateToEffect(e) and c:IsFaceup() and Duel.SendtoGrave(c,REASON_EFFECT)~=0 then
-		-- 中断当前效果处理，使送墓与后续伤害处理不在同一时点，避免时点被错过，保证伤害在送墓后另行处理。
+		-- 插入效果处理间断，使送墓与后续伤害处理视为不同时处理，保证伤害在送墓后另行处理。
 		Duel.BreakEffect()
 		-- 给与效果发动者（这张卡的控制者）2400点效果伤害（即原本攻击力数值）。
 		Duel.Damage(tp,2400,REASON_EFFECT)

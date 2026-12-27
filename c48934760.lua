@@ -40,7 +40,7 @@ function c48934760.activate(e,tp,eg,ep,ev,re,r,rp)
 		if fc then
 			-- 将原有场地魔法卡按规则送入墓地。
 			Duel.SendtoGrave(fc,REASON_RULE)
-			-- 中断当前效果处理，使后续发动新场地魔法卡的处理视为不同时进行，避免错时点。
+			-- 插入效果处理间断，使后续发动新场地魔法卡的处理视为不同时进行。
 			Duel.BreakEffect()
 		end
 		-- 将选择的场地魔法卡移动到自己的场地区域，以表侧表示放置并适用其效果。

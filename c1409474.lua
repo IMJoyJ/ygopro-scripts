@@ -53,7 +53,7 @@ function c1409474.operation(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c1409474.spfilter),tp,LOCATION_HAND+LOCATION_GRAVE,0,nil,e,tp)
 		-- 若存在可特殊召唤的怪兽，且玩家确认要特殊召唤，则继续执行特殊召唤。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(1409474,1)) then  --"是否要从自己的手卡·墓地选1只炎属性怪兽特殊召唤？"
-			-- 中断当前效果处理，使后续的特殊召唤视为独立处理，以避免错过时点。
+			-- 插入效果处理间断，使后续的特殊召唤视为独立处理。
 			Duel.BreakEffect()
 			-- 显示“请选择要特殊召唤的卡”的提示信息。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

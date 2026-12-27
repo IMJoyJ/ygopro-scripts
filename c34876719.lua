@@ -78,7 +78,7 @@ function c34876719.ovop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(c34876719.ovfilter2,tp,LOCATION_MZONE,LOCATION_MZONE,c)
 	-- 如果存在可选怪兽且玩家选择“是”，则继续追加超量素材的选择；否则结束处理。
 	if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(34876719,1)) then  --"是否再选择1只怪兽作为超量素材？"
-		-- 中断当前效果，使后续追加素材的处理视为不同的处理时点（避免时点被占用）。
+		-- 插入效果处理间断，使后续追加素材的处理视为不同的处理时点。
 		Duel.BreakEffect()
 		-- 再次弹出选择提示：请选择要作为超量素材的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_XMATERIAL)  --"请选择要作为超量素材的卡"

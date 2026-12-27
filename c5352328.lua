@@ -63,7 +63,7 @@ function c5352328.effop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.Draw(p,d,REASON_EFFECT)>0
 		-- 并且自己场上存在表侧表示的「救祓少女·伊雷娜」（cfilter1，场上任意表侧区域）时，满足后续条件。
 		and Duel.IsExistingMatchingCard(c5352328.cfilter1,tp,LOCATION_ONFIELD,0,1,nil) then
-		-- 中断当前效果处理，使后续回复LP作为独立处理进行，避免错过时点。
+		-- 插入效果处理间断，使后续回复LP作为独立处理进行。
 		Duel.BreakEffect()
 		-- 以效果原因让自己（tp）回复800基本分。
 		Duel.Recover(tp,800,REASON_EFFECT)

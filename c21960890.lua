@@ -60,7 +60,7 @@ function s.tgop(e,tp,eg,ep,ev,re,r,rp)
 			local sg=Duel.GetMatchingGroup(s.thfilter,tp,LOCATION_DECK,0,nil)
 			-- 如果存在可加入手卡的仪式魔法卡，并且玩家在确认对话框中选择“是”，才执行后续加入手卡的处理。
 			if #sg>0 and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否加入手卡？"
-				-- 将当前效果处理断开，使后续的“加入手卡”处理视为一个独立的效果处理节点，避免产生错误时点（错时点）。
+				-- 插入效果处理间断，使后续的“加入手卡”处理视为一个独立的效果处理节点。
 				Duel.BreakEffect()
 				-- 弹出选择提示，让玩家选择要加入手卡的仪式魔法卡。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

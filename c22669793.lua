@@ -77,7 +77,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.IsExistingMatchingCard(Card.IsAbleToHand,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil)
 			-- 询问玩家是否要让自己场上的怪兽返回手卡。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,3)) then  --"是否让怪兽回到手卡？"
-			-- 中断当前效果处理，使后续回手处理作为新的连锁处理，避免错时点。
+			-- 插入效果处理间断，使后续回手处理作为独立的处理步骤。
 			Duel.BreakEffect()
 			-- 提示玩家选择要返回手牌的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"

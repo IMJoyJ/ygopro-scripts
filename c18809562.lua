@@ -44,7 +44,7 @@ function c18809562.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 从自己卡组选择1只满足filter条件的7·8星暗属性怪兽。
 		local g=Duel.SelectMatchingCard(tp,c18809562.filter,tp,LOCATION_DECK,0,1,1,nil)
 		if g:GetCount()>0 then
-			-- 中断效果处理，使后续检索加入手牌的处理与前面的赠卡处理不同时进行，避免时点被占据。
+			-- 插入效果处理间断，使后续检索加入手牌的处理与前面的赠卡处理不同时进行。
 			Duel.BreakEffect()
 			-- 将检索到的怪兽加入其持有者（自己）的手卡。
 			Duel.SendtoHand(g,nil,REASON_EFFECT)

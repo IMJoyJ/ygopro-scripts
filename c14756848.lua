@@ -120,7 +120,7 @@ function c14756848.desop(e,tp,eg,ep,ev,re,r,rp)
 			and tc:IsType(TYPE_SPELL+TYPE_TRAP) and tc:IsSSetable()
 			-- 询问玩家是否把破坏的那张魔法·陷阱卡在自己场上盖放。
 			and Duel.SelectYesNo(tp,aux.Stringid(14756848,3)) then  --"把破坏的那张魔法·陷阱卡在自己场上盖放？"
-			-- 中断当前效果处理，使后续的盖放处理视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续的盖放处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 将破坏的那张魔法·陷阱卡盖放到自己场上。
 			Duel.SSet(tp,tc)
@@ -141,7 +141,7 @@ function c14756848.desop(e,tp,eg,ep,ev,re,r,rp)
 			and not tc:IsLocation(LOCATION_HAND+LOCATION_DECK) and not tc:IsForbidden()
 			-- 询问玩家是否把破坏的那张卡在自己的灵摆区域放置。
 			and Duel.SelectYesNo(tp,aux.Stringid(14756848,4)) then  --"把破坏的那张卡在自己的灵摆区域放置？"
-			-- 中断当前效果处理，使后续的放置处理视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续的放置处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 将破坏的那张卡在自己的灵摆区域表侧放置。
 			Duel.MoveToField(tc,tp,tp,LOCATION_PZONE,POS_FACEUP,true)

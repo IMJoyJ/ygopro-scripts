@@ -110,7 +110,7 @@ function c1225009.drop(e,tp,eg,ep,ev,re,r,rp)
 		-- 弹出发动玩家的选择菜单，返回值是所选选项的序号。
 		local op=Duel.SelectOption(tp,table.unpack(ops))
 		if opval[op]==1 then
-			-- 中断当前效果链，使后续特殊召唤处理作为独立时点处理，避免错过时点。
+			-- 插入效果处理间断，使后续特殊召唤处理作为独立时点处理。
 			Duel.BreakEffect()
 			-- 提示玩家选择要特殊召唤的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
@@ -119,7 +119,7 @@ function c1225009.drop(e,tp,eg,ep,ev,re,r,rp)
 			Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 		end
 		if opval[op]==2 then
-			-- 中断当前效果链，使后续盖放处理作为独立时点处理，避免错过时点。
+			-- 插入效果处理间断，使后续盖放处理作为独立时点处理。
 			Duel.BreakEffect()
 			-- 提示玩家选择要盖放的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"

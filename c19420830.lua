@@ -52,7 +52,7 @@ function c19420830.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 弹出选择提示，让玩家从候选卡中选择1张要返回卡组的魔法·陷阱卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
 		local sg=g:Select(tp,1,1,nil)
-		-- 中断当前效果链，使后续回卡组的处理与特殊召唤视为不同时处理，避免错失时点。
+		-- 插入效果处理间断，使后续回卡组的处理与特殊召唤视为不同时处理。
 		Duel.BreakEffect()
 		-- 为选中的卡显示被选为对象的动画，并记录其为对象。
 		Duel.HintSelection(sg)

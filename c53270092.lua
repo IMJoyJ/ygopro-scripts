@@ -95,7 +95,7 @@ function s.gyop(e,tp,eg,ep,ev,re,r,rp)
 		-- 玩家从卡组选择1张符合s.thfilter条件的怪兽卡。
 		local sg=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 		if sg:GetCount()>0 then
-			-- 中断当前效果链的处理，使回手效果与后续检索视为不同时处理，避免引起错时点。
+			-- 插入效果处理间断，使回手效果与后续检索视为不同时处理。
 			Duel.BreakEffect()
 			-- 以效果原因将选择检索到的卡加入其持有者手卡。
 			Duel.SendtoHand(sg,nil,REASON_EFFECT)

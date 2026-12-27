@@ -108,7 +108,7 @@ function c41406613.operation(e,tp,eg,ep,ev,re,r,rp)
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			-- 从卡组·墓地选择1只满足filter2且不受「王家长眠之谷」影响的暗黑界4星以下怪兽，用于特殊召唤。
 			local tg=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c41406613.filter2),tp,LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil,e,tp,ft,ft2)
-			-- 中断当前效果处理，使随后进行的特殊召唤不再与前面的检索视为同一系列处理，避免造成错误的时点（错失时点）。
+			-- 插入效果处理间断，使随后进行的特殊召唤不再与前面的检索视为同一系列处理。
 			Duel.BreakEffect()
 			local tc=tg:GetFirst()
 			local o1=ft>0 and tc:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP)

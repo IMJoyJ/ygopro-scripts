@@ -65,7 +65,7 @@ function c44612603.activate(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.IsPlayerAffectedByEffect(tp,59822133) then ct=1 end
 		ct=math.min(ct,n)
 		if ct>0 and tg:GetCount()>0 then
-			-- 中断当前效果，将破坏处理与后续特殊召唤处理视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，将破坏处理与后续特殊召唤处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 提示己方玩家选择要特殊召唤的卡（显示“请选择要特殊召唤的卡”）。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

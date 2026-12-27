@@ -74,7 +74,7 @@ function c43476205.activate(e,tp,eg,ep,ev,re,r,rp)
 		if not tc:IsRelateToEffect(e) or tc:IsFacedown() then return end
 		-- 尝试获得对方那只超量怪兽的控制权；若获得失败则整个效果处理中止。
 		if Duel.GetControl(tc,tp)==0 then return end
-		-- 中断当前效果链，使控制权变更与之后的特殊召唤处理视为不同时处理，避免错误时点。
+		-- 插入效果处理间断，使控制权变更与之后的特殊召唤处理视为不同时处理。
 		Duel.BreakEffect()
 	end
 	-- 再次确认对象可作为超量素材；若不能则终止特殊召唤处理。

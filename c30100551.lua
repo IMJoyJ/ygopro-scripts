@@ -62,7 +62,7 @@ function c30100551.drop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetOperatedGroup()
 	local ct=g:FilterCount(c30100551.cfilter,nil)
 	if ct>0 then
-		-- 中断当前效果，使后续的抽卡或破坏处理与前面的堆墓处理不在同一时点连续处理，避免错过时点。
+		-- 插入效果处理间断，使后续的抽卡或破坏处理与前面的堆墓处理不在同一时点连续处理。
 		Duel.BreakEffect()
 		-- 让发动者从卡组抽ct张卡，ct为刚才送入墓地的「光道」卡的数量。
 		Duel.Draw(tp,ct,REASON_EFFECT)

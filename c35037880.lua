@@ -48,7 +48,7 @@ function c35037880.operation(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(c35037880.filter,tp,LOCATION_DECK,0,nil)
 	-- 若卡组存在符合条件的卡且玩家选择“是”（决定进行检索），则进入后续的加入手卡处理。
 	if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(35037880,0)) then  --"卡组检索"
-		-- 中断当前效果，使后续检索处理与前段的回复/伤害处理不在同一时点，避免错过时点。
+		-- 插入效果处理间断，使后续检索处理与前段的回复/伤害处理不在同一时点。
 		Duel.BreakEffect()
 		-- 显示选择提示，让玩家从卡组中选择要加入手卡的卡（提示文字为“请选择要加入手牌的卡”）。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

@@ -64,7 +64,7 @@ function c24731453.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 特殊召唤成功后，再次获取自己魔法与陷阱区域中通常魔陷区的卡作为将要破坏的对象。
 		local g=Duel.GetMatchingGroup(c24731453.filter,tp,LOCATION_SZONE,0,nil)
 		if g:GetCount()>0 then
-			-- 中断当前效果处理，使后续的破坏与伤害视为另一次处理，避免错过时点。
+			-- 插入效果处理间断，使后续的破坏与伤害视为另一次处理。
 			Duel.BreakEffect()
 			-- 以效果破坏上述所有卡，返回实际破坏数量ct。
 			local ct=Duel.Destroy(g,REASON_EFFECT)

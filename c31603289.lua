@@ -99,7 +99,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		-- 洗切玩家手牌
 		Duel.ShuffleHand(tp)
 		if dg:GetCount()>0 then
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使后续丢弃手牌送墓视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 将选中的手牌丢弃至墓地
 			Duel.SendtoGrave(dg,REASON_EFFECT+REASON_DISCARD)

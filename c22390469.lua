@@ -76,7 +76,7 @@ function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 		-- 判断是否满足额外的破坏条件：自己基本分比对方少，并由玩家确认是否追加破坏对象怪兽。
 		if Duel.GetLP(tp)<Duel.GetLP(1-tp) and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把那只怪兽破坏？"
-			-- 中断当前效果处理，使后续的破坏处理作为另一次效果处理进行，避免造成时点被错过。
+			-- 插入效果处理间断，使后续的破坏处理作为另一次效果处理进行。
 			Duel.BreakEffect()
 			-- 将对象怪兽通过效果破坏。
 			Duel.Destroy(tc,REASON_EFFECT)

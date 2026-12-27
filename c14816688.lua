@@ -130,7 +130,7 @@ function c14816688.tdop(e,tp,eg,ep,ev,re,r,rp)
 		and tc:IsLocation(LOCATION_DECK+LOCATION_EXTRA) then
 		-- 若对象回到主卡组，则洗切对应玩家的卡组。
 		if tc:IsLocation(LOCATION_DECK) then Duel.ShuffleDeck(tc:GetControler()) end
-		-- 中断当前效果处理，使后面的抽卡成为独立处理，避免时点被吞。
+		-- 插入效果处理间断，使后面的抽卡成为独立处理。
 		Duel.BreakEffect()
 		-- 抽1张卡，对应'那之后自己从卡组抽1张'。
 		Duel.Draw(tp,1,REASON_EFFECT)

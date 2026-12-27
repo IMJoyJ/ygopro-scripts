@@ -79,7 +79,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 		-- 将选择的卡洗回卡组
 		if Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)~=0
 			and g:IsExists(Card.IsLocation,1,nil,LOCATION_DECK+LOCATION_EXTRA) then
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使洗回卡组与后续抽卡视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 从卡组抽1张卡
 			Duel.Draw(tp,1,REASON_EFFECT)

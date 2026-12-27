@@ -56,7 +56,7 @@ function c62632427.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,1-tp,aux.Stringid(62632427,2))  --"请选择要给对方加入手卡的卡"
 	-- 对方从自己卡组选择1张卡
 	local g1=Duel.SelectMatchingCard(1-tp,c62632427.filter,tp,LOCATION_DECK,0,1,1,nil,tp)
-	-- 中断效果处理
+	-- 插入效果处理间断，使选卡与后续将所选卡加入双方手卡视为不同时处理
 	Duel.BreakEffect()
 	-- 将自己选的对方卡组的卡加入对方手卡
 	Duel.SendtoHand(g2,nil,REASON_EFFECT,1-tp)

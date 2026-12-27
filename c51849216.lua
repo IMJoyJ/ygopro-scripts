@@ -46,7 +46,7 @@ function c51849216.activate(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.IsExistingMatchingCard(c51849216.cfilter,tp,LOCATION_MZONE,0,1,nil) and ct>0
 			-- 让玩家选择是否发动追加效果（上升攻击力），对应效果文本中的‘可以’。
 			and Duel.SelectYesNo(tp,aux.Stringid(51849216,0)) then  --"是否选怪兽上升攻击力？"
-			-- 中断当前效果处理，使后续的攻击力上升作为独立处理，避免错过时点。
+			-- 插入效果处理间断，使后续的攻击力上升作为独立处理。
 			Duel.BreakEffect()
 			-- 向玩家显示选择表侧表示怪兽的提示信息。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"

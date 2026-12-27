@@ -75,7 +75,7 @@ function c36092504.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取对方场上、额外、墓地中可以被除外且不受王家长眠之谷影响的卡集合（用于效果处理时选择对象）。
 	g2=Duel.GetMatchingGroup(aux.NecroValleyFilter(Card.IsAbleToRemove),tp,0,LOCATION_ONFIELD+LOCATION_EXTRA+LOCATION_GRAVE,nil)
 	if g1:IsExists(Card.IsType,1,nil,TYPE_SYNCHRO) and g2:IsExists(c36092504.rmfilter1,3,nil) then
-		-- 如果此前已有卡被除外，则中断当前效果，使后续分支的处理视为不同时，避免错过时点。
+		-- 如果此前已有卡被除外，则插入效果处理间断，使后续分支的处理视为不同时。
 		if res~=0 then Duel.BreakEffect() end
 		-- 洗切对方的额外卡组（随机除外前先洗牌，确保随机性）。
 		Duel.ShuffleExtra(1-tp)
@@ -88,7 +88,7 @@ function c36092504.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取对方场上、额外、墓地中可以被除外且不受王家长眠之谷影响的卡集合（用于效果处理时选择对象）。
 	g2=Duel.GetMatchingGroup(aux.NecroValleyFilter(Card.IsAbleToRemove),tp,0,LOCATION_ONFIELD+LOCATION_EXTRA+LOCATION_GRAVE,nil)
 	if g1:IsExists(Card.IsType,1,nil,TYPE_XYZ) and g2:IsExists(c36092504.rmfilter2,1,nil) then
-		-- 如果此前已有卡被除外，则中断当前效果，使后续分支的处理视为不同时，避免错过时点。
+		-- 如果此前已有卡被除外，则插入效果处理间断，使后续分支的处理视为不同时。
 		if res~=0 then Duel.BreakEffect() end
 		-- 显示选择提示，提示文字为“请选择要除外的卡”。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
@@ -103,7 +103,7 @@ function c36092504.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取对方场上、额外、墓地中可以被除外且不受王家长眠之谷影响的卡集合（用于效果处理时选择对象）。
 	g2=Duel.GetMatchingGroup(aux.NecroValleyFilter(Card.IsAbleToRemove),tp,0,LOCATION_ONFIELD+LOCATION_EXTRA+LOCATION_GRAVE,nil)
 	if g1:IsExists(Card.IsType,1,nil,TYPE_LINK) and g2:IsExists(Card.IsLocation,1,nil,LOCATION_GRAVE) then
-		-- 如果此前已有卡被除外，则中断当前效果，使后续分支的处理视为不同时，避免错过时点。
+		-- 如果此前已有卡被除外，则插入效果处理间断，使后续分支的处理视为不同时。
 		if res~=0 then Duel.BreakEffect() end
 		-- 显示选择提示，提示文字为“请选择要除外的卡”。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"

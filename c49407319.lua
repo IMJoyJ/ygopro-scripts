@@ -48,7 +48,7 @@ end
 function c49407319.damop(e,tp,eg,ep,ev,re,r,rp)
 	-- 对自己造成2000伤害，并判断是否实际造成了伤害（防止因回复/伤害替代等效果导致未造成伤害）。
 	if Duel.Damage(tp,2000,REASON_EFFECT)>0 then
-		-- 中断当前效果处理链，使后续给与对方伤害的步骤不被视为同时处理，从而避免错过时点。
+		-- 插入效果处理间断，使后续给与对方伤害的步骤不被视为同时处理。
 		Duel.BreakEffect()
 		-- 在对自己造成伤害成功后，再对对方造成2000伤害。
 		Duel.Damage(1-tp,2000,REASON_EFFECT)
@@ -79,7 +79,7 @@ end
 function c49407319.desop(e,tp,eg,ep,ev,re,r,rp)
 	-- 执行连锁判定：这张卡仍在场上且与效果关联、破坏这张卡成功、以及对自己造成2000伤害成功，三者同时满足时继续处理。
 	if e:GetHandler():IsRelateToEffect(e) and Duel.Destroy(e:GetHandler(),REASON_EFFECT)>0 and Duel.Damage(tp,2000,REASON_EFFECT)>0 then
-		-- 中断当前效果处理链，使后续给与对方伤害的步骤不被视为同时处理，从而避免错过时点。
+		-- 插入效果处理间断，使后续给与对方伤害的步骤不被视为同时处理。
 		Duel.BreakEffect()
 		-- 在满足条件后，再对对方造成2000伤害。
 		Duel.Damage(1-tp,2000,REASON_EFFECT)

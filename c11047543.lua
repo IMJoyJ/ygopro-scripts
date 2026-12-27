@@ -62,7 +62,7 @@ function c11047543.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从额外卡组获取所有满足spfilter的念动力族同调怪兽，其等级为两只对象怪兽的等级合计。
 	local sg=Duel.GetMatchingGroup(c11047543.spfilter,tp,LOCATION_EXTRA,0,nil,e,tp,tc1:GetLevel()+tc2:GetLevel())
 	if sg:GetCount()==0 then return end
-	-- 中断效果处理，使之后处理的特殊召唤不视为与前面的送墓同时处理（防止错过时点）。
+	-- 插入效果处理间断，使之后处理的特殊召唤不视为与前面的送墓同时处理。
 	Duel.BreakEffect()
 	-- 提示玩家选择要特殊召唤的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

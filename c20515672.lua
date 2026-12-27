@@ -88,7 +88,7 @@ function c20515672.tdop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c20515672.spfilter,tp,LOCATION_REMOVED,0,nil,e,tp)
 		-- 若场上存在空格、除外区有可特殊召唤的怪兽，且玩家选择“是”，则进入特殊召唤处理。
 		if ft>0 and #g>0 and Duel.SelectYesNo(tp,aux.Stringid(20515672,1)) then  --"是否选除外的自己怪兽特殊召唤？"
-			-- 中断当前效果处理，使之后进行的特殊召唤视为独立的效果处理，避免错过特殊召唤成功时的时点。
+			-- 插入效果处理间断，使之后进行的特殊召唤视为独立的效果处理。
 			Duel.BreakEffect()
 			-- 弹出“请选择要特殊召唤的卡”的选择提示消息，供后续选卡使用。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

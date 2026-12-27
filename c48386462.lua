@@ -49,7 +49,7 @@ function s.destroy(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 判断卡片是否还在场上且成功破坏
 	if c:IsRelateToEffect(e) and Duel.Destroy(c,REASON_EFFECT)>0 then
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使破坏自身与后续抽卡视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 让玩家抽一张卡
 		Duel.Draw(tp,1,REASON_EFFECT)
@@ -59,7 +59,7 @@ end
 function s.discard(e,tp,eg,ep,ev,re,r,rp)
 	-- 判断是否成功丢弃手牌
 	if Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_EFFECT+REASON_DISCARD,nil,REASON_EFFECT)>0 then
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使丢弃手牌与后续抽卡视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 让玩家抽一张卡
 		Duel.Draw(tp,1,REASON_EFFECT)

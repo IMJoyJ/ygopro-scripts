@@ -106,7 +106,7 @@ function c45115956.attop(e,tp,eg,ep,ev,re,r,rp)
 		if e:GetLabel()==1-tp and tc:IsControler(1-tp) and tc:IsControlerCanBeChanged()
 			-- 若对象是对方场上的怪兽且其控制权可被变更，询问玩家是否获得控制权。
 			and Duel.SelectYesNo(tp,aux.Stringid(45115956,2)) then  --"是否获得控制权？"
-			-- 中断当前效果，使后续获得控制权的处理与之前的属性变更处理分开（避免错过时点）。
+			-- 插入效果处理间断，使后续获得控制权的处理与之前的属性变更处理分开。
 			Duel.BreakEffect()
 			-- 让发动玩家获得该怪兽的控制权。
 			Duel.GetControl(tc,tp)

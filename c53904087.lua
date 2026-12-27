@@ -146,7 +146,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.ConfirmCards(1-p,g)
 		-- 将所选卡按玩家喜欢的顺序放到卡组下面。
 		aux.PlaceCardsOnDeckBottom(tp,g)
-		-- 中断当前效果，使之后的抽卡处理视为不同时点，避免错过时点。
+		-- 插入效果处理间断，使之后的抽卡处理视为不同时点。
 		Duel.BreakEffect()
 		-- 自己抽取与返回卡组数量相同的卡（作为③效果后续的抽卡处理）。
 		Duel.Draw(p,#g,REASON_EFFECT)

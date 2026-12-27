@@ -94,7 +94,7 @@ function c15545291.desop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Destroy(g,REASON_EFFECT)
 	end
 	if e:GetLabel()==1 then
-		-- 中断当前效果，使后续抽卡与破坏不在同一时点处理，避免错过时点。
+		-- 插入效果处理间断，使后续抽卡与破坏不在同一时点处理。
 		Duel.BreakEffect()
 		-- 以‘效果’为原因让当前玩家抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)

@@ -64,7 +64,7 @@ function c13179234.thop(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Duel.GetMatchingGroup(c13179234.sfilter,tp,LOCATION_DECK,0,nil)
 		-- 当场上存在可破坏的灵摆怪兽、卡组存在「位置移动」，且玩家选择“是”时，才发动可选部分；显示询问是否破坏并检索。
 		if dg:GetCount()>0 and sg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(13179234,2)) then  --"是否破坏灵摆卡并检索「位置移动」？"
-			-- 中断当前效果的处理流程，使之后的“破坏并检索”部分成为独立的处理时点（体现“那之后”），避免产生错误的连续时点。
+			-- 插入效果处理间断，使之后的“破坏并检索”部分成为独立的处理时点（体现“那之后”）。
 			Duel.BreakEffect()
 			-- 显示选择提示信息，提示玩家选择要破坏的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

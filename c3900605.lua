@@ -32,7 +32,7 @@ function c3900605.operation(e,tp,eg,ep,ev,re,r,rp)
 	local dg=Duel.GetOperatedGroup()
 	local ct1=dg:FilterCount(Card.IsControler,nil,tp)
 	local ct2=dg:GetCount()-ct1
-	-- 中断当前效果处理，使后续的抽卡处理与破坏处理视为不同时处理，避免错过时点。
+	-- 插入效果处理间断，使后续的抽卡处理与破坏处理视为不同时处理。
 	Duel.BreakEffect()
 	-- 若自己控制的被破坏卡数量不为0，则自己抽取与被破坏卡数量相同的卡。
 	if ct1~=0 then Duel.Draw(tp,ct1,REASON_EFFECT) end

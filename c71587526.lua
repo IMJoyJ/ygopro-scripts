@@ -50,7 +50,7 @@ function c71587526.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 获取对方墓地中与被除外怪兽同名的所有卡片
 		local rg=Duel.GetMatchingGroup(c71587526.rfilter,tp,0,LOCATION_GRAVE,nil,tc)
 		if #rg>0 then
-			-- 中断效果处理，使后续的除外处理不与前面的除外同时进行（防止错时点）
+			-- 插入效果处理间断，使后续的除外处理不与前面的除外同时进行
 			Duel.BreakEffect()
 			-- 将对方墓地中的同名卡全部除外
 			Duel.Remove(rg,POS_FACEUP,REASON_EFFECT)

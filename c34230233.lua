@@ -83,7 +83,7 @@ function c34230233.desop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 判断并执行破坏：对象卡仍与此效果关联且确实被效果破坏成功，同时满足“被对方的效果丢弃”条件时，才进入后续追加处理。
 	if tc and tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)~=0 and rp==1-tp and tp==e:GetLabel() then
-		-- 中断效果处理，使破坏完成的时点与后续的特殊召唤等处理错开，避免错过时点。
+		-- 插入效果处理间断，使破坏完成的时点与后续的特殊召唤等处理错开。
 		Duel.BreakEffect()
 		-- 获取对方手牌的所有卡（以tp视角看对方手牌），用于后续随机选择1张确认。
 		local hg=Duel.GetFieldGroup(tp,0,LOCATION_HAND)

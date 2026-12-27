@@ -23,7 +23,7 @@ function c33508719.operation(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetFieldGroup(tp,LOCATION_HAND,LOCATION_HAND)
 	-- 如果手牌存在则将其送去墓地
 	if g:GetCount()>0 then Duel.SendtoGrave(g,REASON_DISCARD+REASON_EFFECT) end
-	-- 中断当前效果处理流程
+	-- 插入效果处理间断，使手牌送墓与后续双方抽卡视为「那之后」的不同时处理
 	Duel.BreakEffect()
 	-- 当前玩家从卡组抽5张卡
 	Duel.Draw(tp,5,REASON_EFFECT)

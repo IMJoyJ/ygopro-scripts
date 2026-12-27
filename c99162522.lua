@@ -56,7 +56,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	if tc:IsRelateToEffect(e) then
 		-- 如果对象被效果成功破坏（返回破坏数非0），且自己场上有「救援ACE队 消防栓」，则执行后续追加效果。
 		if Duel.Destroy(tc,REASON_EFFECT)~=0 and check then
-			-- 调用BreakEffect使后续追加处理作为独立时点，避免错过时点。
+			-- 调用BreakEffect使后续追加处理作为独立时点。
 			Duel.BreakEffect()
 			-- 自己场上有「救援ACE队 消防栓」存在的场合，再在这个回合让对方不能把这个效果破坏的怪兽以及原本卡名和那只怪兽相同的怪兽的效果发动。
 			local e1=Effect.CreateEffect(c)

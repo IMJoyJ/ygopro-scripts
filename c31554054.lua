@@ -50,7 +50,7 @@ function c31554054.activate(e,tp,eg,ep,ev,re,r,rp)
 	local at=Duel.GetAttackTarget()
 	-- 确认攻击对象仍与效果关联、为表侧表示，且成功返回持有者卡组后，才继续后续特殊召唤处理。
 	if at:IsRelateToEffect(e) and at:IsFaceup() and Duel.SendtoDeck(at,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)>0 then
-		-- 中断当前效果链，使后续特殊召唤不视为与返回卡组同时处理，避免错过时点。
+		-- 插入效果处理间断，使后续特殊召唤不视为与返回卡组同时处理。
 		Duel.BreakEffect()
 		-- 获取发动时选择的墓地超量怪兽。
 		local tc=Duel.GetFirstTarget()

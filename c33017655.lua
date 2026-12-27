@@ -66,7 +66,7 @@ function c33017655.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		-- 将选中的手牌送入墓地
 		Duel.SendtoGrave(g,REASON_EFFECT+REASON_DISCARD)
-		-- 中断当前效果处理流程
+		-- 插入效果处理间断，使丢弃手牌与后续抽卡视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 让玩家抽1张卡
 		Duel.Draw(tp,1,REASON_EFFECT)

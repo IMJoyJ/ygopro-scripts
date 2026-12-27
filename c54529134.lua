@@ -58,7 +58,7 @@ function c54529134.activate(e,tp,eg,ep,ev,re,r,rp)
 		sc:SetMaterial(Group.FromCards(tc))
 		-- 将作为对象的怪兽作为连接素材送去墓地
 		Duel.SendtoGrave(tc,REASON_EFFECT+REASON_MATERIAL+REASON_LINK)
-		-- 中断当前效果，使后续的特殊召唤处理与送去墓地不视为同时进行（防止错时点）
+		-- 插入效果处理间断，使后续的特殊召唤处理与送去墓地不视为同时进行
 		Duel.BreakEffect()
 		-- 将选择的同名「转生炎兽」连接怪兽当作连接召唤特殊召唤
 		Duel.SpecialSummon(sc,SUMMON_TYPE_LINK,tp,tp,false,false,POS_FACEUP)

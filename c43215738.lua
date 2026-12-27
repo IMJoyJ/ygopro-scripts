@@ -76,7 +76,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		local sg=g:Select(tp,1,1,nil)
 		-- 手动显示所选卡的对象动画，并记录这些卡被选为对象。
 		Duel.HintSelection(sg)
-		-- 中断当前效果处理，使之后的破坏视为不同时处理，避免错失时点。
+		-- 插入效果处理间断，使之后的破坏视为不同时处理。
 		Duel.BreakEffect()
 		-- 将选择的卡以效果破坏。
 		Duel.Destroy(sg,REASON_EFFECT)

@@ -60,7 +60,7 @@ function c99745551.spop(e,tp,eg,ep,ev,re,r,rp)
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			sg=spg:Select(tp,1,1,nil)
 		end
-		-- 中断当前效果处理，使后续的特殊召唤与抽卡视为不同时处理，避免错过时点（对应“场合”时点的正确发动）。
+		-- 插入效果处理间断，使后续的特殊召唤与抽卡视为不同时处理。
 		Duel.BreakEffect()
 		-- 将选定的槌子蛇以表侧攻击表示特殊召唤到自己的主要怪兽区，并以返回值判断是否召唤成功。
 		if Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)~=0 then

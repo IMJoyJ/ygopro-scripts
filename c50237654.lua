@@ -51,7 +51,7 @@ function c50237654.drop(e,tp,eg,ep,ev,re,r,rp)
 		if dc:IsType(TYPE_SPELL+TYPE_TRAP) and dc:IsSSetable()
 			-- 当抽到的卡是魔法·陷阱卡且可以盖放时，询问玩家“是否把那张卡盖放？”；若玩家选否则不盖放。
 			and Duel.SelectYesNo(tp,aux.Stringid(50237654,0)) then  --"是否把那张卡盖放？"
-			-- 中断当前效果链的处理，使之后的盖放处理视为不同时处理，避免错时点。
+			-- 插入效果处理间断，使之后的盖放处理视为不同时处理。
 			Duel.BreakEffect()
 			-- 尝试将抽到的那张卡盖放到玩家tp自己的场上；如果盖放失败（返回0）则终止本次后续处理。
 			if Duel.SSet(tp,dc,tp,false)==0 then return end

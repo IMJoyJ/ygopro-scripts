@@ -101,7 +101,7 @@ function c23187256.operation(e,tp,eg,ep,ev,re,r,rp)
 		end
 		-- 完成所有特殊召唤步骤，正式将选中的怪兽特殊召唤到场上。
 		Duel.SpecialSummonComplete()
-		-- 中断当前效果处理，使特殊召唤与后续的取除素材、自肃效果生效等处理不同步，避免错过时点（让特殊召唤成功的诱发效果可以正常发动）。
+		-- 插入效果处理间断，使特殊召唤与后续的取除素材、自肃效果生效等处理不同步。
 		Duel.BreakEffect()
 		c:RemoveOverlayCard(tp,1,1,REASON_EFFECT)
 	end

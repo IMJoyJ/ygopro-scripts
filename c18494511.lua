@@ -52,7 +52,7 @@ function c18494511.spop(e,tp,eg,ep,ev,re,r,rp)
 		if ft>0 and Duel.IsPlayerCanSpecialSummonMonster(tp,18494512,0x16c,TYPES_TOKEN_MONSTER,0,0,3,RACE_AQUA,ATTRIBUTE_WATER)
 			-- 弹窗询问当前玩家“是否特殊召唤衍生物？”，只有在选择“是”时才继续特招衍生物。
 			and Duel.SelectYesNo(tp,aux.Stringid(18494511,1)) then  --"是否特殊召唤衍生物？"
-			-- 中断当前效果处理，使后续衍生物的特殊召唤在时点上独立，避免因效果处理中造成的时点错失。
+			-- 插入效果处理间断，使后续衍生物的特殊召唤在时点上独立。
 			Duel.BreakEffect()
 			-- 在场上生成「冰水衍生物」（18494512）的衍生物卡，归当前玩家所有。
 			local token=Duel.CreateToken(tp,18494512)

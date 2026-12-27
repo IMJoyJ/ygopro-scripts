@@ -65,7 +65,7 @@ function c43959432.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
-		-- 中断当前效果处理，使后续装备行为成为独立处理，避免错过时点。
+		-- 插入效果处理间断，使后续装备行为成为独立处理。
 		Duel.BreakEffect()
 		-- 将对象怪兽作为装备卡装备给这张卡；若装备失败则终止后续处理。
 		if not Duel.Equip(tp,tc,c,false) then return end

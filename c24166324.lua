@@ -147,7 +147,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		tc:SetMaterial(mat)
 		-- 将选择的素材作为仪式召唤的cost解放（墓地的仪式魔人等特殊素材按规则除外）。
 		Duel.ReleaseRitualMaterial(mat)
-		-- 中断当前效果处理，使仪式召唤成功后的时点独立处理，避免错过时点。
+		-- 插入效果处理间断，使仪式召唤成功后的时点独立处理。
 		Duel.BreakEffect()
 		-- 将选择的仪式怪兽以仪式召唤方式表侧攻击表示特殊召唤到自己场上。
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)

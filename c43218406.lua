@@ -157,7 +157,7 @@ function c43218406.reop(e,tp,eg,ep,ev,re,r,rp)
 	local atk=tc:GetTextAttack()
 	-- 执行除外，若除外成功（返回非0）且记录的原本攻击力atk大于0，则继续处理回复LP。
 	if Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and atk>0 then
-		-- 中断当前效果链，使回复LP作为后续另行处理，避免与除外视为同时处理（防止错失时点）。
+		-- 插入效果处理间断，使回复LP作为后续另行处理，避免与除外视为同时处理。
 		Duel.BreakEffect()
 		-- 以效果原因（REASON_EFFECT）回复自己atk数值的LP。
 		Duel.Recover(tp,atk,REASON_EFFECT)

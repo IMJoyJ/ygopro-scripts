@@ -69,7 +69,7 @@ function c1329620.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 由玩家从手卡选择1只满足cfilter的怪兽（怪兽且可送去墓地）。
 			local g=Duel.SelectMatchingCard(tp,c1329620.cfilter,tp,LOCATION_HAND,0,1,1,nil)
 			if #g>0 then
-				-- 中断当前效果处理，使后续的送墓处理成为独立时点，避免因连续处理造成错过时点。
+				-- 插入效果处理间断，使后续的送墓处理成为独立时点。
 				Duel.BreakEffect()
 				-- 将选择的那只怪兽以效果原因（REASON_EFFECT）送去墓地。
 				Duel.SendtoGrave(g,REASON_EFFECT)

@@ -56,7 +56,7 @@ function c35311929.spop(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(c35311929.checkfilter,tp,LOCATION_MZONE,0,1,c)
 		-- 询问玩家是否发动追加处理：再选场上1只怪兽，使其攻击力·守备力变成一半。
 		and Duel.SelectYesNo(tp,aux.Stringid(35311929,1)) then  --"是否选1只怪兽攻击力·守备力变成一半？"
-			-- 中断当前效果处理，使特殊召唤之后的追加减半处理被视为新的处理，避免错失时点或关联问题。
+			-- 插入效果处理间断，使特殊召唤之后的追加减半处理被视为新的处理。
 			Duel.BreakEffect()
 			-- 从双方场上的表侧表示怪兽中选择1只，作为攻击力·守备力变成一半的对象。
 			local g=Duel.SelectMatchingCard(tp,Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)

@@ -101,7 +101,7 @@ function c31855260.activate(e,tp,eg,ep,ev,re,r,rp)
 			end
 			-- 将融合素材送回持有者卡组，并标记洗牌，送回原因是效果、作为融合素材及融合召唤。
 			Duel.SendtoDeck(mat,nil,SEQ_DECKSHUFFLE,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果处理，将素材回卡组与后续特殊召唤视为不同时处理，避免时点被错过。
+			-- 插入效果处理间断，将素材回卡组与后续特殊召唤视为不同时处理。
 			Duel.BreakEffect()
 			-- 将选定的融合怪兽以融合召唤的方式特殊召唤到己方场上，表示形式为表侧攻击表示。
 			Duel.SpecialSummon(tc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

@@ -74,7 +74,7 @@ function c40251688.thop(e,tp,eg,ep,ev,re,r,rp)
 		-- 取得tp卡组中所有满足thfilter（战士族怪兽且能加入手卡）的卡，作为可检索的候选集合。
 		local sg=Duel.GetMatchingGroup(c40251688.thfilter,tp,LOCATION_DECK,0,nil)
 		if sg:GetCount()>0 then
-			-- 中断当前效果处理，将“送墓”和“加入手卡”视为不同时处理，体现效果原文中“那之后”的先后顺序，避免错过时点。
+			-- 插入效果处理间断，将“送墓”和“加入手卡”视为不同时处理，体现效果原文中“那之后”的先后顺序。
 			Duel.BreakEffect()
 			-- 为玩家tp弹出“请选择要加入手牌的卡”的选择提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

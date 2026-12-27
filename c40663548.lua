@@ -66,7 +66,7 @@ function c40663548.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 判断这张卡仍与效果关联且特殊召唤成功，即成功以表侧表示特殊召唤到场上。
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 中断当前效果处理，使特殊召唤和回复LP作为不同时点处理，避免错过时点。
+		-- 插入效果处理间断，使特殊召唤和回复LP作为不同时点处理。
 		Duel.BreakEffect()
 		-- 让tp玩家回复500基本分，回复原因视为效果（若被‘回复变成伤害’等效果替代则实际回复值为0）。
 		Duel.Recover(tp,500,REASON_EFFECT)

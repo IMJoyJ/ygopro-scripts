@@ -67,7 +67,7 @@ function c11481610.activate(e,tp,eg,ep,ev,re,r,rp)
 		if lsc>rsc then lsc,rsc=rsc,lsc end
 		-- 检查手卡是否有符合条件的怪兽并让玩家选择是否特殊召唤
 		if Duel.IsExistingMatchingCard(c11481610.cfilter,tp,LOCATION_HAND,0,1,nil,e,tp,lsc,rsc) and Duel.SelectYesNo(tp,aux.Stringid(11481610,0)) then  --"是否从手卡特殊召唤？"
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使后续从手卡特殊召唤怪兽视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			ct=math.min(ct,ft)
 			-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
@@ -81,7 +81,7 @@ function c11481610.activate(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 	if not res then
-		-- 中断当前效果处理
+		-- 插入效果处理间断，使未特殊召唤时的基本分损失视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 获取手卡数量
 		local lp=Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)

@@ -92,7 +92,7 @@ function c43383478.activate(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c43383478.filter2,tp,LOCATION_EXTRA,0,1,1,nil,e,tp,tc,tc:GetRank()+1)
 	local sc=g:GetFirst()
 	if sc then
-		-- 中断当前效果处理，使后续的超量召唤视为另一次处理，避免错失时点。
+		-- 插入效果处理间断，使后续的超量召唤视为另一次处理。
 		Duel.BreakEffect()
 		sc:SetMaterial(Group.FromCards(tc))
 		-- 将对象怪兽tc作为超量素材叠放在额外怪兽sc下方，完成超量召唤的叠放操作。

@@ -74,7 +74,7 @@ function c18168997.cpop(e,tp,eg,ep,ev,re,r,rp)
 	e:SetLabelObject(te:GetLabelObject())
 	local op=te:GetOperation()
 	if op then op(e,tp,eg,ep,ev,re,r,rp) end
-	-- 中断当前效果链，使后续回卡组处理与已适用的效果处理分开，避免错误时机判定。
+	-- 插入效果处理间断，使后续回卡组处理与已适用的效果处理分开。
 	Duel.BreakEffect()
 	-- 将被复制效果的墓地「堕天使」魔陷卡返回持有者卡组并洗牌，返回原因为效果。
 	Duel.SendtoDeck(te:GetHandler(),nil,SEQ_DECKSHUFFLE,REASON_EFFECT)

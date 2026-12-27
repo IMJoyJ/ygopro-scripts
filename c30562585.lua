@@ -66,7 +66,7 @@ function c30562585.activate(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象仍与效果关联且能成功以表侧表示特殊召唤；只有特殊召唤成功才继续处理破坏。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 中断当前效果处理，使后续破坏与特殊召唤视为不同时处理，避免错时点。
+		-- 插入效果处理间断，使后续破坏与特殊召唤视为不同时处理。
 		Duel.BreakEffect()
 		-- 特殊召唤成功后，重新以该怪兽当前攻击力为基准，检索场上所有表侧表示且攻击力低于该攻击力的怪兽作为破坏对象。
 		local dg=Duel.GetMatchingGroup(c30562585.dfilter,tp,LOCATION_MZONE,LOCATION_MZONE,tc,tc:GetAttack())

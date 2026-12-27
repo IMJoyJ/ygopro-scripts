@@ -15,7 +15,7 @@ function c32296881.drop(e,tp,eg,ep,ev,re,r,rp)
 	if not re:IsHasType(EFFECT_TYPE_ACTIVATE) or not re:IsActiveType(TYPE_COUNTER) then return end
 	-- 向玩家展示丰穰之阿耳特弥斯的卡片动画，提示该效果正在发动。
 	Duel.Hint(HINT_CARD,0,32296881)
-	-- 中断当前效果处理流程，使后续的抽卡处理独立于当前连锁解决时点，避免错时点。
+	-- 插入效果处理间断，使后续的抽卡处理视为与前一步不同时处理。
 	Duel.BreakEffect()
 	-- 让这张卡的控制者tp从卡组抽1张卡，抽卡原因视为效果。
 	Duel.Draw(tp,1,REASON_EFFECT)

@@ -112,7 +112,7 @@ function c47297616.opspsum(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得发动时选择的那1只墓地怪兽对象。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
-		-- 中断当前效果处理，使破坏与特殊召唤变成不同时处理，避免错过特殊召唤成功的时点。
+		-- 插入效果处理间断，使破坏与特殊召唤变成不同时处理。
 		Duel.BreakEffect()
 		-- 将选择的怪兽以表侧攻击表示特殊召唤到自己场上。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)

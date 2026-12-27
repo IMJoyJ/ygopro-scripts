@@ -101,7 +101,7 @@ function c24269961.spop(e,tp,eg,ep,ev,re,r,rp)
 		local dg=Duel.GetMatchingGroup(aux.TRUE,tp,LOCATION_ONFIELD,0,nil)
 		-- 若自己场上有可破坏的卡，则询问是否发动“那之后”的破坏效果；玩家选择是才继续。
 		if #dg>0 and Duel.SelectYesNo(tp,aux.Stringid(24269961,2)) then  --"是否把自己场上1张卡破坏？"
-			-- 中断当前效果，使后续的破坏处理视为在不同时点进行，避免产生错误的时点联动。
+			-- 插入效果处理间断，使后续的破坏处理视为在不同时点进行。
 			Duel.BreakEffect()
 			-- 显示“请选择要破坏的卡”的选择提示。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

@@ -107,7 +107,7 @@ function c34318086.spop(e,tp,eg,ep,ev,re,r,rp)
 		local at=Duel.GetAttacker()
 		-- 若攻击怪兽存在、不免疫此效果，且成功将攻击对象转移为刚特殊召唤的怪兽，则继续执行攻击力减半处理。
 		if at and not at:IsImmuneToEffect(e) and Duel.ChangeAttackTarget(tc) then
-			-- 中断当前效果处理，使之后的攻击力减半处理视为另一个独立的效果处理（避免错过时点）。
+			-- 插入效果处理间断，使之后的攻击力减半处理视为另一个独立的效果处理。
 			Duel.BreakEffect()
 			-- 攻击怪兽的攻击力变成一半。
 			local e3=Effect.CreateEffect(c)

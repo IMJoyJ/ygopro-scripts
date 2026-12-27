@@ -127,7 +127,7 @@ function c50907446.thop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.ConfirmCards(1-tp,g)
 		-- 如果玩家成功将卡片加入手牌且手牌数量大于0
 		if g:GetFirst():IsLocation(LOCATION_HAND) and Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)>0 then
-			-- 中断当前效果处理流程
+			-- 插入效果处理间断，使加入手牌与后续丢弃手牌视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 洗切玩家的手牌
 			Duel.ShuffleHand(tp)

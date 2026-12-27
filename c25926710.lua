@@ -71,7 +71,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 取得效果发动时选择的对象怪兽。
 		local tc=Duel.GetFirstTarget()
 		if tc:IsRelateToEffect(e) and tc:IsAbleToHand() then
-			-- 中断当前效果处理，使后续“对象回手”不再与特殊召唤同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续“对象回手”不再与特殊召唤同时处理。
 			Duel.BreakEffect()
 			-- 以效果原因将对象怪兽送回其持有者手卡（nil表示回到持有者手卡）。
 			Duel.SendtoHand(tc,nil,REASON_EFFECT)
@@ -110,7 +110,7 @@ function s.tgop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(s.sfilter),tp,LOCATION_GRAVE,0,nil)
 		-- 若存在可选的陷阱卡，则询问玩家是否选择1张盖放；选择“是”才继续执行。
 		if #g>0 and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否从墓地选1张陷阱卡盖放？"
-			-- 中断效果处理，使随后的盖放操作视为另一次处理，避免错过时点。
+			-- 插入效果处理间断，使随后的盖放操作视为另一次处理。
 			Duel.BreakEffect()
 			-- 提示玩家选择要盖放的卡片（写入选择消息缓存HINTMSG_SET）。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"

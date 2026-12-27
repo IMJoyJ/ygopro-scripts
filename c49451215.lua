@@ -118,7 +118,7 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	end
 	if op&2~=0 then
 		if op==3 then
-			-- 中断当前效果处理，使之后的伤害处理视为不同时进行（避免错时点）
+			-- 插入效果处理间断，使之后的伤害处理视为不同时进行
 			Duel.BreakEffect()
 		end
 		-- 以效果给与对方1500伤害

@@ -98,7 +98,7 @@ function c26847978.drop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从自己的手牌中选择1张能够返回卡组的卡（通常刚抽到的卡），作为回卡组对象。
 	local g=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 中断当前效果链，使抽卡和回卡组分步处理，避免错过抽卡后的时点。
+		-- 插入效果处理间断，使抽卡和回卡组分步处理。
 		Duel.BreakEffect()
 		-- 将选中的手牌返回其持有者卡组最下面。
 		Duel.SendtoDeck(g,nil,SEQ_DECKBOTTOM,REASON_EFFECT)

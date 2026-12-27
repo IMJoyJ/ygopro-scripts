@@ -67,7 +67,7 @@ function c18138630.desop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil)
 		-- 若场上有卡且玩家选择发动破坏，则继续破坏处理。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(18138630,2)) then  --"是否选场上1张卡破坏？"
-			-- 中断当前效果处理，使破坏行为与之前的抽卡确认分开，避免错时点。
+			-- 插入效果处理间断，使破坏行为与之前的抽卡确认分开。
 			Duel.BreakEffect()
 			-- 发送选择卡片提示，要求玩家选择要破坏的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
@@ -81,7 +81,7 @@ function c18138630.desop(e,tp,eg,ep,ev,re,r,rp)
 		-- 取得自己手牌中所有能返回卡组的卡作为候选集合。
 		local g=Duel.GetMatchingGroup(Card.IsAbleToDeck,tp,LOCATION_HAND,0,nil)
 		if g:GetCount()>0 then
-			-- 中断当前效果处理，使回卡组行为与之前的抽卡确认分开，避免错时点。
+			-- 插入效果处理间断，使回卡组行为与之前的抽卡确认分开。
 			Duel.BreakEffect()
 			-- 发送选择卡片提示，要求玩家选择要返回卡组的手牌。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"

@@ -92,7 +92,7 @@ function c15308295.ctop(e,tp,eg,ep,ev,re,r,rp)
 	local b=g:GetNext()
 	-- 确认两只对象怪兽仍与本次效果相关（没有离场或效果被无效），并且控制权交换操作成功；若成立才继续破坏这张卡。
 	if a:IsRelateToEffect(e) and b:IsRelateToEffect(e) and Duel.SwapControl(a,b) then
-		-- Duel.BreakEffect中断当前效果处理，使后续的破坏相对于之前的控制权交换不作为同一时点处理，避免错过时点。
+		-- Duel.BreakEffect插入效果处理间断，使后续的破坏相对于之前的控制权交换不作为同一时点处理。
 		Duel.BreakEffect()
 		-- 以效果原因破坏效果持有者这张卡，对应“那之后，这张卡破坏”。
 		Duel.Destroy(e:GetHandler(),REASON_EFFECT)

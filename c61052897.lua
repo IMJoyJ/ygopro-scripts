@@ -136,7 +136,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.AdjustAll()
 		-- 检查是否存在可同调召唤的「次世代」怪兽并询问是否进行同调召唤
 		if Duel.IsExistingMatchingCard(s.syncfilter,tp,LOCATION_EXTRA,0,1,nil,tp) and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否同调召唤？"
-			-- 中断当前效果处理
+			-- 插入效果处理间断，使后续同调召唤视为「那之后」的不同时处理
 			Duel.BreakEffect()
 			-- 提示选择要特殊召唤的卡
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"

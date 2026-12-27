@@ -104,7 +104,7 @@ function c67237709.drop(e,tp,eg,ep,ev,re,r,rp)
 		local ct=Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 		-- 手动洗切该玩家的卡组
 		Duel.ShuffleDeck(p)
-		-- 中断当前效果处理，使后续的抽卡处理与送回卡组不视为同时进行（防止错时点）
+		-- 插入效果处理间断，使后续的抽卡处理与送回卡组不视为同时进行
 		Duel.BreakEffect()
 		-- 玩家从卡组抽出与送回卡组数量相同的卡片
 		Duel.Draw(p,ct,REASON_EFFECT)

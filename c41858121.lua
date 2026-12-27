@@ -47,7 +47,7 @@ function c41858121.activate(e,tp,eg,ep,ev,re,r,rp)
 	if not og:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then return end
 	-- 洗切己方卡组（因为卡片返回卡组后需要洗牌）。
 	Duel.ShuffleDeck(tp)
-	-- 中断当前效果处理，使后续的抽卡/破坏处理视为独立处理，避免与前面的回卡组处理同时进行而错失时点。
+	-- 插入效果处理间断，使后续的抽卡/破坏处理视为独立处理。
 	Duel.BreakEffect()
 	local op=0
 	-- 检测己方是否能够抽1张卡。

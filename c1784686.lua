@@ -64,7 +64,7 @@ function c1784686.activate(e,tp,eg,ep,ev,re,r,rp)
 			sc:SetMaterial(Group.FromCards(tc))
 			-- 将对象怪兽作为融合素材从场上送去墓地（原因包含效果、素材、融合召唤）。
 			Duel.SendtoGrave(tc,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
-			-- 中断当前效果处理，使后续的融合召唤作为独立事件处理，避免时点被占用。
+			-- 插入效果处理间断，使后续的融合召唤作为独立事件处理。
 			Duel.BreakEffect()
 			-- 将选择的融合怪兽以融合召唤方式特殊召唤到自己的场上。
 			Duel.SpecialSummon(sc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP)

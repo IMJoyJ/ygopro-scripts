@@ -78,7 +78,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 			and Duel.GetCustomActivityCount(id,1-tp,ACTIVITY_CHAIN)>0
 			-- 询问己方玩家是否要追加盖放「K9」速攻魔法卡。
 			and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then  --"是否把卡盖放？"
-			-- 中断当前效果的连锁处理，使追加盖放的处理作为独立的时间点处理，避免造成错时点。
+			-- 插入效果处理间断，使追加盖放的处理作为独立的时间点处理。
 			Duel.BreakEffect()
 			-- 显示“请选择要盖放的卡”的选择提示消息，供玩家选择要盖放的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"

@@ -46,7 +46,7 @@ function c11067666.operation(e,tp,eg,ep,ev,re,r,rp)
 		e:GetHandler():RegisterFlagEffect(11067666,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 		-- 尝试无效编号为ev的连锁效果；若无效成功则返回true并继续执行后续破坏。
 		if Duel.NegateEffect(ev) then
-			-- 中断当前效果处理，使接下来的“这张卡破坏”视为另一段处理，以符合效果原文“那之后”的先后语义，并避免时点被占用。
+			-- 插入效果处理间断，使接下来的“这张卡破坏”视为另一段处理，以符合效果原文“那之后”的先后语义。
 			Duel.BreakEffect()
 			-- 以效果原因将这张卡（白翼之魔术师）自身破坏。
 			Duel.Destroy(e:GetHandler(),REASON_EFFECT)

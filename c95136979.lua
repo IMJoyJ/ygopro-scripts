@@ -77,7 +77,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	-- 若选择成功且该怪兽被特殊召唤成功，则继续执行后续的破坏效果。
 	if g:GetCount()>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 中断当前效果处理，使“特殊召唤”和“那之后破坏”作为不同时点处理，避免错过时点。
+		-- 插入效果处理间断，使“特殊召唤”和“那之后破坏”作为不同时点处理。
 		Duel.BreakEffect()
 		-- 向玩家提示正在选择要破坏的自己场上的卡片。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

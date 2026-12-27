@@ -56,7 +56,7 @@ function c38628859.tgop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 and Duel.SendtoGrave(g,REASON_EFFECT)~=0 and g:GetFirst():IsLocation(LOCATION_GRAVE)
 		-- 并且确认发动者当前基本分在2000以下，满足追加伤害的LP条件。
 		and Duel.GetLP(tp)<=2000 then
-		-- 中断当前效果链，使随后的伤害处理不与送墓处理同时进行，避免错过时点。
+		-- 插入效果处理间断，使随后的伤害处理不与送墓处理同时进行。
 		Duel.BreakEffect()
 		-- 给对方造成500点效果伤害。
 		Duel.Damage(1-tp,500,REASON_EFFECT)

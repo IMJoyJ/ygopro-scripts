@@ -49,7 +49,7 @@ function c28754338.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c28754338.filter,tp,LOCATION_DECK+LOCATION_HAND,0,1,1,nil,e,tp)
 	-- 将选择的怪兽表侧表示特殊召唤，成功则继续。
 	if g:GetCount()>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)>0 then
-		-- 中断当前效果处理，使后续攻击力下降效果视为另一次处理，避免时点被占用。
+		-- 插入效果处理间断，使后续攻击力下降效果视为另一次处理。
 		Duel.BreakEffect()
 		-- 取得对方场上全部表侧表示怪兽。
 		local tg=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)

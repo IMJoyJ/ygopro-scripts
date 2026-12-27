@@ -59,7 +59,7 @@ function c16960120.thop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.ConfirmCards(1-tp,g)
 	-- 洗切自己的手牌
 	Duel.ShuffleHand(tp)
-	-- 中断当前效果处理
+	-- 插入效果处理间断，使加入手牌与后续丢弃手牌视为「那之后」的不同时处理
 	Duel.BreakEffect()
 	-- 丢弃1张手牌
 	Duel.DiscardHand(tp,c16960120.disfilter,1,1,REASON_EFFECT)

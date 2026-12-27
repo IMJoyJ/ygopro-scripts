@@ -71,7 +71,7 @@ function c19301729.spop(e,tp,eg,ep,ev,re,r,rp)
 	if not c:IsRelateToEffect(e) then return end
 	-- 执行特殊召唤本卡，若成功且玩家选择‘是’（变更等级），则进入等级变更处理。
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 and Duel.SelectYesNo(tp,aux.Stringid(19301729,2)) then  --"是否改变等级？"
-		-- 中断当前效果处理，使后续的等级变更效果作为独立处理，避免错过时点。
+		-- 插入效果处理间断，使后续的等级变更效果作为独立处理。
 		Duel.BreakEffect()
 		local g=Group.FromCards(c)
 		if tc:IsRelateToEffect(e) then g:AddCard(tc) end

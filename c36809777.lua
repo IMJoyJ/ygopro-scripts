@@ -59,7 +59,7 @@ function c36809777.activate(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 	if res[0] or res[1] then
-		-- 中断当前效果链，使此后的抽卡处理与前面的送墓处理视为不同时处理，避免错过时点。
+		-- 插入效果处理间断，使此后的抽卡处理与前面的送墓处理视为不同时处理。
 		Duel.BreakEffect()
 	end
 	for i,p in ipairs({tp,1-tp}) do

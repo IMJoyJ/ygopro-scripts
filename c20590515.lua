@@ -59,7 +59,7 @@ function c20590515.activate(e,tp,eg,ep,ev,re,r,rp)
 		and Duel.IsExistingMatchingCard(Card.IsFaceup,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
 		-- 询问玩家是否选择发动追加的破坏效果，选择“是”才继续执行破坏。
 		and Duel.SelectYesNo(tp,aux.Stringid(20590515,2)) then  --"是否选卡破坏？"
-		-- 中断当前效果的连锁处理，使追加的破坏效果视为独立处理，避免错过时点。
+		-- 插入效果处理间断，使追加的破坏效果视为独立处理。
 		Duel.BreakEffect()
 		-- 向玩家显示“请选择要破坏的卡”的选择提示。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

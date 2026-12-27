@@ -54,7 +54,7 @@ function c16037007.disop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
 			-- 询问玩家是否选择场上一张卡破坏。
 			and Duel.SelectYesNo(tp,aux.Stringid(16037007,1)) then  --"是否要选择场上一张卡破坏？"
-			-- 中断当前效果处理，使后续追加破坏视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使后续追加破坏视为不同时处理。
 			Duel.BreakEffect()
 			-- 提示玩家选择要破坏的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"

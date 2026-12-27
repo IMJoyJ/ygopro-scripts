@@ -96,7 +96,7 @@ function c40364916.rmop(e,tp,eg,ep,ev,re,r,rp)
 	if tc:IsRelateToEffect(e) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0
 		-- 判断卡组中存在满足条件的怪兽，并询问玩家是否将怪兽送去墓地。
 		and g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(40364916,2)) then  --"是否把怪兽送去墓地？"
-		-- 中断当前效果链，使后续从卡组送墓的处理视为不同时处理，避免造成错误的时点丢失。
+		-- 插入效果处理间断，使后续从卡组送墓的处理视为不同时处理。
 		Duel.BreakEffect()
 		-- 向玩家显示“请选择要送去墓地的卡”的提示信息。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"

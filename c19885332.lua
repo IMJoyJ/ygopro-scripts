@@ -46,7 +46,7 @@ function c19885332.activate(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.GetMatchingGroup(c19885332.thfilter,tp,LOCATION_DECK,0,nil,tc:GetOriginalCodeRule())
 		-- 当存在可检索的同名卡且玩家确认发动追加效果时，进入处理。
 		if g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(19885332,0)) then  --"是否从卡组把同名卡加入手卡？"
-			-- 中断当前效果链，使特殊召唤与后续检索视为不同时处理，避免错过时点。
+			-- 插入效果处理间断，使特殊召唤与后续检索视为不同时处理。
 			Duel.BreakEffect()
 			-- 弹出选择提示，让玩家选择要加入手卡的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"

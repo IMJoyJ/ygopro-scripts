@@ -52,7 +52,7 @@ function c77202120.spop(e,tp,eg,ep,ev,re,r,rp)
 	if not c:IsRelateToEffect(e) then return end
 	-- 将自身表侧表示特殊召唤并判断是否成功
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 then
-		-- 中断当前效果
+		-- 插入效果处理间断，使特殊召唤自身与后续受到伤害视为「那之后」的不同时处理
 		Duel.BreakEffect()
 		-- 自己受到700伤害
 		Duel.Damage(tp,700,REASON_EFFECT)

@@ -75,7 +75,7 @@ function c18585765.desop(e,tp,eg,ep,ev,re,r,rp)
 		local og=Duel.GetOperatedGroup()
 		local sg=lg:Filter(c18585765.desfilter3,e:GetHandler(),og)
 		while sg:GetCount()>0 do
-			-- 中断当前效果处理，使后续的重复破坏视为不同时处理，避免错时点。
+			-- 插入效果处理间断，使后续的重复破坏视为不同时处理。
 			Duel.BreakEffect()
 			lg=c18585765.desfilter2(sg)
 			-- 破坏当前符合条件的连接区怪兽组；若实际破坏数量为0（没有破坏任何卡）则终止效果处理。

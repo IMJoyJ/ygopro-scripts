@@ -64,7 +64,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	if tc and Duel.SpecialSummon(tc,0,tp,tp,true,true,POS_FACEUP)~=0 and e:GetLabel()==100
 		-- 确认这张卡仍在场上且与效果保持关联，并询问玩家是否把这张卡装备给那只怪兽
 		and c:IsOnField() and c:IsRelateToEffect(e) and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否装备？"
-		-- 中断当前效果处理，使后续的装备处理视为不同时处理（避免错时点问题）
+		-- 插入效果处理间断，使后续的装备处理视为不同时处理
 		Duel.BreakEffect()
 		c:CancelToGrave(true)
 		-- 若把这张卡作为装备卡装备给那只特殊召唤的怪兽成功则继续处理

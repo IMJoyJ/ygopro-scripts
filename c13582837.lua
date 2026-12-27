@@ -38,7 +38,7 @@ function c13582837.spop(e,tp,eg,ep,ev,re,r,rp)
 	if tc then
 		-- 将抽到的那张卡给对方玩家（1-tp）确认。
 		Duel.ConfirmCards(1-tp,tc)
-		-- 中断当前效果处理，使后续伤害在不同时点处理，避免错过时点。
+		-- 插入效果处理间断，使后续伤害在不同时点处理。
 		Duel.BreakEffect()
 		if tc:IsType(TYPE_MONSTER) then
 			-- 若抽到的卡是怪兽，则给对手造成该怪兽等级×200的伤害。

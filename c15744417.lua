@@ -53,7 +53,7 @@ function c15744417.operation(e,tp,eg,ep,ev,re,r,rp)
 		res56=true
 	end
 	if not res12 and not res34 and not res56 then return end
-	-- 中断当前效果处理，使后续的骰子追加效果与之前的攻守上升效果作为不同时点处理，避免错误连锁盾等错过时点。
+	-- 插入效果处理间断，使后续的骰子追加效果与之前的攻守上升效果作为不同时点处理。
 	Duel.BreakEffect()
 	if res12 then
 		-- ●1·2：这张卡直到对方回合结束时不会被战斗·效果破坏。

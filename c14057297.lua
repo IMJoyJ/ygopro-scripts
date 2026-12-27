@@ -63,7 +63,7 @@ function c14057297.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.SetLP(tp,lp-st*300)
 	-- 若发动玩家扣LP后LP仍大于0，则继续处理后续抽卡；否则因LP为0而不再执行。
 	if Duel.GetLP(tp)>0 then
-		-- 中断当前效果处理，使后续抽卡不视为与之前操作同一次处理，避免错失时点。
+		-- 插入效果处理间断，使后续抽卡不视为与之前操作同一次处理。
 		Duel.BreakEffect()
 		-- 发动玩家从卡组抽5张卡。
 		Duel.Draw(tp,5,REASON_EFFECT)

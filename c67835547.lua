@@ -69,7 +69,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		-- 获取对方卡组最上方的3张卡。
 		local g=Duel.GetDecktopGroup(1-tp,3)
 		if #g>0 then
-			-- 中断当前效果处理，用于连接“那之后”的除外处理（使前后处理不同时进行，避免错时点）。
+			-- 插入效果处理间断，用于连接“那之后”的除外处理（使前后处理不同时进行）。
 			Duel.BreakEffect()
 			-- 禁用接下来的洗牌检测，防止在从卡组顶端除外卡片时自动洗牌。
 			Duel.DisableShuffleCheck()

@@ -52,7 +52,7 @@ function c44424095.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取发动时选择的破坏目标卡片。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 中断当前效果处理，使破坏和抽卡作为不同时点的动作（避免时点被合并导致错过判定）。
+		-- 插入效果处理间断，使破坏和抽卡作为不同时点的动作。
 		Duel.BreakEffect()
 		-- 破坏目标卡片；若破坏失败（返回0）则结束效果，不进行抽卡。
 		if Duel.Destroy(tc,REASON_EFFECT)==0 then return end

@@ -58,7 +58,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 	if res and c:IsRelateToChain() and c:IsPosition(POS_FACEUP_ATTACK) then
-		-- 中断当前效果处理，使随后的表示形式变更作为独立处理，避免错过时点。
+		-- 插入效果处理间断，使随后的表示形式变更作为独立处理。
 		Duel.BreakEffect()
 		-- 将这张卡从表侧攻击表示变为表侧守备表示。
 		Duel.ChangePosition(c,POS_FACEUP_DEFENSE)

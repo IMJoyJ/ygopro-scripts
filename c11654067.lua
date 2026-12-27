@@ -46,13 +46,13 @@ function c11654067.activate(e,tp,eg,ep,ev,re,r,rp)
 			{b2,aux.Stringid(11654067,1)},  --"特殊召唤衍生物"
 			{true,aux.Stringid(11654067,2)})  --"什么都不做"
 		if sel==1 then
-			-- 中断当前效果链，使后续伤害处理作为独立事件，避免错失时点。
+			-- 插入效果处理间断，使后续伤害处理作为独立事件。
 			Duel.BreakEffect()
 			local val=tc:GetLevel()*100
 			-- 给予对方玩家那只火山怪兽的等级×100数值的伤害。
 			Duel.Damage(1-tp,val,REASON_EFFECT)
 		elseif sel==2 then
-			-- 中断当前效果链，使接下来的衍生物特殊召唤作为独立处理，避免时点被占用。
+			-- 插入效果处理间断，使接下来的衍生物特殊召唤作为独立处理。
 			Duel.BreakEffect()
 			-- 生成1只「炸弹衍生物」的TOKEN（炎族·炎·1星·攻/守1000）。
 			local token=Duel.CreateToken(tp,11654068)

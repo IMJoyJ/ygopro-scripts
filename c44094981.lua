@@ -111,7 +111,7 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 		-- 破坏后重新统计自己场上·墓地的「地缚」怪兽种类数，用最新值计算伤害。
 		local ct=Duel.GetMatchingGroup(s.dfilter,tp,LOCATION_GRAVE+LOCATION_MZONE,0,nil):GetClassCount(Card.GetCode)
 		if ct>0 then
-			-- 中断当前效果链，使后续伤害处理与前面的破坏处理分为不同的时点，避免错过时点。
+			-- 插入效果处理间断，使后续伤害处理与前面的破坏处理分为不同的时点。
 			Duel.BreakEffect()
 			-- 对对方造成ct×300点效果伤害。
 			Duel.Damage(1-tp,ct*300,REASON_EFFECT)
