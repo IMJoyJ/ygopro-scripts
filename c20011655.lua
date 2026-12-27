@@ -4,7 +4,7 @@
 -- ②：场上的这张卡1回合只有1次不会被对方的效果破坏。
 -- ③：只要这张卡在怪兽区域存在，双方不能把其他怪兽作为装备魔法卡的效果的对象。
 local s,id,o=GetID()
--- 初始化并注册卡的三个效果：①自己场上无怪兽时这张卡可从手卡规则特殊召唤；②场上的这张卡1回合1次不会被对方效果破坏；③此卡在怪兽区存在时，双方不能把其他怪兽作为装备魔法卡效果的对象。
+-- 初始化卡片效果：注册①自身手卡特殊召唤规则、②1回合1次不被对方效果破坏、③禁止双方以其他怪兽为装备魔法卡对象三个效果
 function s.initial_effect(c)
 	-- ①：自己场上没有怪兽存在的场合，这张卡可以从手卡特殊召唤。
 	local e1=Effect.CreateEffect(c)
@@ -22,7 +22,7 @@ function s.initial_effect(c)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetValue(s.indct)
 	c:RegisterEffect(e2)
-	-- ③：只要这张卡在怪兽区域存在，双方不能把其他怪兽作为装备魔法卡的效果的对象。
+	-- ③：只要这张卡在怪兽区域存在，双方不能把其他怪兽作为装备魔法卡的效果的对象。（TargetRange 0x34覆盖怪兽区+墓地+除外区，符合官方补充裁定涵盖墓地怪兽）
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_FIELD)
 	e3:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET)
@@ -33,25 +33,26 @@ function s.initial_effect(c)
 	e3:SetValue(s.tgoval)
 	c:RegisterEffect(e3)
 end
--- 特殊召唤规则效果的条件判断：若传入卡为空，则视为规则询问返回真；否则要求此卡控制者场上没有怪兽且主怪兽区域有空位，才允许从手卡特殊召唤。
+-- ①效果特殊召唤条件：检查控制者场上没有怪兽且存在可用的怪兽区域空位
 function s.hspcon(e,c)
 	if c==nil then return true end
-	-- 检查此卡控制者场上的怪兽数量是否为0，即满足‘自己场上没有怪兽’的条件。
+	-- 判断这张卡控制者的怪兽区域是否存在0只怪兽
 	return Duel.GetFieldGroupCount(c:GetControler(),LOCATION_MZONE,0)==0
-		-- 检查此卡控制者场上是否存在可用的主怪兽区域空格，确保特殊召唤有位置。
+		-- 判断这张卡控制者的怪兽区域是否至少有1个可用空位
 		and Duel.GetLocationCount(c:GetControler(),LOCATION_MZONE)>0
 end
--- 判定破坏耐性是否适用：若使这张卡破坏的原因是效果，且该效果来自对方玩家，则返回1赋予本回合1次不会被对方效果破坏；否则返回0不赋予。
+-- ②效果抗性值计算：当破坏原因包含REASON_EFFECT且判定为对方操作时返回1（本回合1次不被破坏），否则返回0
 function s.indct(e,re,r,rp)
+	-- 【防御性警告/YGO104】经查ocgcore/effect.cpp，因e2注册于自身且effect_owner为PLAYER_NONE，e:GetOwnerPlayer()实际返回当前控制者；常规玩家效果破坏（含EFFECT_SELF_DESTROY）中rp为0或1，此时~=与rp==1-e:GetOwnerPlayer()等价。但在rp为PLAYER_NONE（2，如复合REASON_EFFECT+REASON_RULE或脚本显式传入）的边界情况下~=会误判为对方效果而错误生效，建议改为rp==1-e:GetOwnerPlayer()。
 	if r&REASON_EFFECT>0 and e:GetOwnerPlayer()~=rp then
 		return 1
 	else return 0 end
 end
--- 限制不能成为对象的目标：目标不能是这张卡自身，且必须是怪兽，从而保护‘其他怪兽’。
+-- ③效果目标限制过滤：匹配除自身以外的所有怪兽卡（含怪兽区、墓地与除外区）
 function s.tglimit(e,c)
 	return c~=e:GetHandler() and c:IsType(TYPE_MONSTER)
 end
--- 判定对象限制的适用条件：当准备选择对象的效果是装备魔法卡的效果（效果类型为魔法且来源卡为装备类型）时返回真，使该效果不能以其他怪兽为对象。
+-- ③效果来源过滤：仅拦截装备魔法卡的效果（判定激活效果类型为魔法且效果卡具有装备类型）
 function s.tgoval(e,re,rp)
 	return re:IsActiveType(TYPE_SPELL) and re:GetHandler():IsType(TYPE_EQUIP)
 end

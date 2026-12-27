@@ -6,7 +6,7 @@
 -- ●这张卡没有进行战斗的对方回合结束时，自己决斗胜利。
 -- ②：对方怪兽的攻击宣言时，把这张卡1个超量素材取除才能发动。那次攻击无效，自己基本分回复那个攻击力的数值。
 function c15862758.initial_effect(c)
-	-- 为这张卡添加XYZ召唤手续：以等级13的怪兽5只为素材进行超量召唤（对应效果原文‘13星怪兽×5’）。
+	-- 13星怪兽×5（定义无额外限制的5体13星超量召唤手续）
 	aux.AddXyzProcedure(c,nil,13,5)
 	c:EnableReviveLimit()
 	-- ①：「混沌No.1000 梦幻虚神 原数天灵」的效果特殊召唤的这张卡攻击力·守备力只在对方回合内上升100000，从特殊召唤的下个回合起以下适用。●可以攻击的对方怪兽必须向这张卡作出攻击。●这张卡没有进行战斗的对方回合结束时，自己决斗胜利。
@@ -30,17 +30,17 @@ function c15862758.initial_effect(c)
 	e2:SetOperation(c15862758.naop)
 	c:RegisterEffect(e2)
 end
--- 将这张卡的卡号登记到混沌XYZ编号1000（aux.xyz_number），用于后续其它卡效果识别/联动。
+-- 标记该卡为「No.」1000 系列怪兽
 aux.xyz_number[15862758]=1000
--- 特殊召唤成功时的触发条件：诱发效果来源必须为卡号89477759（即「混沌No.1000 梦幻虚神 原数天灵」）的效果，确认本卡是由其效果特殊召唤。
+-- ①效果的注册条件：确认这张卡是由「混沌No.1000 梦幻虚神 原数天灵」(89477759) 的效果特殊召唤
 function c15862758.condition(e,tp,eg,ep,ev,re,r,rp)
 	return re and re:GetHandler():IsCode(89477759)
 end
--- 特殊召唤成功时执行：给这张卡附加“仅对方回合攻守上升100000”的永续效果，并设置从下个回合起使对方怪兽必须攻击此卡、且此卡未进行战斗的对方回合结束时己方决斗胜利的效果。
+-- ①效果的动态注册函数：在特召成功时为这张卡附加对方回合攻守+100000、下个回合起对方必须攻击此卡、以及未战斗的对方回合结束时特殊胜利等效果（注：第46与49行局部变量 e2 重名覆盖，但前一个 e2 已注册给卡片故不影响运行）
 function c15862758.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local turn=c:GetTurnID()
-	-- 攻击力·守备力只在对方回合内上升100000。
+	-- 「混沌No.1000 梦幻虚神 原数天灵」的效果特殊召唤的这张卡攻击力·守备力只在对方回合内上升100000
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_UPDATE_ATTACK)
@@ -48,12 +48,13 @@ function c15862758.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetCondition(c15862758.atkcon)
 	e1:SetValue(100000)
+	-- 【误报/YGO401】此处不是脚本缺陷。官方 FAQ 明确①为永续效果，脚本通过不可无效的连续效果注册带 EFFECT_FLAG_SINGLE_RANGE 与 SetRange(LOCATION_MZONE) 的攻守增益；据 ocgcore(card.cpp:1766)，EFFECT_FLAG_SINGLE_RANGE 不受 RESET_DISABLE 阻止添加，且永续效果在临时无效解除后理应恢复适用 +100000，若误加 RESET_DISABLE 反而会在被无效一次后永久丢失加成。
 	e1:SetReset(RESET_EVENT+RESETS_WITHOUT_TEMP_REMOVE)
 	c:RegisterEffect(e1)
 	local e2=e1:Clone()
 	e2:SetCode(EFFECT_UPDATE_DEFENSE)
 	c:RegisterEffect(e2)
-	-- ●可以攻击的对方怪兽必须向这张卡作出攻击。
+	-- 从特殊召唤的下个回合起以下适用。●可以攻击的对方怪兽必须向这张卡作出攻击。
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD)
 	e2:SetCode(EFFECT_MUST_ATTACK)
@@ -78,56 +79,56 @@ function c15862758.operation(e,tp,eg,ep,ev,re,r,rp)
 	e4:SetReset(RESET_EVENT+RESETS_STANDARD)
 	c:RegisterEffect(e4)
 end
--- 攻击力/守备力上升的适用条件：当前回合是这张卡操控者的对手的回合（即对方回合）。
+-- ①攻守增益的条件函数：仅在当前回合玩家为对方时生效
 function c15862758.atkcon(e)
-	-- 判断当前回合玩家不是这张卡的操控者，即满足‘只在对方回合内’。
+	-- 判断当前回合玩家是否是这张卡控制者的对方
 	return Duel.GetTurnPlayer()==1-e:GetHandlerPlayer()
 end
--- 强制攻击/胜利效果的适用条件：当前回合数已到达这张卡特殊召唤的下一回合及之后，满足‘从特殊召唤的下个回合起’。
+-- ①下回合起适用效果的条件函数：判断当前回合数是否已达到特召回合+1或之后
 function c15862758.effcon(e)
-	-- 用当前回合数与特殊召唤时的回合数比较，确认已过特殊召唤后的下个回合。
+	-- 比较当前回合数与记录的特召回合标签，确保从特召的下个回合起才适用
 	return Duel.GetTurnCount()>=e:GetLabel()+1
 end
--- 指定强制攻击的对象为此卡自身：当攻击目标为这张卡时返回true，使对方怪兽必须向此卡攻击。
+-- 强制攻击目标限制函数：要求对方怪兽只能将这张卡自身选为攻击目标
 function c15862758.atklimit(e,c)
 	return c==e:GetHandler()
 end
--- 胜利触发条件：对方回合、此卡本回合没有进行过战斗、且已过特殊召唤下个回合，三项同时满足。
+-- ①特殊胜利的条件函数：对方回合结束、这张卡没有进行过战斗且已满足下回合起适用的条件
 function c15862758.wincon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定条件：当前是对方回合、这张卡的战斗组计数为0（未进行战斗）、并且已满足‘从特殊召唤的下个回合起’。
+	-- 确认是对方回合、本卡已战斗怪兽组计数为0且 c15862758.effcon(e) 为真
 	return Duel.GetTurnPlayer()==1-tp and e:GetHandler():GetBattledGroupCount()==0 and c15862758.effcon(e)
 end
--- 胜利效果的处理：设置专属胜利原因代码并调用Duel.Win令此卡操控者决斗胜利。
+-- ①特殊胜利的处理函数：以专用胜利原因 0x21 令自己决斗胜利
 function c15862758.winop(e,tp,eg,ep,ev,re,r,rp)
 	local WIN_REASON_NUMERONIUS_NUMERONIA=0x21
-	-- 直接令此卡操控者以指定胜利原因赢得本场决斗。
+	-- 触发特殊胜利判定，令玩家 tp 获胜（胜利原因 WIN_REASON_NUMERONIUS_NUMERONIA=0x21）
 	Duel.Win(tp,WIN_REASON_NUMERONIUS_NUMERONIA)
 end
--- ②效果的发动条件：攻击宣言的怪兽是对方怪兽（攻击者控制者为1-tp）。
+-- ②效果的发动条件：确认宣言攻击的怪兽由对方控制
 function c15862758.nacon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定攻击宣言的怪兽的控制者是对手玩家，即只有对方怪兽攻击时才能发动②。
+	-- 检查攻击怪兽的控制者是否为对方（注：未判 nil，但攻击宣言时点正常非空）
 	return Duel.GetAttacker():IsControler(1-tp)
 end
--- ②效果的发动代价：检查此卡有1个超量素材可去除；发动时去除1个超量素材（REASON_COST）。
+-- ②效果的发动代价：检查并取除这张卡的1个超量素材
 function c15862758.nacost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- ②效果的发动目标：获取攻击怪兽，确认其仍与战斗相关且表侧表示，并设置回复LP的操作信息。
+-- ②效果的目标函数：确认攻击怪兽仍在战斗中且为表侧表示，并设置预计回复LP的操作信息
 function c15862758.natg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取当前攻击宣言的怪兽。
+	-- 获取本次攻击宣言中的攻击怪兽
 	local b=Duel.GetAttacker()
 	if chk==0 then return b and b:IsRelateToBattle() and b:IsFaceup() end
-	-- 设置操作信息：本次效果处理将给此卡操控者回复LP，数值为攻击怪兽的攻击力。
+	-- 设置操作信息：预计自己回复等于攻击怪兽当前攻击力数值的LP
 	Duel.SetOperationInfo(0,CATEGORY_RECOVER,nil,0,tp,b:GetAttack())
 end
--- ②效果处理：无效攻击；若攻击怪兽仍存在于场上且表侧表示，则回复其攻击力数值的LP。
+-- ②效果的处理函数：若成功无效本次攻击且攻击怪兽仍表侧相关，则按其攻击力回复自己基本分
 function c15862758.naop(e,tp,eg,ep,ev,re,r,rp)
-	-- 处理阶段再次取得当前攻击宣言的怪兽。
+	-- 获取本次攻击宣言中的攻击怪兽
 	local b=Duel.GetAttacker()
-	-- 若攻击无效成功（Duel.NegateAttack返回true）且攻击怪兽仍与战斗相关并表侧表示，则继续执行回复。
+	-- 尝试无效此次攻击，并确认攻击怪兽仍与战斗相关且表侧表示
 	if Duel.NegateAttack() and b and b:IsRelateToBattle() and b:IsFaceup() then
-		-- 回复此卡操控者LP，数值等于攻击怪兽的攻击力（REASON_EFFECT）。
+		-- 令自己按攻击怪兽的攻击力数值回复基本分（原因：效果）
 		Duel.Recover(tp,b:GetAttack(),REASON_EFFECT)
 	end
 end

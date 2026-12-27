@@ -6,12 +6,12 @@
 -- ②：把这张卡1个超量素材取除才能发动。从自己或对方的墓地把1只怪兽在对方场上守备表示特殊召唤。
 -- ③：对方场上有怪兽特殊召唤的场合，以那之内的1只为对象才能发动。那只怪兽破坏，给与对方那个原本攻击力一半数值的伤害。
 local s,id,o=GetID()
--- 初始化函数：给卡片注册超量召唤手续（9星怪兽×3）以及①②③三个效果——①特殊召唤成功时检索「人偶」陷阱卡、②取除1个超量素材从双方墓地特召怪兽到对方场上、③对方场上有怪兽特殊召唤时破坏其中1只并给予伤害；三个效果均设为1回合各能使用1次。
+-- 注册混沌超量 机关傀儡-机械降临的粉丝狂热的超量召唤手续、复苏限制以及①②③三个效果
 function s.initial_effect(c)
-	-- 为这张卡添加超量召唤手续：以等级9的任意怪兽3只为素材进行超量召唤（对应效果文本“9星怪兽×3”）。
+	-- 9星怪兽×3
 	aux.AddXyzProcedure(c,nil,9,3)
 	c:EnableReviveLimit()
-	-- ①：这张卡特殊召唤的场合才能发动。从卡组把1张「人偶」陷阱卡加入手卡。
+	-- ①：这张卡特殊召唤的场合才能发动。从卡组把1张「傀儡」陷阱卡加入手卡。（这个卡名的①的效果1回合只能使用1次。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"检索"
 	e1:SetCategory(CATEGORY_SEARCH+CATEGORY_TOHAND)
@@ -22,7 +22,7 @@ function s.initial_effect(c)
 	e1:SetTarget(s.thtg)
 	e1:SetOperation(s.thop)
 	c:RegisterEffect(e1)
-	-- ②：把这张卡1个超量素材取除才能发动。从自己或对方的墓地把1只怪兽在对方场上守备表示特殊召唤。
+	-- ②：把这张卡1个超量素材取除才能发动。从自己或对方的墓地把1只怪兽在对方场上守备表示特殊召唤。（这个卡名的②的效果1回合只能使用1次。）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))  --"选双方墓地的怪兽在对方场上特殊召唤"
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -33,9 +33,9 @@ function s.initial_effect(c)
 	e2:SetTarget(s.sptg)
 	e2:SetOperation(s.spop)
 	c:RegisterEffect(e2)
-	-- 为这张卡注册一个合并的延迟事件监听：将“怪兽特殊召唤成功”事件合并成自定义事件码custom_code，使③效果能被对方场上有怪兽特殊召唤的时点触发，同时避免同一连锁中对方特殊召唤多只怪兽时③效果重复发动。
+	-- 为本卡注册合并的延迟事件监听（EVENT_SPSUMMON_SUCCESS），使同一连锁内多次特殊召唤也只统一触发一次效果③
 	local custom_code=aux.RegisterMergedDelayedEvent_ToSingleCard(c,id,EVENT_SPSUMMON_SUCCESS)
-	-- ③：对方场上有怪兽特殊召唤的场合，以那之内的1只为对象才能发动。那只怪兽破坏，给与对方那个原本攻击力一半数值的伤害。
+	-- ③：对方场上有怪兽特殊召唤的场合，以那之内的1只为对象才能发动。那只怪兽破坏，给与对方那个原本攻击力一半数值的伤害。（这个卡名的③的效果1回合只能使用1次。注：s.destg 第98行 Duel.Hint 第一参数写错，详见对应行注释）
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,2))  --"伤害"
 	e3:SetCategory(CATEGORY_DESTROY+CATEGORY_DAMAGE)
@@ -49,72 +49,72 @@ function s.initial_effect(c)
 	e3:SetOperation(s.desop)
 	c:RegisterEffect(e3)
 end
--- 定义①效果检索用的过滤器：筛选持有「人偶」字段、类型为陷阱卡且能够加入手卡的卡片。
+-- 过滤条件：「傀儡」（0x83）字段、陷阱卡且可以加入手卡的卡
 function s.thfilter(c)
 	return c:IsSetCard(0x83) and c:IsType(TYPE_TRAP) and c:IsAbleToHand()
 end
--- ①效果的目标函数：发动时先从自己卡组检查是否存在符合条件的「人偶」陷阱卡；若存在，则登记操作信息为“从卡组将1张卡加入手卡”。
+-- 检查自己卡组是否存在可检索的「傀儡」陷阱卡，并登记加入手卡的操作信息
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 效果发动合法性检查：自己的卡组中是否存在至少1张满足检索条件的「人偶」陷阱卡（chk==0时进行此判定）。
+	-- 检查自己卡组是否存在至少1张满足过滤条件的「傀儡」陷阱卡
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 登记操作信息：本次效果将从卡组把1张卡加入手卡（CATEGORY_TOHAND），供其他卡与效果进行互动检测。
+	-- 登记当前连锁的加入手卡操作信息（预计从自己卡组把1张卡加入手卡）
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- ①效果的处理：从卡组选择1张符合条件的「人偶」陷阱卡加入手卡，并向对方展示确认。
+-- 效果①的处理函数：从自己卡组选择1张「傀儡」陷阱卡加入手卡并给对方确认
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 显示选择提示：请选择要加入手牌的卡。
+	-- 向发动玩家发送选择要加入手卡的卡片的提示消息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从自己卡组中筛选并选择1张满足“人偶”陷阱卡条件的卡，作为要加入手卡的对象。
+	-- 让发动玩家从自己卡组选择1张满足过滤条件的「傀儡」陷阱卡
 	local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的「人偶」陷阱卡以效果原因加入其持有者的手卡。
+		-- 将所选的「傀儡」陷阱卡加入其持有者手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 将刚刚加入手卡的卡片展示给对方玩家确认。
+		-- 向对方玩家公开确认加入手卡的卡片
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- ②效果的代价函数：检查并取除这张卡的1个超量素材（作为发动代价）。
+-- 效果②的发动代价：检查并取除这张卡的1个超量素材
 function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- 定义②效果特殊召唤用过滤器：筛选墓地中能够被当前效果特殊召唤到对方（1-tp）场上、且为表侧守备表示的怪兽。
+-- 过滤条件：可以由发动玩家在对方场上表侧守备表示特殊召唤的怪兽
 function s.spfilter(c,e,tp)
 	return c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_DEFENSE,1-tp)
 end
--- ②效果的目标函数：先检查发动条件——对方主要怪兽区有空位，且自己或对方墓地中存在满足特召条件的怪兽；条件通过后才会登记特殊召唤操作信息。
+-- 检查对方怪兽区是否有空位且双方墓地存在满足特殊召唤条件的怪兽
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 效果发动合法性检查：对方场上存在可用的主要怪兽区空格（用于把怪兽特殊召唤到对方场上）。
+	-- 检查对方主要怪兽区是否至少有1个可用空位
 	if chk==0 then return Duel.GetLocationCount(1-tp,LOCATION_MZONE)>0
-		-- 并且自己或对方墓地中至少存在1只符合特殊召唤条件的怪兽（由s.spfilter判断）；两个条件同时满足时②效果才能发动。
+		-- 检查自己或对方墓地是否存在至少1只满足过滤条件的怪兽
 		and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_GRAVE,LOCATION_GRAVE,1,nil,e,tp) end
-	-- 向对方玩家显示本效果的描述文本，提示对方你发动了②效果。
+	-- 向对方玩家提示发动玩家选择了效果②
 	Duel.Hint(HINT_OPSELECTED,1-tp,e:GetDescription())
-	-- 登记操作信息：本次效果涉及从墓地特殊召唤1只怪兽，目标持有者为双方玩家（PLAYER_ALL），位置为墓地。
+	-- 登记当前连锁的特殊召唤操作信息（预计从双方墓地特殊召唤1只怪兽）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,PLAYER_ALL,LOCATION_GRAVE)
 end
--- ②效果的处理：如果对方场上仍有可用区域，则从双方墓地选择1只怪兽，以表侧守备表示特殊召唤到对方场上。
+-- 效果②的处理函数：确认对方怪兽区仍有空位后，从双方墓地选择1只受王家长眠之谷过滤影响的怪兽在对方场上表侧守备表示特殊召唤
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时再次确认：若对方场上已没有可用的主要怪兽区，则直接结束处理，不进行特殊召唤。
+	-- 若处理时对方怪兽区已无空位则中止处理
 	if Duel.GetLocationCount(1-tp,LOCATION_MZONE)==0 then return end
-	-- 显示选择提示：请选择要特殊召唤的卡。
+	-- 向发动玩家发送选择要特殊召唤的卡片的提示消息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从双方墓地选择1只同时满足特召条件且不受王家长眠之谷影响的怪兽（用NecroValleyFilter排除墓地效果被无效的卡）。
+	-- 让发动玩家从双方墓地选择1只可特殊召唤且未被王家长眠之谷等效果阻止的怪兽
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter),tp,LOCATION_GRAVE,LOCATION_GRAVE,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧守备表示特殊召唤到对方（1-tp）的场上。
+		-- 将所选怪兽在对方场上以表侧守备表示特殊召唤
 		Duel.SpecialSummon(g,0,tp,1-tp,false,false,POS_FACEUP_DEFENSE)
 	end
 end
--- 定义③效果的可选目标过滤器：筛选位于场上、控制者为对方、且能够成为当前效果对象的怪兽。
+-- 过滤条件：位于怪兽区、当前控制者为对方且可成为本效果对象的怪兽
 function s.desfilter(c,tp,e)
 	return c:IsLocation(LOCATION_MZONE) and c:IsControler(1-tp) and c:IsCanBeEffectTarget(e)
 end
--- ③效果的发动条件：事件组eg中存在至少1只由对方控制的怪兽，即对方场上有怪兽被特殊召唤。
+-- 效果③的发动条件：合并事件中特殊召唤的怪兽里存在至少1只对方场上的怪兽
 function s.descon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(Card.IsControler,1,nil,1-tp)
 end
--- ③效果的目标函数：从对方本次特殊召唤成功的怪兽中选出1只作为对象（只有1只时自动指定，多只时弹窗选择），并登记破坏信息；若该对象表侧表示且原本攻击力大于0，则同时登记给对方造成伤害的信息。
+-- 检查并选择效果③的对象（特殊召唤的对方怪兽中的1只；仅1只时自动设对象，多只时手动选择），并登记破坏及可能的伤害操作信息（注：第98行 Duel.Hint 第一参数有误）
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	local g=eg:Filter(s.desfilter,nil,tp,e)
@@ -123,30 +123,30 @@ function s.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local sg
 	if g:GetCount()==1 then
 		sg=g:Clone()
-		-- 将选中的怪兽设为当前连锁的目标卡，使其与③效果建立取对象关系。
+		-- 仅1只符合条件时直接将该怪兽设置为本连锁的对象
 		Duel.SetTargetCard(sg)
 	else
-		-- 显示选择提示：请选择要破坏的卡。
+		-- 【真实缺陷 / YGO101】Duel.Hint 第1参数误写成 HINTMSG_DESTROY（502），此处应为 HINT_SELECTMSG（3）。在 ocgcore libduel.cpp:3773-3778 中，htype!=HINT_SELECTMSG 不仅不会记录 last_select_hint，且 write_buffer8(502) 会截断为 246(0xF6) 发出无效消息类型，导致同时特召2只以上对方怪兽手动选对象时客户端无法正常显示“请选择要破坏的卡”提示。应改为 Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)。
 		Duel.Hint(HINTMSG_DESTROY,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-		-- 从对方场上刚刚特殊召唤成功的怪兽组g中选择1只作为③效果的对象，同时登记为当前连锁的取对象目标。
+		-- 让发动玩家从符合条件的特殊召唤怪兽组 g 中选择1只作为效果对象
 		sg=Duel.SelectTarget(tp,aux.IsInGroup,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil,g)
 	end
-	-- 登记操作信息：本次效果将破坏所选对象（1张怪兽卡）。
+	-- 登记当前连锁的破坏操作信息（预计破坏所选的1只怪兽）
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,sg,1,0,0)
 	if sg:GetFirst():IsFaceup() and math.max(0,sg:GetFirst():GetTextAttack())>0 then
-		-- 登记操作信息：若对象原本攻击力大于0，本次效果将对对方玩家造成伤害（具体伤害值在效果处理时计算）。
+		-- 若对象表侧表示且卡面原本攻击力大于0，则登记给与对方效果伤害的操作信息
 		Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,0)
 	end
 end
--- ③效果的处理：取回对象怪兽；若它仍与③效果关联且是怪兽，则将其破坏；破坏成功且其原本攻击力大于0时，给予对方原本攻击力一半数值的伤害。
+-- 效果③的处理函数：若对象仍与本效果有联系且为怪兽并破坏成功，则按其卡面原本攻击力（负值/问号按0计）的一半向下取整给与对方效果伤害
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取③效果发动时选择的目标怪兽（当前连锁的第一个对象）。
+	-- 获取本连锁中指定的对象怪兽
 	local tc=Duel.GetFirstTarget()
-	-- 判定对象怪兽仍与③效果关联且仍为怪兽，然后以效果将其破坏；若破坏成功（返回值非0）才继续处理后续伤害。
+	-- 检查对象仍与本效果有联系、仍为怪兽类型，且成功将其以效果破坏
 	if tc:IsRelateToEffect(e) and tc:IsType(TYPE_MONSTER) and Duel.Destroy(tc,REASON_EFFECT)~=0 then
 		local atk=math.max(0,tc:GetTextAttack())
 		if atk>0 then
-			-- 给予对方玩家对象怪兽原本攻击力一半数值（向下取整）的伤害，原因为效果伤害。
+			-- 给与对方玩家该怪兽原本攻击力一半数值（向下取整）的效果伤害
 			Duel.Damage(1-tp,math.floor(atk/2),REASON_EFFECT)
 		end
 	end

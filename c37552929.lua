@@ -5,9 +5,9 @@
 -- ②：这张卡是当作永续魔法卡使用的状态，对方的效果发动的场合才能发动。这张卡特殊召唤，这个回合中，对方不能把自己场上的5星以上的幻想魔族·魔法师族怪兽作为效果的对象。
 -- ③：这张卡和怪兽进行战斗的场合，那2只不会被那次战斗破坏。
 local s,id,o=GetID()
--- 初始化并注册该卡的三个效果：①手卡起动效果，将自身当作永续魔法卡放置到自己的魔陷区；②在魔陷区作为永续魔法卡状态且对方发动效果时特殊召唤自身，并让己方场上5星以上的幻想魔族·魔法师族怪兽本回合内不能成为对方效果对象；③自身与怪兽战斗时，那两只怪兽不会被那次战斗破坏。
+-- 注册千年月少女的①②③三个效果
 function s.initial_effect(c)
-	-- ①：这张卡在手卡存在的场合才能发动。这张卡当作永续魔法卡使用在自己的魔法与陷阱区域表侧表示放置。
+	-- ①：这张卡在手卡存在的场合才能发动。这张卡当作永续魔法卡使用在自己的魔法与陷阱区域表侧表示放置。（这个卡名的①的效果1回合只能使用1次。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"当作魔法卡放置"
 	e1:SetType(EFFECT_TYPE_IGNITION)
@@ -16,7 +16,7 @@ function s.initial_effect(c)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.operation)
 	c:RegisterEffect(e1)
-	-- ②：这张卡是当作永续魔法卡使用的状态，对方的效果发动的场合才能发动。这张卡特殊召唤，这个回合中，对方不能把自己场上的5星以上的幻想魔族·魔法师族怪兽作为效果的对象。
+	-- ②：这张卡是当作永续魔法卡使用的状态，对方的效果发动的场合才能发动。这张卡特殊召唤，这个回合中，对方不能把自己场上的5星以上的幻想魔族·魔法师族怪兽作为效果的对象。（这个卡名的②的效果1回合只能使用1次。）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))  --"特殊召唤"
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -39,18 +39,18 @@ function s.initial_effect(c)
 	e3:SetValue(1)
 	c:RegisterEffect(e3)
 end
--- ①效果的发动条件判定函数：在发动时检查自己魔陷区是否有空位，为空则允许发动。
+-- 效果①的发动检查：确认自己魔法与陷阱区域有可用空位
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动①前的合法性检查：若自己魔陷区存在可用空格，则效果可以发动（chk==0为发动时的判定）。
+	-- 检查自己魔法与陷阱区域是否至少有1个可用空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0 end
 end
--- ①效果处理：将这张卡从手卡移动到自己的魔陷区表侧表示放置，并给它附加变成永续魔法卡的效果，使其在魔陷区作为永续魔法卡使用。
+-- 效果①的处理函数：将自身以表侧表示放置到自己魔法与陷阱区域，并赋予改变类型为永续魔法的永续效果
 function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 尝试将这张卡移动到自己的魔陷区表侧表示放置；仅当移动成功时才继续赋予其永续魔法卡类型。
+	-- 将这张卡从手卡以表侧表示移动到自己的魔法与陷阱区域并立即适用其效果
 	if Duel.MoveToField(c,tp,tp,LOCATION_SZONE,POS_FACEUP,true) then
-		-- 这张卡当作永续魔法卡使用在自己的魔法与陷阱区域表侧表示放置。
+		-- 这张卡当作永续魔法卡使用（直至离场前保持永续魔法卡类型，即使里侧表示也不重置该效果且不可被无效）
 		local e1=Effect.CreateEffect(c)
 		e1:SetCode(EFFECT_CHANGE_TYPE)
 		e1:SetType(EFFECT_TYPE_SINGLE)
@@ -60,50 +60,51 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 	end
 end
--- ②的发动条件：这张卡在魔陷区且类型为永续魔法卡（即处于当作永续魔法卡使用的状态），并且对方发动了效果（rp≠tp）时满足。
+-- 效果②的发动条件：自身当前当作永续魔法卡使用且发动连锁的玩家为对方（注：rp~=tp 在 EVENT_CHAINING 下属误报/防御性建议，详见第55行注释）
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
+	-- 【误报 / 防御性建议 / YGO104】静态分析提示将 rp~=tp 改为 rp==1-tp 以防 PLAYER_NONE。但经核查 ocgcore processor.cpp:4286，EVENT_CHAINING 事件传入的 rp 始终为 clit.triggering_player（严格为 0 或 1，不可能是 PLAYER_NONE=2），因此在此事件上下文下 rp~=tp 与 rp==1-tp 语义完全等价、无实际缺陷；仅从代码规范角度可统一写作 rp==1-tp。
 	return e:GetHandler():GetType()==TYPE_SPELL+TYPE_CONTINUOUS and rp~=tp
 end
--- ②的发动目标与合法性检查：确认自己主要怪兽区有空位，且能够按指定参数（卡名id、等级4、光属性、幻想魔族、攻1500/守1300的怪兽）特殊召唤这张卡；满足时登记特殊召唤信息。
+-- 效果②的发动检查：确认自己主要怪兽区有空位且可按千年月少女的怪兽参数进行特殊召唤，并登记特殊召唤操作信息
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- ②发动前的合法性检查：自己主要怪兽区有空位，且当前玩家能够特殊召唤这张卡（卡名id、等级4、光属性、幻想魔族、攻1500/守1300）时允许发动。
+	-- 检查自己主要怪兽区有空位且玩家可以将这张卡作为4星·光属性·幻想魔族·攻1500/守1300的效果怪兽特殊召唤
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.IsPlayerCanSpecialSummonMonster(tp,id,0x1ae,TYPE_MONSTER+TYPE_EFFECT,1500,1300,4,RACE_ILLUSION,ATTRIBUTE_LIGHT) end
-	-- 登记本次连锁的操作信息：本效果将进行特殊召唤（对象为本卡，数量1），以便其他卡牌进行链锁或响应。
+	-- 登记当前连锁的特殊召唤操作信息（目标为这张卡自身）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ②效果处理：将这张卡特殊召唤；成功后给己方场上5星以上的幻想魔族·魔法师族怪兽附加‘不能成为对方效果对象’的领域效果，并注册客户端提示效果显示‘效果适用中’。
+-- 效果②的处理函数：将自身特殊召唤，成功时对发动玩家注册持续至回合结束的抗取对象效果与客户端提示效果
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 确认这张卡仍与发动效果相关且特殊召唤成功（返回值不等于0）后，才为后续保护效果进行注册。
+	-- 检查自身仍与本效果有联系并将其以表侧表示特殊召唤到自己场上（成功则继续适用保护效果）
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 这个回合中，对方不能把自己场上的5星以上的幻想魔族·魔法师族怪兽作为效果的对象。
+		-- 这个回合中，对方不能把自己场上的5星以上的幻想魔族·魔法师族怪兽作为效果的对象。（全局持续适用，处理后新出场的符合条件怪兽同样受保护，符合官方裁定）
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_FIELD)
 		e1:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
 		e1:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET)
 		e1:SetTargetRange(LOCATION_MZONE,0)
 		e1:SetTarget(s.efftg)
-		-- 设定‘不能成为效果对象’的值函数为aux.tgoval，即只有效果使用者是对方玩家时返回true，用于使保护仅针对对方效果。
+		-- 使用 aux.tgoval 限定仅阻止对方玩家的卡的效果取对象，己方效果仍可正常取对象
 		e1:SetValue(aux.tgoval)
 		e1:SetReset(RESET_PHASE+PHASE_END)
-		-- 将己方场上的‘不能成为对方效果对象’的领域效果注册到游戏中，持续到回合结束。
+		-- 向发动玩家注册持续至回合结束的抗取对象全局效果
 		Duel.RegisterEffect(e1,tp)
-		-- 这个回合中，对方不能把自己场上的5星以上的幻想魔族·魔法师族怪兽作为效果的对象。
+		-- 注册仅用于客户端显示的「千年月少女」效果适用中提示效果，并包含 efftg 与 indtg 过滤函数定义
 		local e2=Effect.CreateEffect(c)
-		e2:SetDescription(aux.Stringid(id,2))  --"「千年月光少女」效果适用中"
+		e2:SetDescription(aux.Stringid(id,2))  --"「千年月少女」效果适用中"
 		e2:SetType(EFFECT_TYPE_FIELD)
 		e2:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_CLIENT_HINT)
 		e2:SetReset(RESET_PHASE+PHASE_END)
 		e2:SetTargetRange(1,0)
-		-- 注册一个仅用于客户端提示的领域效果，向己方玩家显示‘千年月光少女’②的保护效果正在适用的提示，持续到回合结束。
+		-- 向发动玩家注册持续至回合结束的客户端提示效果
 		Duel.RegisterEffect(e2,tp)
 	end
 end
--- 判定‘不能成为效果对象’的保护目标：等级5以上，且种族为幻想魔族或魔法师族的怪兽。
+-- 抗取对象效果的过滤函数：等级5以上且种族为幻想魔族或魔法师族的怪兽
 function s.efftg(e,c)
 	return c:IsLevelAbove(5) and c:IsRace(RACE_ILLUSION+RACE_SPELLCASTER)
 end
--- 判定‘不会被那次战斗破坏’的对象：这张卡自身以及这张卡的战斗对象（即互相战斗的两只怪兽）。
+-- 战破免疫效果的过滤函数：这张卡自身或正在与这张卡进行战斗的怪兽
 function s.indtg(e,c)
 	local tc=e:GetHandler()
 	return c==tc or c==tc:GetBattleTarget()

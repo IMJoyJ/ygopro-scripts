@@ -3,7 +3,7 @@
 -- 这个卡名的卡在1回合只能发动1张。
 -- ①：自己场上有「不可见之手」怪兽存在，对方把魔法·陷阱卡发动时才能发动。那个发动无效并破坏。那之后，可以把破坏的魔法·陷阱卡在自己场上盖放。
 local s,id,o=GetID()
--- 创建并注册「不可见之招引手」的魔法卡效果：该效果为满足条件时（对方发动魔陷且自己场上有不可见之手怪兽）才能发动的诱发型魔法卡效果，包含无效并破坏以及后续可选盖放的处理。
+-- 初始化卡片效果：注册①效果（发动反击陷阱，对方发动魔法·陷阱卡时将其无效并破坏，随后可选将其盖放到自己场上）。
 function s.initial_effect(c)
 	-- 这个卡名的卡在1回合只能发动1张。①：自己场上有「不可见之手」怪兽存在，对方把魔法·陷阱卡发动时才能发动。那个发动无效并破坏。那之后，可以把破坏的魔法·陷阱卡在自己场上盖放。
 	local e1=Effect.CreateEffect(c)
@@ -16,44 +16,44 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
--- 过滤条件：卡片为表侧表示且属于「不可见之手」系列（系列编号0x1d3），用于判断自己场上是否存在符合要求的怪兽。
+-- 过滤函数：筛选自己场上表侧表示的「不可见之手」怪兽（字段 0x1d3）。
 function s.cfilter1(c)
 	return c:IsFaceup() and c:IsSetCard(0x1d3)
 end
--- 效果发动条件判定：对方发动了魔法·陷阱卡（且该发动可被无效），并且自己场上存在至少1只表侧表示的「不可见之手」怪兽时，条件成立。
+-- 发动条件函数：校验对方发动魔法·陷阱卡且该连锁可被无效，同时自己怪兽区存在表侧表示的「不可见之手」怪兽。
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 对方（rp）不是自己（tp），且被连锁的发动属于魔法·陷阱卡的发动（EFFECT_TYPE_ACTIVATE），且该连锁可以被无效。
+	-- 校验发动连锁的玩家不是自己（rp~=tp）、连锁效果为魔法·陷阱卡的发动且可被发动无效。【静态分析 YGO104 核查：非真实缺陷/风格建议】ocgcore processor.cpp:4286 中 EVENT_CHAINING 的 triggering_player 恒为 0 或 1，不可能为 PLAYER_NONE，故此处 rp~=tp 与 rp==1-tp 等价；不过按防御性编码规范仍建议写作 rp==1-tp。
 	return rp~=tp and re:IsHasType(EFFECT_TYPE_ACTIVATE) and Duel.IsChainNegatable(ev)
-		-- 检查自己主要怪兽区是否存在至少1只满足cfilter1的怪兽，即表侧表示的「不可见之手」怪兽。
+		-- 校验自己怪兽区至少存在1只表侧表示的「不可见之手」怪兽。
 		and Duel.IsExistingMatchingCard(s.cfilter1,tp,LOCATION_MZONE,0,1,nil)
 end
--- 效果发动时的目标设置：不取对象，仅设置操作信息；先声明无效对方发动的卡（CATEGORY_NEGATE），若该卡可破坏且与效果相关，则同时声明破坏（CATEGORY_DESTROY）。
+-- 目标与操作信息函数：反击陷阱本身无额外发动条件检查（chk==0 直接返回 true），登记无效发动及（满足条件时）破坏的操作信息。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置当前连锁的操作信息：即将无效连锁ev中的对象卡，分类为发动无效。
+	-- 登记使对方魔法·陷阱卡的发动无效的操作信息（CHAIN 连锁对象 eg，数量 1）。
 	Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
 	if re:GetHandler():IsDestructable() and re:GetHandler():IsRelateToEffect(re) then
-		-- 设置当前连锁的操作信息：如果被无效的卡可以破坏且与效果关联，则将其加入破坏对象，分类为破坏。
+		-- 当对方发动的魔法·陷阱卡可被破坏且与该效果有关联时，登记破坏该卡的操作信息。
 		Duel.SetOperationInfo(0,CATEGORY_DESTROY,eg,1,0,0)
 	end
 end
--- 效果处理：先无效对方魔陷的发动；若无效成功，对那张卡进行破坏，在满足可盖放条件时询问玩家是否将其盖放到自己场上，选择是则中断效果处理并执行盖放。
+-- 效果处理函数：先使对方的发动无效；若无效成功且该卡仍与连锁有关联并被效果破坏至非手卡/卡组/里侧除外区且不受王家长眠之谷限制，则可在满足盖放条件时选择将其盖放到自己场上。
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	local rc=re:GetHandler()
-	-- 执行对连锁ev的发动无效；若无效失败（例如该效果已被其他效果保护或不在场上），则终止后续处理。
+	-- 使对方连锁的魔法·陷阱卡的发动无效；若未能成功无效则直接终止后续处理。
 	if not Duel.NegateActivation(ev) then return end
-	-- 确认被无效的卡仍与该连锁关联（发动后未离场导致失去联系），并以效果破坏它；只有破坏成功才继续后续盖放判定。
+	-- 校验被无效的魔法·陷阱卡仍与该连锁有关联，并以效果破坏该卡且确认实际破坏成功。
 	if rc:IsRelateToChain(ev) and Duel.Destroy(eg,REASON_EFFECT)~=0
 		and not (rc:IsLocation(LOCATION_HAND+LOCATION_DECK) or rc:IsLocation(LOCATION_REMOVED) and rc:IsFacedown())
-		-- 追加判定：目标卡不受「王家长眠之谷」等效果影响，确保它可以从当前区域被移动/盖放（通过NecroValleyFilter过滤）。
+		-- 通过 aux.NecroValleyFilter 校验目标卡（如在墓地）未被王家长眠之谷等效果限制移动/盖放。
 		and aux.NecroValleyFilter()(rc) then
-		-- 判断盖放位置是否可用：被破坏的卡如果是场地魔法卡则使用场地区；否则检查自己魔陷区是否有空位。
+		-- 校验盖放位置条件：场地魔法不占用通常魔陷格，非场地魔陷则需自己魔陷区至少有1个空位。
 		if (rc:IsType(TYPE_FIELD) or Duel.GetLocationCount(tp,LOCATION_SZONE)>0)
-			-- 确认该卡可以被盖放到魔法陷阱区（忽略魔陷区格子限制），并让玩家选择是否盖放。
+			-- 校验该卡可无视格子限制被盖放（isSSetable(true)），并询问自己是否选择盖放。
 			and rc:IsSSetable(true) and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then  --"是否盖放？"
-			-- 插入效果处理间断，使后续的盖放操作作为独立处理进行。
+			-- 插入效果中断点，使破坏与盖放视为不同时处理。
 			Duel.BreakEffect()
-			-- 将目标卡以里侧表示盖放到自己场上（魔陷区或场地区，取决于卡种）。
+			-- 将被破坏的魔法·陷阱卡盖放到自己场上。
 			Duel.SSet(tp,rc)
 		end
 	end

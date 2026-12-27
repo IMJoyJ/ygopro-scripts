@@ -5,10 +5,10 @@
 -- ②：持有超量素材的这张卡被攻击的战斗步骤才能发动1次。那次攻击无效。
 -- ③：这张卡没有超量素材的状态被选择作为攻击对象时，以自己墓地2只怪兽为对象才能发动。那些怪兽在这张卡下面重叠作为超量素材。
 function c1992816.initial_effect(c)
-	-- 为这张卡添加超量召唤手续：用任意2只9星怪兽叠放召唤（对应超量召唤条件‘9星怪兽×2’）。
+	-- 定义超量召唤手续：9星怪兽×2
 	aux.AddXyzProcedure(c,nil,9,2)
 	c:EnableReviveLimit()
-	-- ②：持有超量素材的这张卡被攻击的战斗步骤才能发动1次。那次攻击无效。
+	-- 效果②：持有超量素材的这张卡被攻击的战斗步骤才能发动1次。那次攻击无效。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(1992816,0))  --"攻击无效"
 	e1:SetType(EFFECT_TYPE_QUICK_O)
@@ -19,7 +19,7 @@ function c1992816.initial_effect(c)
 	e1:SetCost(c1992816.atkcost)
 	e1:SetOperation(c1992816.atkop)
 	c:RegisterEffect(e1)
-	-- ③：这张卡没有超量素材的状态被选择作为攻击对象时，以自己墓地2只怪兽为对象才能发动。那些怪兽在这张卡下面重叠作为超量素材。
+	-- 效果③：这张卡没有超量素材的状态被选择作为攻击对象时，以自己墓地2只怪兽为对象才能发动。那些怪兽在这张卡下面重叠作为超量素材。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(1992816,1))  --"增加素材"
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -29,7 +29,7 @@ function c1992816.initial_effect(c)
 	e2:SetTarget(c1992816.oltg)
 	e2:SetOperation(c1992816.olop)
 	c:RegisterEffect(e2)
-	-- ①：持有比这张卡高的攻击力的怪兽在对方场上存在的场合，自己主要阶段1把这张卡1个超量素材取除才能发动。这个回合，这张卡可以直接攻击。
+	-- 效果①：持有比这张卡高的攻击力的怪兽在对方场上存在的场合，自己主要阶段1把这张卡1个超量素材取除才能发动。这个回合，这张卡可以直接攻击。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(1992816,2))  --"直接攻击"
 	e3:SetType(EFFECT_TYPE_IGNITION)
@@ -38,82 +38,83 @@ function c1992816.initial_effect(c)
 	e3:SetCondition(c1992816.dacon)
 	e3:SetCost(c1992816.dacost)
 	e3:SetOperation(c1992816.daop)
+	-- 【真缺陷/YGO400】效果①是仅赋予自身本回合直接攻击能力的纯战阶临时效果。按OCG裁定，在先攻第1回合或无法进入战斗阶段（EFFECT_CANNOT_BP，如受灵魂交错等影响）的回合不能发动此类效果。但dacon仅检查了Duel.GetCurrentPhase()==PHASE_MAIN1，未校验Duel.IsAbleToEnterBP()（或直接改用aux.bpcon），导致先攻第1回合或战阶被跳过时仍可误发动并取除超量素材。
 	c:RegisterEffect(e3)
 end
--- 将卡号1992816登记为9阶超量怪兽（No.9），供No.卡相关规则与效果判定使用。
+-- 在辅助表中登记本卡的「No.」编号为9
 aux.xyz_number[1992816]=9
--- 效果②的发动条件判定：这张卡成为攻击对象且持有超量素材时允许发动。
+-- ②效果发动条件：自身必须是当前攻击对象且持有至少1个超量素材（EVENT_FREE_CHAIN且无伤害步骤标志，因此仅能在战斗步骤发动）
 function c1992816.atkcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定这张卡正是当前被攻击的目标，并且其拥有超量素材。
+	-- 判断当前被攻击怪兽是否为自身，且自身超量素材数不为0
 	return e:GetHandler()==Duel.GetAttackTarget() and e:GetHandler():GetOverlayCount()~=0
 end
--- 效果②的发动代价：通过标记flag来限制同一战斗步骤内只能发动1次（第一次发动前检查无标记，发动后设置标记，伤害阶段结束时重置）。
+-- ②效果次数限制（写在Cost中）：检查自身是否尚未登记本卡标记，发动时注册直至伤害步骤结束重置的标记，实现每次被攻击的战斗步骤各能发动1次（符合官方FAQ fid=12452）
 function c1992816.atkcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():GetFlagEffect(1992816)==0 end
 	e:GetHandler():RegisterFlagEffect(1992816,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_DAMAGE,0,1)
 end
--- 效果②处理：无效那次攻击。
+-- 执行②效果处理：无效当前的攻击
 function c1992816.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 无效当前进行的攻击，若攻击已被无效或攻击本身无法进行则返回false。
+	-- 调用引擎接口无效此次攻击
 	Duel.NegateAttack()
 end
--- 效果③的发动条件：这张卡被选择为攻击对象时，且处于没有超量素材的超量怪兽状态。
+-- ③效果发动条件：自身没有超量素材且为超量怪兽
 function c1992816.olcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetOverlayCount()==0 and e:GetHandler():IsType(TYPE_XYZ)
 end
--- 定义墓地怪兽可作为超量素材的条件：是怪兽且可以叠放在超量怪兽下面。
+-- 素材过滤器：属于怪兽卡且可作为超量素材叠放
 function c1992816.matfilter(c)
 	return c:IsType(TYPE_MONSTER) and c:IsCanOverlay()
 end
--- 效果③发动时的目标选择与操作信息登记：从自己墓地选择2只可作为超量素材的怪兽为对象，并设定为离墓效果。
+-- ③效果Target处理：检查并选取我方墓地2只可作为超量素材的怪兽作为对象，登记涉及墓地的操作信息
 function c1992816.oltg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c1992816.matfilter(chkc) end
-	-- 合法性检查：自己墓地是否存在至少2只满足素材条件的怪兽。
+	-- 检查我方墓地是否存在至少2只可成为对象且可叠放的怪兽
 	if chk==0 then return Duel.IsExistingTarget(c1992816.matfilter,tp,LOCATION_GRAVE,0,2,nil) end
-	-- 弹出选择‘请选择要作为超量素材的卡’的提示，让玩家选择墓地怪兽。
+	-- 向我方提示选择要作为超量素材的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_XMATERIAL)  --"请选择要作为超量素材的卡"
-	-- 从自己墓地选择2只满足条件的怪兽，并将其登记为本连锁对象。
+	-- 从我方墓地精准选取2只合格怪兽作为本连锁对象
 	local g=Duel.SelectTarget(tp,c1992816.matfilter,tp,LOCATION_GRAVE,0,2,2,nil)
-	-- 登记操作信息：表示有2张卡片将离开墓地（涉及墓地，可被王家长眠之谷等对应）。
+	-- 登记本次连锁涉及移动2张墓地卡片的操作信息（供王家长眠之谷等判定）
 	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,g,2,0,0)
 end
--- 处理时筛选对象卡：需要仍在墓地且仍与效果关联、并且可以作为超量素材叠放。
+-- 处理时过滤器：目标怪兽仍与本效果关联且可作为超量素材叠放
 function c1992816.olfilter(c,e)
 	return c:IsRelateToEffect(e) and c:IsCanOverlay()
 end
--- 效果③处理：若此卡仍在场上且效果有效，将所选对象怪兽叠放在此卡下面作为超量素材。
+-- 执行③效果处理：若自身仍与效果关联，将仍然有效的对象怪兽全部重叠到自身下面作为超量素材
 function c1992816.olop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 取得本连锁的对象卡组，并过滤出仍然满足‘与效果关联且可作为超量素材’的卡片。
+		-- 读取对象卡片组并筛选出仍与效果关联且可叠放的怪兽
 		local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(c1992816.olfilter,nil,e)
 		if g:GetCount()>0 then
-			-- 将过滤后的怪兽作为超量素材叠放在这张卡下面。
+			-- 将筛选后的怪兽叠放到自身下面作为超量素材
 			Duel.Overlay(c,g)
 		end
 	end
 end
--- 判定怪兽是否为表侧表示且攻击力高于指定攻击力，用于①检测对方是否存在更高攻击力怪兽。
+-- 过滤器：表侧表示且攻击力严格高于参数atk（自身攻击力）的怪兽
 function c1992816.dafilter(c,atk)
 	return c:IsFaceup() and c:GetAttack()>atk
 end
--- 效果①的发动条件：当前为主要阶段1，且对方场上有表侧表示的攻击力高于此卡的怪兽存在。
+-- ①效果发动条件：判断处于主要阶段1且对方场上存在攻击力高于自身的表侧表示怪兽。【缺陷】缺少Duel.IsAbleToEnterBP()校验（见第37行YGO400诊断）。
 function c1992816.dacon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定当前阶段是主要阶段1。
+	-- 仅检查当前阶段是否为主要阶段1；【缺陷/YGO400】未同时校验是否允许进入战斗阶段（先攻第1回合或受EFFECT_CANNOT_BP影响时不应允许发动），建议补充Duel.IsAbleToEnterBP()或改用aux.bpcon。
 	return Duel.GetCurrentPhase()==PHASE_MAIN1
-		-- 判定对方场上有满足‘表侧表示且攻击力高于这张卡’的怪兽存在。
+		-- 检查对方怪兽区域是否存在攻击力高于自身当前攻击力的表侧表示怪兽
 		and Duel.IsExistingMatchingCard(c1992816.dafilter,tp,0,LOCATION_MZONE,1,nil,e:GetHandler():GetAttack())
 end
--- 效果①的发动代价：从这张卡上取除1个超量素材作为发动代价。
+-- ①效果Cost处理：检查并取除自身1个超量素材作为发动代价
 function c1992816.dacost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- 效果①处理：若此卡仍表侧表示且在场上、对方仍存在攻击力更高的怪兽，则赋予此卡本回合可以直接攻击的效果。
+-- 执行①效果处理：若自身仍表侧表示且与效果关联，重新确认对方场上存在攻击力高于自身的表侧表示怪兽，然后赋予自身本回合直接攻击能力
 function c1992816.daop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToEffect(e)
-		-- 在效果处理时再次确认对方场上仍然存在攻击力更高的怪兽，以满足直接攻击赋予的条件。
+		-- 效果处理时再次确认对方场上存在攻击力高于自身当前攻击力的表侧表示怪兽
 		and Duel.IsExistingMatchingCard(c1992816.dafilter,tp,0,LOCATION_MZONE,1,nil,c:GetAttack()) then
 		-- 这个回合，这张卡可以直接攻击。
 		local e1=Effect.CreateEffect(c)
