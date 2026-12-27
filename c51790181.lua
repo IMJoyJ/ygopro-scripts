@@ -3,7 +3,7 @@
 -- 这个卡名的卡在1回合只能发动1张。
 -- ①：以自己·对方的墓地的卡合计2张为对象才能发动。那些卡回到持有者卡组。这张卡发动后，不送去墓地而除外。
 function c51790181.initial_effect(c)
-	-- 这个卡名的卡在1回合只能发动1张。①：以自己·对方的墓地的卡合计2张为对象才能发动。那些卡回到持有者卡组。这张卡发动后，不送去墓地而除外。
+	-- 这个卡名的卡在1回合只能发动1张。①：以自己·对方的墓地的卡合计2张为对象才能发动。那些卡回到持有者卡组。这张卡发动后，不送去墓地而除外。【真实缺陷/YGO402】e1 的 SetCategory 仅写了 CATEGORY_TODECK，漏写了 CATEGORY_REMOVE，而 Operation 第28行通过 Duel.Remove 将自身除外。官方 FAQ 亦说明回卡组与自身除外是不同时进行的后续效果处理，建议补充 CATEGORY_REMOVE。
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_TODECK)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -14,27 +14,27 @@ function c51790181.initial_effect(c)
 	e1:SetOperation(c51790181.activate)
 	c:RegisterEffect(e1)
 end
--- 效果发动时的取对象处理：先判断是否处于取对象回合计时（chkc），再检查是否存在满足条件的墓地卡作为发动前提，然后选择2张墓地卡为对象，并设置回卡组的处理信息。
+-- 发动检查与目标选择函数：确认自己·对方墓地合计存在至少2张可回卡组的卡，让玩家选择其中2张作为对象并设置操作信息
 function c51790181.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return false end
-	-- 在效果发动合法性检查（chk==0）时，确认双方墓地存在至少2张能够返回卡组的卡，以满足发动条件。
+	-- 发动合法性检查（chk==0）：确认自己与对方墓地中合计有至少2张能成为对象且可返回卡组的卡
 	if chk==0 then return Duel.IsExistingTarget(Card.IsAbleToDeck,tp,LOCATION_GRAVE,LOCATION_GRAVE,2,nil) end
-	-- 向玩家显示提示消息，要求其选择要返回卡组的卡。
+	-- 向发动玩家发送提示信息“请选择要返回卡组的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
-	-- 让玩家从双方墓地选择2张能够回卡组的卡，并将其登记为当前连锁的对象。
+	-- 让发动玩家从自己·对方墓地合计选择2张可返回卡组的卡作为本效果对象
 	local g=Duel.SelectTarget(tp,Card.IsAbleToDeck,tp,LOCATION_GRAVE,LOCATION_GRAVE,2,2,nil)
-	-- 设置当前连锁的操作信息：本效果后续会把对象卡送回卡组，数量为2张。
+	-- 设置操作信息：声明本效果将使选定的2张对象卡返回卡组（CATEGORY_TODECK）
 	Duel.SetOperationInfo(0,CATEGORY_TODECK,g,2,0,0)
 end
--- 效果处理时的执行操作：获取连锁对象，筛选出仍与效果关联的卡，将它们洗回持有者卡组；若此卡仍在场上且是发动效果，则将其除外。
+-- 效果处理函数：筛选仍与本效果有联系的对象卡并洗回持有者卡组，随后若这张卡仍与效果有联系且作为魔陷发动，则将其除外
 function c51790181.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁登记的对象卡组，即发动时选择的那2张墓地卡。
+	-- 获取当前连锁指定的2张对象卡片组 g
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	local sg=g:Filter(Card.IsRelateToEffect,nil,e)
-	-- 将筛选后的对象卡以效果原因送回持有者卡组，并触发洗牌。
+	-- 将仍与本效果有联系的对象卡片组 sg 以效果原因洗回持有者卡组（SEQ_DECKSHUFFLE）
 	Duel.SendtoDeck(sg,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	if e:GetHandler():IsRelateToEffect(e) and e:IsHasType(EFFECT_TYPE_ACTIVATE) then
-		-- 将发动后的这张卡以表侧表示除外，而不是送入墓地。
+		-- 将这张卡自身以表侧表示效果除外（不送去墓地）。【真实缺陷/YGO402】发动型效果 e1 的 Operation 调用了 Duel.Remove，但 e1:SetCategory 仅声明了 CATEGORY_TODECK 而未包含 CATEGORY_REMOVE。这会导致依赖 SetCategory 进行分类检测的逻辑遗漏该除外行为，应在 SetCategory 中补充 CATEGORY_REMOVE。
 		Duel.Remove(e:GetHandler(),POS_FACEUP,REASON_EFFECT)
 	end
 end

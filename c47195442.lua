@@ -6,9 +6,9 @@
 -- ●4只以下：这张卡的控制权移给对方。
 -- ●5只以上：自己受到这张卡持有的超量素材数量×400伤害，自己场上的怪兽全部破坏。
 local s,id,o=GetID()
--- 初始化函数：为这张卡注册超量召唤手续（4星怪兽2只以上）、苏生限制，并分别注册①的免疫效果和②的准备阶段/超量召唤成功时的两个诱发必发效果。
+-- 初始化卡片效果：设定4星怪兽×2只以上的超量召唤手续与苏生限制，注册①效果免疫（e1）以及②的自己准备阶段（e2）与超量召唤成功时（e3）两个诱发必发效果。[真实缺陷] e2误设无关的CATEGORY_TODECK且漏设CATEGORY_CONTROL+CATEGORY_DAMAGE+CATEGORY_DESTROY，e3则完全未调用SetCategory，导致相关分类检测失效。
 function s.initial_effect(c)
-	-- 为这张卡添加超量召唤手续：可用任意4星怪兽2只以上作为素材进行超量召唤（最多99只）。
+	-- 为这张卡添加超量召唤手续：使用2只以上（最多99只）无条件限制的4星怪兽进行超量召唤。
 	aux.AddXyzProcedure(c,nil,4,2,nil,nil,99)
 	c:EnableReviveLimit()
 	-- ①：场上的这张卡不受其他卡的效果影响。
@@ -19,7 +19,7 @@ function s.initial_effect(c)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetValue(s.efilter)
 	c:RegisterEffect(e1)
-	-- ②：这张卡超量召唤的场合或者自己准备阶段发动。从自己卡组上面把3张卡作为这张卡的超量素材。那之后，这张卡作为超量素材中的怪兽数量的以下效果适用。
+	-- ②：自己准备阶段发动。从自己卡组上面把3张卡作为这张卡的超量素材。那之后，这张卡作为超量素材中的怪兽数量的以下效果适用。●4只以下：这张卡的控制权移给对方。●5只以上：自己受到这张卡持有的超量素材数量×400伤害，自己场上的怪兽全部破坏。[真实缺陷/YGO402] e2误将SetCategory设为无关的CATEGORY_TODECK，遗漏了实际包含的CATEGORY_CONTROL、CATEGORY_DAMAGE、CATEGORY_DESTROY，应改为e2:SetCategory(CATEGORY_CONTROL+CATEGORY_DAMAGE+CATEGORY_DESTROY)。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,0))
 	e2:SetCategory(CATEGORY_TODECK)
@@ -31,7 +31,7 @@ function s.initial_effect(c)
 	e2:SetTarget(s.attg)
 	e2:SetOperation(s.atop)
 	c:RegisterEffect(e2)
-	-- ②：这张卡超量召唤的场合或者自己准备阶段发动。从自己卡组上面把3张卡作为这张卡的超量素材。那之后，这张卡作为超量素材中的怪兽数量的以下效果适用。
+	-- ②：这张卡超量召唤的场合发动。从自己卡组上面把3张卡作为这张卡的超量素材。那之后，这张卡作为超量素材中的怪兽数量的以下效果适用。●4只以下：这张卡的控制权移给对方。●5只以上：自己受到这张卡持有的超量素材数量×400伤害，自己场上的怪兽全部破坏。[真实缺陷/YGO402] e3完全未调用SetCategory，遗漏CATEGORY_CONTROL+CATEGORY_DAMAGE+CATEGORY_DESTROY，影响依赖效果分类的连锁与检测判定。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,0))
 	e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)
@@ -42,49 +42,49 @@ function s.initial_effect(c)
 	e3:SetOperation(s.atop)
 	c:RegisterEffect(e3)
 end
--- 免疫判定函数：仅当来源效果te的持有者不是本卡e的持有者时返回真，使本卡免疫其他卡的效果，实现①的效果。
+-- 免疫过滤函数：返回是否不受非自身（效果Owner与本卡不同）的效果影响。
 function s.efilter(e,te)
 	return te:GetOwner()~=e:GetOwner()
 end
--- 准备阶段触发效果的条件：当前回合玩家等于本卡控制者tp时满足，即只在自己准备阶段发动。
+-- e2发动条件函数：判定当前是否为自己的回合。
 function s.atcon1(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断当前回合玩家是否为tp，从而限定准备阶段效果只在己方准备阶段发动。
+	-- 检查当前回合玩家是否等于效果发动者tp。
 	return Duel.GetTurnPlayer()==tp
 end
--- 超量召唤成功触发效果的条件：本卡以超量召唤方式特殊召唤成功时满足。
+-- e3发动条件函数：判定这张卡是否以超量召唤方式特殊召唤。
 function s.atcon2(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_XYZ)
 end
--- 效果发动前提：本卡是超量怪兽才允许发动（不取对象）。
+-- e2/e3发动目标校验函数：发动时检查自身是否为超量怪兽。
 function s.attg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsType(TYPE_XYZ) end
 end
--- 效果处理：从卡组顶取最多3张卡叠放为素材；若素材中怪兽数量不足5只则将控制权移给对方；若为5只以上则给予自己全部素材数×400伤害并破坏自己场上所有怪兽。
+-- ②效果处理函数：将自己卡组最上方最多3张卡作为这张卡的超量素材；那之后中断效果，若超量素材中怪兽卡不足5只（4只以下）则将本卡控制权移给对方，否则（5只以上）给予自己超量素材数量×400点伤害并破坏自己场上全部怪兽。[真实缺陷/YGO402] 此函数调用了GetControl、Damage、Destroy，但对应e2误设CATEGORY_TODECK、e3漏设SetCategory，均未声明对应分类。
 function s.atop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 统计自己卡组的卡片数量，用于防止从卡组顶取出超过剩余卡数的张数。
+	-- 获取自己卡组中的卡片数量，存入ld。
 	local ld=Duel.GetMatchingGroupCount(aux.TRUE,tp,LOCATION_DECK,0,nil)
 	if ld<1 then return end
-	-- 取得自己卡组最上方最多3张卡（若不足则全部），作为即将叠放的超量素材。
+	-- 取自己卡组最上方的min(ld,3)张卡组成卡片组g。
 	local g=Duel.GetDecktopGroup(tp,math.min(ld,3))
 	if c:IsRelateToEffect(e) then
-		-- 禁用效果处理结束后自动洗切卡组的检测，因为从卡组顶连续取卡不改变卡组顺序。
+		-- 禁用紧接其后的洗卡检测，确保从卡组顶端取卡后不触发洗切。
 		Duel.DisableShuffleCheck()
-		-- 将取出的卡组顶卡组作为超量素材叠放在本卡下方。
+		-- 将卡组顶端取出的卡片组g作为本卡的超量素材叠放。
 		Duel.Overlay(c,g)
 	end
-	-- 中断效果处理，使后续分支操作作为新的效果段处理，从而保证素材数已更新并正确判定分支。
+	-- 中断当前效果处理，使后续控制权转移或伤害破坏与叠放素材视为不同时处理。
 	Duel.BreakEffect()
 	if c:GetOverlayGroup():FilterCount(Card.IsType,nil,TYPE_MONSTER)<5 then
 		if not c:IsRelateToEffect(e) or c:IsFacedown() then return end
-		-- 将这张卡的控制权转移给对方玩家，对应素材中怪兽数量为4只以下的效果。
+		-- 将本卡的控制权移给对方。[真实缺陷/YGO402] e2和e3的SetCategory均未包含CATEGORY_CONTROL（e2误设为CATEGORY_TODECK，e3未设置），导致依赖控制权转移分类的效果检测无法识别。
 		Duel.GetControl(c,1-tp)
 	else
-		-- 给予自己伤害，数值为这张卡当前持有的超量素材数量×400。
+		-- 给予自己这张卡当前持有的超量素材数量×400点的效果伤害。[真实缺陷/YGO402] e2和e3的SetCategory均未包含CATEGORY_DAMAGE，导致依赖伤害分类的效果检测（如能无效伤害效果的卡）无法识别。
 		Duel.Damage(tp,c:GetOverlayCount()*400,REASON_EFFECT)
-		-- 获取自己场上的全部怪兽，用于后续全部破坏。
+		-- 获取自己怪兽区域上的全部怪兽卡组成卡片组mg。
 		local mg=Duel.GetMatchingGroup(aux.TRUE,tp,LOCATION_MZONE,0,nil)
-		-- 将这些怪兽全部破坏，对应“自己场上的怪兽全部破坏”。
+		-- 以效果破坏自己场上的全部怪兽mg。[真实缺陷/YGO402] e2和e3的SetCategory均未包含CATEGORY_DESTROY，导致依赖破坏分类的效果检测（如星尘龙等）无法识别。
 		Duel.Destroy(mg,REASON_EFFECT)
 	end
 end

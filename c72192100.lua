@@ -14,6 +14,7 @@ function c72192100.initial_effect(c)
 	c:RegisterEffect(e1)
 	-- 当这张卡成为对方所控制的卡的效果对象时，在效果处理时掷1次骰子，若掷出3，则使此效果无效并将其破坏。
 	local e2=Effect.CreateEffect(c)
+	-- 【诊断确认-轻度冗余/YGO402】e2为不入连锁的EFFECT_TYPE_CONTINUOUS效果，SetCategory仅用于入连锁效果，此处设置CATEGORY_DICE属于多余代码，无实际效果作用，建议移除。
 	e2:SetCategory(CATEGORY_DICE)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e2:SetCode(EVENT_CHAIN_SOLVING)
@@ -33,78 +34,78 @@ function c72192100.initial_effect(c)
 	e3:SetOperation(c72192100.spop)
 	c:RegisterEffect(e3)
 end
--- 准备阶段维持效果的条件函数：当前回合玩家是控制者
+-- 准备阶段维持代价效果的发动条件函数。
 function c72192100.mtcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查当前回合玩家是否为该卡的控制者
+	-- 检查当前回合玩家是否为这张卡的控制者。
 	return Duel.GetTurnPlayer()==tp
 end
--- 准备阶段维持效果的处理：支付500基本分，或者在有「万魔殿-恶魔的巢窟-」存在时选择不支付，若无法支付则破坏该卡
+-- 准备阶段维持代价效果的处理函数：支付500基本分（或选择适用「万魔殿-恶魔的巢窟-」不支付），无法支付则破坏自身。
 function c72192100.mtop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查玩家是否能支付500基本分，或者是否受到「万魔殿-恶魔的巢窟-」的效果影响
+	-- 检查控制者能否支付500基本分，或者是否正受到「万魔殿-恶魔的巢窟-」的效果影响。
 	if Duel.CheckLPCost(tp,500) or Duel.IsPlayerAffectedByEffect(tp,94585852) then
-		-- 检查玩家是否不受「万魔殿-恶魔的巢窟-」的效果影响
+		-- 如果控制者未受到「万魔殿-恶魔的巢窟-」的效果影响。
 		if not Duel.IsPlayerAffectedByEffect(tp,94585852)
-			-- 或者玩家选择不适用「万魔殿-恶魔的巢窟-」免除支付基本分的效果
+			-- 或者控制者选择不使用「万魔殿-恶魔的巢窟-」的效果来免除支付基本分。
 			or not Duel.SelectEffectYesNo(tp,e:GetHandler(),aux.Stringid(94585852,1)) then  --"是否使用「万魔殿-恶魔的巢窟-」的效果不支付基本分？"
-			-- 玩家支付500基本分
+			-- 让控制者支付500基本分。
 			Duel.PayLPCost(tp,500)
 		end
 	else
-		-- 作为维持基本分的代替，将这张卡破坏
+		-- 无法支付500基本分时，以代价原因破坏这张卡自身。
 		Duel.Destroy(e:GetHandler(),REASON_COST)
 	end
 end
--- 掷骰子无效并破坏效果的处理：当成为对方卡的效果对象时，在效果处理时掷1次骰子，若为3则无效并破坏该卡
+-- 效果处理时掷骰子无效并破坏的处理函数，监听对方取对象效果处理开始。【脚本缺陷/YGO387】第50行缺少e:GetHandler():IsRelateToEffect(re)关联检查。
 function c72192100.disop(e,tp,eg,ep,ev,re,r,rp)
 	if ep==tp then return end
 	if not re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then return false end
-	-- 获取当前处理连锁的对象卡片组
+	-- 获取当前正在处理的连锁的对象卡片组。
 	local tg=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)
-	-- 如果对象不存在、对象不包含这张卡、或者该连锁效果无法被无效，则不进行处理
+	-- 【真实脚本缺陷/YGO387】检查对方连锁是否以自身为对象且可被无效，但缺少自身关联检查not e:GetHandler():IsRelateToEffect(re)。若自身成为对方取对象效果的对象后在连锁处理前离场再回场或里侧盖放失联，tg:IsContains(e:GetHandler())仍可能返回true，导致错误掷骰并误无效/破坏对方效果。应补上e:GetHandler():IsRelateToEffect(re)判断（见#2577）。
 	if not tg or not tg:IsContains(e:GetHandler()) or not Duel.IsChainDisablable(ev) then return false end
 	local rc=re:GetHandler()
-	-- 玩家掷1次骰子
+	-- 控制者掷1次骰子。
 	local dc=Duel.TossDice(tp,1)
 	if dc~=3 then return end
-	-- 如果成功使该连锁的效果无效，且该卡在场上与该效果相关联
+	-- 如果成功使该连锁效果无效，且该效果的发动源卡仍与该效果有关联。
 	if Duel.NegateEffect(ev,true) and rc:IsRelateToEffect(re) then
-		-- 将该卡破坏
+		-- 以效果原因破坏该连锁效果的发动源卡。
 		Duel.Destroy(rc,REASON_EFFECT)
 	end
 end
--- 特殊召唤效果的发动代价：将手卡的这张卡送去墓地
+-- 特殊召唤效果的发动代价函数。
 function c72192100.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToGraveAsCost() end
-	-- 将自身作为发动代价送去墓地
+	-- 以代价原因将手卡的这张卡送去墓地。
 	Duel.SendtoGrave(e:GetHandler(),REASON_COST)
 end
--- 过滤条件：检查是否是原本由自己控制、在场上被破坏送去墓地的「灭绝国王恶魔」，且能成为效果对象并能特殊召唤
+-- 过滤满足条件的卡：卡名为「灭绝国王恶魔」、此前控制者为己方且此前位于场上、可成为此效果对象且可被此效果特殊召唤。
 function c72192100.filter(c,e,tp)
 	return c:IsCode(35975813) and c:IsPreviousControler(tp) and c:IsPreviousLocation(LOCATION_ONFIELD)
 		and c:IsCanBeEffectTarget(e) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 特殊召唤效果的发动准备：检查怪兽区域是否有空位，并选择被破坏的「灭绝国王恶魔」作为效果对象
+-- 特殊召唤效果的目标选择与检查函数。
 function c72192100.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return eg:IsContains(chkc) and c72192100.filter(chkc,e,tp) end
-	-- 检查玩家的主要怪兽区域是否有空位
+	-- 检查己方主要怪兽区是否有至少1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and eg:IsExists(c72192100.filter,1,nil,e,tp) end
-	-- 提示玩家选择要特殊召唤的卡
+	-- 向己方玩家发送选择特殊召唤怪兽的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 	local g=eg:FilterSelect(tp,c72192100.filter,1,1,nil,e,tp)
-	-- 将选中的卡设为效果处理的对象
+	-- 将选中的「灭绝国王恶魔」设置为当前连锁的对象卡。
 	Duel.SetTargetCard(g)
-	-- 设置连锁的操作信息，表示该效果包含特殊召唤选中的卡
+	-- 设置当前连锁的操作信息：特殊召唤所选的1只怪兽。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 特殊召唤效果的实际处理：若怪兽区域有空位，则将作为对象的「灭绝国王恶魔」特殊召唤
+-- 特殊召唤效果的处理函数。
 function c72192100.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查玩家的主要怪兽区域是否已无空位，若无则结束处理
+	-- 若己方主要怪兽区已无空位，则直接结束处理。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 获取效果处理时的第一个对象卡
+	-- 获取当前连锁的第一个对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将目标怪兽以表侧表示特殊召唤到控制者的场上
+		-- 以表侧表示将目标「灭绝国王恶魔」特殊召唤到己方场上。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

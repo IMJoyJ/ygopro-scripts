@@ -3,9 +3,9 @@
 -- 「救世龙」＋「红莲魔龙」＋调整以外的怪兽1只
 -- 这张卡不会被卡的效果破坏。这张卡攻击的场合，伤害计算后把场上守备表示存在的怪兽全部破坏。1回合1次，可以直到结束阶段时把对方1只表侧表示怪兽的效果无效，这张卡的攻击力上升那只怪兽的攻击力数值。结束阶段时这张卡回到额外卡组，把自己墓地存在的1只「红莲魔龙」特殊召唤。
 function c67030233.initial_effect(c)
-	-- 将「救世龙」和「红莲魔龙」的卡片密码注册为此卡的特定素材列表，以便其他卡片效果进行关联检索。
+	-- 声明这张同调怪兽的特定素材卡名列表：「救世龙」（21159309）与「红莲魔龙」（70902743）
 	aux.AddMaterialCodeList(c,21159309,70902743)
-	-- 为此卡添加同调召唤手续：需要「救世龙」作为素材1、「红莲魔龙」作为素材2，以及1只非调整怪兽。
+	-- 设置同调召唤手续：「救世龙」＋「红莲魔龙」＋调整以外的怪兽1只
 	aux.AddSynchroMixProcedure(c,c67030233.mfilter1,c67030233.mfilter2,nil,aux.NonTuner(nil),1,1)
 	c:EnableReviveLimit()
 	-- 这张卡攻击的场合，伤害计算后把场上守备表示存在的怪兽全部破坏。
@@ -51,72 +51,73 @@ function c67030233.initial_effect(c)
 	c:RegisterEffect(e5)
 end
 c67030233.material_type=TYPE_SYNCHRO
--- 同调素材过滤函数：判定卡片是否为「救世龙」。
+-- 同调素材1过滤函数：匹配卡号21159309（「救世龙」）
 function c67030233.mfilter1(c)
 	return c:IsCode(21159309)
 end
--- 同调素材过滤函数：判定卡片是否为「红莲魔龙」，且在同调召唤中作为调整使用。
+-- 同调素材2过滤函数：匹配卡号70902743（「红莲魔龙」），且要求素材1与素材2中至少有1只为调整
 function c67030233.mfilter2(c,syncard,c1)
 	return c:IsCode(70902743) and (c:IsTuner(syncard) or c1:IsTuner(syncard))
 end
--- 守备表示怪兽破坏效果的发动条件判定函数。
+-- e2效果的发动条件：检查这张卡是否为此次战斗的攻击怪兽
 function c67030233.descon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定此卡是否为当前进行攻击的怪兽。
+	-- 确认效果持有卡正是当前进行攻击的怪兽（Duel.GetAttacker()）
 	return e:GetHandler()==Duel.GetAttacker()
 end
--- 破坏效果的过滤函数：判定怪兽是否处于守备表示。
+-- e2效果的过滤函数：筛选处于守备表示的怪兽
 function c67030233.desfilter(c)
 	return c:IsDefensePos()
 end
--- 守备表示怪兽破坏效果的发动准备与目标确认函数。
+-- e2效果的目标函数：必发效果chk==0恒为true，获取双方场上所有守备表示怪兽并设置CATEGORY_DESTROY操作信息
 function c67030233.destg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 获取场上双方所有的守备表示怪兽。
+	-- 获取双方怪兽区域所有守备表示的怪兽
 	local g=Duel.GetMatchingGroup(c67030233.desfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
-	-- 设置连锁处理的操作信息：破坏场上所有的守备表示怪兽。
+	-- 设置操作信息：破坏获取到的守备表示怪兽组g（CATEGORY_DESTROY）
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,g:GetCount(),0,0)
 end
--- 守备表示怪兽破坏效果的执行函数。
+-- e2效果的处理函数：获取双方场上全部守备表示怪兽并将其用效果破坏
 function c67030233.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 重新获取场上双方所有的守备表示怪兽。
+	-- 重新获取处理时双方怪兽区域所有守备表示怪兽
 	local g=Duel.GetMatchingGroup(c67030233.desfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
-	-- 因卡片效果破坏获取到的所有守备表示怪兽。
+	-- 将守备表示怪兽组g全部用效果破坏
 	Duel.Destroy(g,REASON_EFFECT)
 end
--- 效果无效与攻击力上升效果的发动准备与目标选择函数。
+-- e3效果的目标函数：校验chkc对象转移及对方场上是否存在可被无效的表侧表示效果怪兽，选中后设置CATEGORY_DISABLE操作信息
 function c67030233.distg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
-	-- 判定指向的对象是否为对方场上表侧表示且未被无效的效果怪兽。
+	-- 对象转移校验：确认chkc位于对方怪兽区域且满足可无效的表侧效果怪兽条件
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and aux.NegateEffectMonsterFilter(chkc) end
-	-- 判定对方场上是否存在至少1只可以被无效效果的表侧表示效果怪兽。
+	-- 检查对方怪兽区域是否存在至少1只可成为对象且满足aux.NegateEffectMonsterFilter的怪兽
 	if chk==0 then return Duel.IsExistingTarget(aux.NegateEffectMonsterFilter,tp,0,LOCATION_MZONE,1,nil) end
-	-- 给玩家发送提示信息，要求选择要无效的卡。
+	-- 向操作者tp发送选择提示“请选择要无效的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISABLE)  --"请选择要无效的卡"
-	-- 选择对方场上1只表侧表示的效果怪兽作为效果对象。
+	-- 让操作者tp在对方怪兽区域选择1只表侧表示效果怪兽作为对象
 	local g=Duel.SelectTarget(tp,aux.NegateEffectMonsterFilter,tp,0,LOCATION_MZONE,1,1,nil)
-	-- 设置连锁处理的操作信息：使选中的1只怪兽效果无效。
+	-- 设置操作信息：无效对象怪兽g的效果（CATEGORY_DISABLE）
 	Duel.SetOperationInfo(0,CATEGORY_DISABLE,g,1,0,0)
 end
--- 效果无效与攻击力上升效果的执行函数。
+-- e3效果的处理函数：若对象为表侧表示且与效果有关联，则记录其当前攻击力，直到结束阶段时将其效果无效，并使这张卡攻击力上升该数值
 function c67030233.disop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中被选为效果对象的怪兽。
+	-- 获取本次连锁指定的对方表侧表示怪兽tc
 	local tc=Duel.GetFirstTarget()
 	local c=e:GetHandler()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		local atk=tc:GetAttack()
-		-- 直到结束阶段时把对方1只表侧表示怪兽的效果无效
+		-- 直到结束阶段时把对象怪兽tc的效果无效（EFFECT_DISABLE，影响场上永续及适用效果）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_DISABLE)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e1)
-		-- 直到结束阶段时把对方1只表侧表示怪兽的效果无效
+		-- 直到结束阶段时把对象怪兽tc的效果无效（EFFECT_DISABLE_EFFECT，影响其发动的效果连锁）
 		local e2=Effect.CreateEffect(c)
 		e2:SetType(EFFECT_TYPE_SINGLE)
+		-- 【真实脚本缺陷 / YGO307】e2（EFFECT_DISABLE_EFFECT）缺少e2:SetValue(RESET_TURN_SET)。经核查ocgcore源码processor.cpp第2060-2069行与4109-4117行，当怪兽发动效果时引擎会动态生成EFFECT_DISABLE_CHAIN并设其reset_flag为RESET_EVENT | deffect->get_value()（或加RESET_CHAIN）。缺失SetValue(RESET_TURN_SET)时get_value()为0，导致该怪兽发动效果后若被盖成里侧表示，生成的EFFECT_DISABLE_CHAIN无法随里侧翻转而正确重置。
 		e2:SetCode(EFFECT_DISABLE_EFFECT)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e2)
 		if not c:IsRelateToEffect(e) or c:IsFacedown() then return end
-		-- 这张卡的攻击力上升那只怪兽的攻击力数值。
+		-- 这张卡的攻击力直到结束阶段时上升那只怪兽的攻击力数值（atk）
 		local e3=Effect.CreateEffect(c)
 		e3:SetType(EFFECT_TYPE_SINGLE)
 		e3:SetCode(EFFECT_UPDATE_ATTACK)
@@ -125,32 +126,32 @@ function c67030233.disop(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e3)
 	end
 end
--- 特殊召唤的过滤函数：判定怪兽是否为「红莲魔龙」且可以被特殊召唤。
+-- e4效果的过滤函数：筛选卡号70902743（「红莲魔龙」）且可以被特殊召唤的怪兽
 function c67030233.spfilter(c,e,tp)
 	return c:IsCode(70902743) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 回额外卡组并特殊召唤效果的发动准备与目标选择函数。
+-- e4效果的目标函数：必发效果chk==0恒为true，校验chkc对象转移后以自己墓地1只「红莲魔龙」为对象，设置返回额外卡组与特殊召唤的操作信息
 function c67030233.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c67030233.spfilter(chkc,e,tp) end
 	if chk==0 then return true end
-	-- 给玩家发送提示信息，要求选择要特殊召唤的卡。
+	-- 向操作者tp发送选择提示“请选择要特殊召唤的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 选择自己墓地中1只「红莲魔龙」作为特殊召唤的对象。
+	-- 让操作者tp在自己墓地选择1只可特殊召唤的「红莲魔龙」作为对象
 	local g=Duel.SelectTarget(tp,c67030233.spfilter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 设置连锁处理的操作信息：将自身送回额外卡组。
+	-- 设置操作信息：将这张卡返回额外卡组（CATEGORY_TOEXTRA）
 	Duel.SetOperationInfo(0,CATEGORY_TOEXTRA,e:GetHandler(),1,0,0)
-	-- 设置连锁处理的操作信息：将选中的怪兽特殊召唤。
+	-- 设置操作信息：将对象怪兽g特殊召唤（CATEGORY_SPECIAL_SUMMON）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 回额外卡组并特殊召唤效果的执行函数。
+-- e4效果的处理函数：若这张卡仍有关联且为额外卡组怪兽，将其返回额外卡组成功后，把对象「红莲魔龙」特殊召唤到自己场上
 function c67030233.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中被选为特殊召唤对象的怪兽。
+	-- 获取本次连锁指定的自己墓地「红莲魔龙」tc
 	local tc=Duel.GetFirstTarget()
 	local c=e:GetHandler()
-	-- 判定此卡是否仍存在于场上且为额外卡组怪兽，并将其送回额外卡组。
+	-- 确认这张卡仍与效果有关联且为额外卡组怪兽，并将其用效果返回额外卡组
 	if c:IsRelateToEffect(e) and c:IsExtraDeckMonster() and Duel.SendtoDeck(c,nil,SEQ_DECKTOP,REASON_EFFECT)~=0
 		and c:IsLocation(LOCATION_EXTRA) and tc and tc:IsRelateToEffect(e) then
-		-- 将目标怪兽以表侧表示特殊召唤到自己场上。
+		-- 将作为对象的「红莲魔龙」tc以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

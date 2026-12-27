@@ -6,7 +6,7 @@
 -- ②：自己场上的不死族怪兽被战斗·效果破坏的场合，可以作为代替把自己墓地1只「不知火」怪兽除外。
 function c59843383.initial_effect(c)
 	c:SetSPSummonOnce(59843383)
-	-- 为「炎神-不知火」设定同调召唤条件：不死族调整 + 调整以外的不死族怪兽1只以上。
+	-- 不死族调整＋调整以外的不死族怪兽1只以上（添加同调召唤手续）
 	aux.AddSynchroProcedure(c,aux.FilterBoolFunction(Card.IsRace,RACE_ZOMBIE),aux.NonTuner(Card.IsRace,RACE_ZOMBIE),1)
 	c:EnableReviveLimit()
 	-- ①：这张卡特殊召唤成功的场合才能发动。从自己墓地的卡以及除外的自己的卡之中选不死族同调怪兽任意数量回到额外卡组。那之后，可以选回去数量的对方场上的卡破坏。
@@ -28,68 +28,68 @@ function c59843383.initial_effect(c)
 	e2:SetValue(c59843383.repval)
 	c:RegisterEffect(e2)
 end
--- 筛选可作为回收对象的不死族同调怪兽：位于自己墓地或表侧表示的除外区，且是不死族同调怪兽并可以返回额外卡组。
+-- ①效果的过滤函数：筛选位于墓地或表侧表示除外区、且可返回卡组的不死族同调怪兽
 function c59843383.tdfilter(c)
 	return (c:IsLocation(LOCATION_GRAVE) or c:IsFaceup()) and c:IsType(TYPE_SYNCHRO) and c:IsRace(RACE_ZOMBIE) and c:IsAbleToDeck()
 end
--- 效果发动条件的判定与操作信息设置：检查自己墓地或除外区是否存在至少1只符合条件的不死族同调怪兽，并设置本次效果涉及返回额外卡组。
+-- ①效果的Target函数：检查自己墓地和除外区至少有1只符合条件的不死族同调怪兽，并设置回额外卡组操作信息
 function c59843383.tdtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时（chk==0）检查自己墓地或除外区是否存在至少1只符合条件的不死族同调怪兽，作为效果能否发动的条件。
+	-- 发动前检查自己墓地或除外区是否存在符合条件的不死族同调怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c59843383.tdfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil) end
-	-- 设置效果操作信息：预计会从自己墓地或除外区将不死族同调怪兽返回额外卡组，数量设为1（用于连锁判定）。
+	-- 设置当前连锁的操作信息为将1张以上卡片从墓地或除外区返回额外卡组（CATEGORY_TOEXTRA）
 	Duel.SetOperationInfo(0,CATEGORY_TOEXTRA,nil,1,tp,LOCATION_GRAVE+LOCATION_REMOVED)
 end
--- ①效果处理：从自己墓地或除外区选择任意数量的不死族同调怪兽返回额外卡组；之后若实际返回数量大于0且对方场上有足够卡片，则询问是否选择对方场上相同数量的卡破坏。
+-- ①效果的Operation函数：选墓地·除外区的不死族同调怪兽任意数量回额外卡组，再按实际回额外数量可选破坏对方场上的卡；【真实脚本缺陷/YGO384】混合区域非取对象结算漏用aux.NecroValleyFilter
 function c59843383.tdop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取自己墓地或除外区中所有满足条件的不死族同调怪兽，组成候选集合g。
+	-- 【真实脚本缺陷/YGO384】在LOCATION_GRAVE+LOCATION_REMOVED混合区域做非取对象结算时，未使用aux.NecroValleyFilter(c59843383.tdfilter)过滤。因王家长眠之谷的disop仅在区域参数严格等于LOCATION_GRAVE时自动无效，此处会导致王家长眠之谷在场时仍能非法将墓地的不死族同调怪兽返回额外卡组；应改用aux.NecroValleyFilter包裹过滤函数（除外区卡片仍可正常返回）
 	local g=Duel.GetMatchingGroup(c59843383.tdfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
 	if g:GetCount()==0 then return end
-	-- 向玩家显示“请选择要返回卡组的卡”的提示，以便选择要回额外卡组的同调怪兽。
+	-- 发送选择要返回额外卡组的卡的客户端提示消息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
 	local sg=g:Select(tp,1,g:GetCount(),nil)
-	-- 将选中的同调怪兽返回卡组（因为是额外卡组的怪兽，实际回到额外卡组），并洗切卡组。
+	-- 将选中的不死族同调怪兽以效果返回额外卡组
 	Duel.SendtoDeck(sg,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
-	-- 统计刚才实际返回额外卡组的卡数量，作为后续破坏数量的依据。
+	-- 统计上一操作实际进入额外卡组（LOCATION_EXTRA）的卡片数量
 	local ct=Duel.GetOperatedGroup():FilterCount(Card.IsLocation,nil,LOCATION_EXTRA)
-	-- 获取对方场上的所有卡片，作为可被选择破坏的候选对象。
+	-- 获取对方场上的全部卡片组
 	local dg=Duel.GetMatchingGroup(nil,tp,0,LOCATION_ONFIELD,nil)
-	-- 判断是否满足破坏条件：实际回额外卡组数量大于0，对方场上卡片数不少于该数量，且玩家选择“是”后才执行破坏。
+	-- 若有怪兽成功返回额外卡组、对方场上的卡数量不少于返回数量，则询问玩家是否破坏对方场上的卡
 	if ct>0 and dg:GetCount()>=ct and Duel.SelectYesNo(tp,aux.Stringid(59843383,1)) then  --"是否选对方场上的卡破坏？"
-		-- 中断当前效果链，使后续的破坏处理与返回额外卡组的处理视为不同时处理，避免误触发“时”类时点。
+		-- 插入中断处理，使返回额外卡组与后续破坏视为不同时处理
 		Duel.BreakEffect()
-		-- 向玩家显示“请选择要破坏的卡”的提示，以便选择破坏对象。
+		-- 发送选择要破坏的卡的客户端提示消息
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
 		local sg2=dg:Select(tp,ct,ct,nil)
-		-- 将选中的对方场上的卡片破坏，破坏原因为效果。
+		-- 将玩家选中的ct张对方场上的卡以效果破坏
 		Duel.Destroy(sg2,REASON_EFFECT)
 	end
 end
--- 定义代替破坏的适用条件：要被破坏的己方怪兽必须是表侧表示的不死族怪兽，且是战斗或效果破坏，并且不是已经被代替破坏处理的对象。
+-- ②代破效果的过滤函数：筛选自己场上表侧表示、因战斗或效果即将被破坏（且尚未被代破）的不死族怪兽
 function c59843383.repfilter(c,tp)
 	return c:IsFaceup() and c:IsControler(tp) and c:IsLocation(LOCATION_MZONE) and c:IsRace(RACE_ZOMBIE) and c:IsReason(REASON_BATTLE+REASON_EFFECT) and not c:IsReason(REASON_REPLACE)
 end
--- 筛选自己墓地中可除外的「不知火」怪兽：属于「不知火」字段（0xd9）、是怪兽且可以除外。
+-- ②代破效果的代价过滤函数：筛选自己墓地中可被除外的「不知火」（0xd9）怪兽
 function c59843383.rmfilter(c)
 	return c:IsSetCard(0xd9) and c:IsType(TYPE_MONSTER) and c:IsAbleToRemove()
 end
--- 代替破坏效果的发动条件判定：存在满足条件的己方不死族怪兽将被战斗/效果破坏，且自己墓地存在可除外的「不知火」怪兽。
+-- ②代破效果的Target函数：检查受破坏卡片组中存在符合条件的己方不死族怪兽，且自己墓地有可除外的「不知火」怪兽
 function c59843383.reptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return eg:IsExists(c59843383.repfilter,1,nil,tp)
-		-- 同时检查自己墓地是否存在至少1只符合条件的「不知火」怪兽，作为发动代替破坏效果的必要条件。
+		-- 检查自己墓地是否存在至少1只可被除外的「不知火」怪兽
 		and Duel.IsExistingMatchingCard(c59843383.rmfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 让玩家选择是否发动这个代替破坏效果。
+	-- 询问控制者是否适用「炎神-不知火」的代替破坏效果
 	if Duel.SelectEffectYesNo(tp,e:GetHandler(),96) then
-		-- 向玩家显示“请选择要除外的卡”的提示，以便选择要除外的「不知火」怪兽。
+		-- 发送选择要除外的卡的客户端提示消息
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-		-- 从自己墓地选择1只符合条件的「不知火」怪兽作为代替破坏的除外对象。
+		-- 从自己墓地选择1只「不知火」怪兽用于除外代破
 		local g=Duel.SelectMatchingCard(tp,c59843383.rmfilter,tp,LOCATION_GRAVE,0,1,1,nil)
-		-- 将选择的「不知火」怪兽表侧除外，作为代替破坏的替代代价。
+		-- 将该「不知火」怪兽表侧除外作为代替破坏（REASON_EFFECT+REASON_REPLACE）
 		Duel.Remove(g,POS_FACEUP,REASON_EFFECT+REASON_REPLACE)
 		return true
 	end
 	return false
 end
--- 定义代替破坏判定函数：返回指定怪兽是否满足代替破坏条件，以决定是否适用除外「不知火」怪兽代替破坏。
+-- ②代破效果的Value函数：判定传入的卡片c是否属于本效果可代替破坏的范围
 function c59843383.repval(e,c)
 	return c59843383.repfilter(c,e:GetHandlerPlayer())
 end

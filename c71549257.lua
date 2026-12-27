@@ -4,7 +4,7 @@
 -- ①：自己场上有1星怪兽以外的「英豪」怪兽存在的场合才能发动。这张卡从手卡特殊召唤。
 -- ②：这张卡召唤·特殊召唤成功的场合，以自己场上1只战士族怪兽为对象才能发动。那只怪兽和这张卡的等级变成和那之内的1只的等级相同。这个效果的发动后，直到回合结束时自己不用超量怪兽不能攻击宣言。
 local s,id,o=GetID()
--- 注册卡片效果：①手卡特召效果，②召唤·特殊召唤成功时改变等级的效果（包含通常召唤和特殊召唤两个时点）
+-- 初始化卡片效果：注册①手卡特殊召唤起动效果，以及②③召唤·特殊召唤成功时的等级调整诱发效果
 function c71549257.initial_effect(c)
 	-- ①：自己场上有1星怪兽以外的「英豪」怪兽存在的场合才能发动。这张卡从手卡特殊召唤。
 	local e1=Effect.CreateEffect(c)
@@ -31,61 +31,62 @@ function c71549257.initial_effect(c)
 	e3:SetCode(EVENT_SPSUMMON_SUCCESS)
 	c:RegisterEffect(e3)
 end
--- 过滤条件：自己场上表侧表示的1星以外的「英豪」怪兽
+-- ①效果条件过滤：表侧表示、非1星的「英豪」（0x6f）怪兽
 function c71549257.filter(c)
 	return c:IsFaceup() and c:IsSetCard(0x6f) and not c:IsLevel(1)
 end
--- ①效果的发动条件：自己场上存在1星以外的「英豪」怪兽
+-- ①效果发动条件：检查自己怪兽区是否存在1星以外的「英豪」怪兽
 function c71549257.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上是否存在至少1只满足过滤条件的怪兽
+	-- 检查自己怪兽区是否至少有1只符合c71549257.filter条件的怪兽
 	return Duel.IsExistingMatchingCard(c71549257.filter,tp,LOCATION_MZONE,0,1,nil)
 end
--- ①效果的发动准备：检查怪兽区域是否有空位，以及这张卡是否能特殊召唤
+-- ①效果的target函数：检查自己主要怪兽区是否有空位且自身可以从手卡特殊召唤
 function c71549257.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上的怪兽区域是否有空位
+	-- 发动条件检查：确认自己主要怪兽区至少有1个可用空格
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置特殊召唤的操作信息（将自身特殊召唤）
+	-- 设置操作信息：预计特殊召唤这张卡自身
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ①效果的处理：若这张卡仍在手卡，则将其特殊召唤
+-- ①效果操作：确认自身仍与效果保持联系后从手卡表侧表示特殊召唤
 function c71549257.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 将这张卡以表侧表示特殊召唤
+		-- 将这张卡从手卡以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 过滤条件：自己场上表侧表示、等级在1以上且等级与这张卡不同的战士族怪兽
+-- ②③效果对象过滤：表侧表示、有等级（1星以上）且等级与自身lv不同的战士族怪兽
 function c71549257.lvfilter(c,lv)
 	return c:IsFaceup() and c:IsRace(RACE_WARRIOR) and c:IsLevelAbove(1) and not c:IsLevel(lv)
 end
--- ②效果的对象选择：选择自己场上1只与这张卡等级不同的战士族怪兽为对象
+-- ②③效果的target函数：选取自己场上除自身外1只等级不同的战士族怪兽作为对象；注意第54行对象转移校验存在缺陷
 function c71549257.lvtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	local lv=c:GetLevel()
+	-- 【真实脚本缺陷 / YGO304】if chkc then 分支仅检查了 chkc:IsLocation(LOCATION_MZONE) and c71549257.lvfilter(chkc,lv)，缺少单侧控制者限定 chkc:IsControler(tp)（且缺少 chkc~=c 与 SelectTarget 排除自身一致）。当受到对象转移效果影响时，可能将对象错误改指到对方场上的战士族怪兽上，与卡文「以自己场上1只战士族怪兽为对象」及同函数单侧 Duel.IsExistingTarget 矛盾。应补充 chkc:IsControler(tp) and chkc~=c
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c71549257.lvfilter(chkc,lv) end
-	-- 检查这张卡是否有等级，且场上是否存在可作为对象的战士族怪兽
+	-- 发动条件检查：确认自身有等级（lv>0）且自己场上除自身外至少存在1只满足lvfilter的可取对象战士族怪兽
 	if chk==0 then return lv>0 and Duel.IsExistingTarget(c71549257.lvfilter,tp,LOCATION_MZONE,0,1,c,lv) end
-	-- 提示玩家选择表侧表示的卡
+	-- 向己方玩家发送选择表侧表示的卡的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 选择1只满足条件的战士族怪兽作为效果的对象
+	-- 让玩家从自己场上除自身外选择1只等级不同的战士族怪兽作为效果对象
 	Duel.SelectTarget(tp,c71549257.lvfilter,tp,LOCATION_MZONE,0,1,1,c,lv)
 end
--- ②效果的处理：让对象怪兽和这张卡的等级变成和其中1只的等级相同，并适用攻击限制
+-- ②③效果操作：若双方均仍为表侧且与效果保持联系且等级不同，则选择其中1只并将另一只的等级变为与它相同；无论等级是否成功变更，均施加本回合非超量怪兽不能攻击宣言的限制
 function c71549257.lvop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取作为效果对象的怪兽
+	-- 获取②③效果指定的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if c:IsFaceup() and c:IsRelateToEffect(e)
 		and tc:IsFaceup() and tc:IsRelateToEffect(e) and not tc:IsLevel(c:GetLevel()) then
 		local g=Group.FromCards(c,tc)
-		-- 提示玩家选择要变成的等级所对应的怪兽
+		-- 向己方玩家发送选择拥有要变成的等级的卡的提示信息
 		Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(71549257,2))  --"请选择拥有要变成的等级的卡"
 		local sg=g:Select(tp,1,1,nil)
 		local tc=sg:GetFirst()
 		g:RemoveCard(tc)
-		-- 那只怪兽和这张卡的等级变成和那之内的1只的等级相同。
+		-- 那只怪兽和这张卡的等级变成和那之内的1只的等级相同。（注册EFFECT_CHANGE_LEVEL）
 		local e1=Effect.CreateEffect(c)
 		e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 		e1:SetType(EFFECT_TYPE_SINGLE)
@@ -102,10 +103,10 @@ function c71549257.lvop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetTargetRange(LOCATION_MZONE,0)
 	e2:SetTarget(c71549257.atktg)
 	e2:SetReset(RESET_PHASE+PHASE_END)
-	-- 注册全局效果，限制玩家在回合结束前不能用超量怪兽以外的怪兽进行攻击宣言
+	-- 为玩家tp注册持续到回合结束时的非超量怪兽不能攻击宣言限制效果
 	Duel.RegisterEffect(e2,tp)
 end
--- 攻击限制的过滤条件：非超量怪兽
+-- 攻击限制过滤函数：返回该怪兽是否不是超量怪兽（TYPE_XYZ）
 function c71549257.atktg(e,c)
 	return not c:IsType(TYPE_XYZ)
 end

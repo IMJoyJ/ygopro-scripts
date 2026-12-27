@@ -4,7 +4,7 @@
 -- ①：同名卡不在自己场上存在的1只「反叛曲机器人」怪兽从卡组·额外卡组特殊召唤。
 -- ②：自己场上的「反叛曲机器人」怪兽被战斗·效果破坏的场合，可以作为代替把墓地的这张卡除外。
 local s,id,o=GetID()
--- 注册卡片效果：e1为魔陷发动型的自由时点特殊召唤效果，e2为墓地发动的破坏代替永续效果，并注册额外卡组特殊召唤的活动计数器
+-- 注册卡片效果：包括卡组·额外卡组特殊召唤「反叛曲机器人」怪兽的①效果、墓地除外代替破坏的②效果，以及用于誓约限制的额外卡组特召活动计数器。
 function s.initial_effect(c)
 	-- ①：同名卡不在自己场上存在的1只「反叛曲机器人」怪兽从卡组·额外卡组特殊召唤。
 	local e1=Effect.CreateEffect(c)
@@ -24,18 +24,18 @@ function s.initial_effect(c)
 	e2:SetValue(s.repval)
 	e2:SetOperation(s.repop)
 	c:RegisterEffect(e2)
-	-- 注册特殊召唤活动计数器，用于检测本回合是否已用非原本攻击力1500以下的机械族怪兽从额外卡组特殊召唤过
+	-- 注册自定义特殊召唤活动计数器，用于记录本回合是否从额外卡组特殊召唤过不符合条件的怪兽。注：静态分析提示(YGO346) s.counterfilter 未校验 c:IsFaceup()，因额外卡组几乎不存在里侧特召，实际对局基本无影响，属防御性建议，补充 IsFaceup() 可更严谨。
 	Duel.AddCustomActivityCounter(id,ACTIVITY_SPSUMMON,s.counterfilter)
 end
--- 计数器过滤函数：若非从额外卡组特殊召唤，或是原本攻击力1500以下的机械族怪兽，则不计入限制次数
+-- 定义额外卡组特召计数器的过滤函数：非额外卡组特召，或为原本攻击力1500以下且非问号的机械族怪兽时视为合法。注：静态分析(YGO346)建议补充 c:IsFaceup() 以严谨排除里侧特召怪兽。
 function s.counterfilter(c)
 	return not c:IsSummonLocation(LOCATION_EXTRA) or c:IsRace(RACE_MACHINE) and c:GetTextAttack()>=0 and c:GetTextAttack()<=1500
 end
--- cost函数：先检查本回合是否未进行过受限特殊召唤，然后注册持续至回合结束的誓约效果，禁止自己从额外卡组特殊召唤不符合条件的怪兽
+-- 定义发动誓约代价：确认本回合未曾从额外卡组特召过不符合条件的怪兽，并在本回合剩余时间内施加只能从额外卡组特召原本攻击力1500以下机械族怪兽的限制。
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- cost检查：本回合自己没有进行过受限的从额外卡组的特殊召唤才能发动
+	-- 发动前检查：确认本回合内自己未曾从额外卡组特殊召唤过不符合誓约条件的怪兽。
 	if chk==0 then return Duel.GetCustomActivityCount(id,tp,ACTIVITY_SPSUMMON)==0 end
-	-- 这张卡发动的回合，自己若非原本攻击力是1500以下的机械族怪兽则不能从额外卡组特殊召唤。①：同名卡不在自己场上存在的1只「反叛曲机器人」怪兽从卡组·额外卡组特殊召唤。②：自己场上的「反叛曲机器人」怪兽被战斗·效果破坏的场合，可以作为代替把墓地的这张卡除外。
+	-- 这张卡发动的回合，自己若非原本攻击力是1500以下的机械族怪兽则不能从额外卡组特殊召唤。
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
@@ -43,59 +43,59 @@ function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	e1:SetTargetRange(1,0)
 	e1:SetTarget(s.splimit)
-	-- 把该誓约限制效果作为玩家效果注册到全局环境
+	-- 将本回合从额外卡组特殊召唤限制的誓约效果注册到己方玩家。
 	Duel.RegisterEffect(e1,tp)
 end
--- 特殊召唤限制过滤函数：若怪兽位于额外卡组且不是原本攻击力1500以下的机械族怪兽，则禁止其特殊召唤
+-- 定义额外卡组特召限制条件：拒绝原本攻击力大于1500（或问号）或非机械族的额外卡组怪兽。
 function s.splimit(e,c)
 	return c:IsLocation(LOCATION_EXTRA) and not (c:IsRace(RACE_MACHINE) and c:GetTextAttack()>=0 and c:GetTextAttack()<=1500)
 end
--- 特殊召唤过滤函数：选择1只「反叛曲机器人」怪兽，要求可特殊召唤、满足誓约限制、自己场上不存在同名卡，且有可用的怪兽区
+-- 过滤可特殊召唤的「反叛曲机器人」怪兽：可被特召、不违反誓约限制（校验代价时）、自己场上无表侧同名卡，且对应卡组或额外卡组有可用的特殊召唤格子。
 function s.spfilter(c,e,tp,cost)
 	return c:IsSetCard(0x1cf) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 		and (not cost or not s.splimit(e,c))
-		-- 要求自己场上不存在同名卡（表侧表示的同名卡不在自己场上存在）
+		-- 排除自己场上已经表侧表示存在同名卡的怪兽。
 		and not Duel.IsExistingMatchingCard(aux.AND(Card.IsFaceup,Card.IsCode),tp,LOCATION_ONFIELD,0,1,nil,c:GetCode())
-		-- 若从卡组特殊召唤，则需自己的主要怪兽区有空位
+		-- 若怪兽位于卡组，则检查自己主要怪兽区是否有可用空位。
 		and (c:IsLocation(LOCATION_DECK) and Duel.GetMZoneCount(tp)>0
-			-- 若从额外卡组特殊召唤，则须有能让额外卡组怪兽出场的可用怪兽区
+			-- 若怪兽位于额外卡组，则检查自己场上是否有可用于从额外卡组特召该怪兽的空位。
 			or c:IsLocation(LOCATION_EXTRA) and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0)
 end
--- target函数：发动条件检查自己的卡组·额外卡组是否存在可特殊召唤的「反叛曲机器人」怪兽，并设置特殊召唤的操作信息
+-- ①效果的发动检查与信息设置：确认卡组或额外卡组中存在可特召的合法目标，并登记特殊召唤操作信息。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动条件：检查自己的卡组·额外卡组是否存在至少1只满足条件的「反叛曲机器人」怪兽
+	-- 发动条件检查：确认卡组或额外卡组至少存在1只满足条件的「反叛曲机器人」怪兽（且在需校验代价时符合誓约限制）。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,nil,e,tp,e:IsCostChecked()) end
-	-- 设置操作信息：本连锁将进行从卡组·额外卡组特殊召唤1只怪兽的操作
+	-- 向引擎登记本效果包含从自己卡组或额外卡组特殊召唤1只怪兽的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_DECK+LOCATION_EXTRA)
 end
--- activate函数：提示选择要特殊召唤的卡，让玩家从卡组·额外卡组选择1只满足条件的怪兽并将其特殊召唤
+-- 定义①效果的处理：提示己方从卡组或额外卡组选择1只符合条件的「反叛曲机器人」怪兽并表侧特殊召唤。
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 向玩家发送「请选择要特殊召唤的卡」的提示
+	-- 向己方玩家发送选择要特殊召唤的卡的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从自己卡组·额外卡组选择1只满足特殊召唤条件的「反叛曲机器人」怪兽
+	-- 让己方玩家从卡组或额外卡组选择1只满足条件的「反叛曲机器人」怪兽。
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,1,nil,e,tp,false)
 	if g:GetCount()>0 then
-		-- 把选中的那只怪兽特殊召唤到自己场上
+		-- 将选中的怪兽表侧特殊召唤到自己场上。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 破坏代替过滤函数：自己场上表侧表示的「反叛曲机器人」怪兽被战斗·效果破坏时适用（已适用破坏代替的除外）
+-- 过滤符合代替破坏条件的卡：自己场上表侧表示、因战斗或效果即将被破坏且尚未被其他代破效果保护的「反叛曲机器人」怪兽。
 function s.repfilter(c,tp)
 	return c:IsFaceup() and c:IsSetCard(0x1cf) and c:IsType(TYPE_MONSTER)
 		and c:IsOnField() and c:IsControler(tp) and c:IsReason(REASON_EFFECT+REASON_BATTLE) and not c:IsReason(REASON_REPLACE)
 end
--- 破坏代替发动条件：墓地的这张卡可以除外，且被破坏的怪兽中存在满足条件的「反叛曲机器人」怪兽，并询问玩家是否适用
+-- ②效果的代替破坏目标检查：确认墓地的这张卡可被除外且事件中有符合条件的己方「反叛曲机器人」怪兽，然后询问玩家是否适用代替破坏。
 function s.reptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToRemove() and eg:IsExists(s.repfilter,1,nil,tp) end
-	-- 询问玩家是否适用破坏代替效果
+	-- 询问己方玩家是否适用墓地这张卡的代替破坏效果。
 	return Duel.SelectEffectYesNo(tp,e:GetHandler(),96)
 end
--- 判定被破坏的怪兽是否为满足代替条件的自己场上「反叛曲机器人」怪兽
+-- 判定给定的即将破坏的卡是否属于被本效果代替破坏的对象。
 function s.repval(e,c)
 	return s.repfilter(c,e:GetHandlerPlayer())
 end
--- 破坏代替处理：把墓地的这张卡除外
+-- 定义代替破坏的实际操作：将墓地的这张卡表侧除外。
 function s.repop(e,tp,eg,ep,ev,re,r,rp)
-	-- 以效果原因把墓地的这张卡表侧除外，作为破坏的代替
+	-- 以效果原因将墓地的这张卡表侧表示除外。
 	Duel.Remove(e:GetHandler(),POS_FACEUP,REASON_EFFECT)
 end

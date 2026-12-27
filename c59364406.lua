@@ -18,7 +18,7 @@ function c59364406.initial_effect(c)
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_IGNITION)
 	e2:SetRange(LOCATION_SZONE)
-	-- 设置效果发动条件为自身处于同盟装备状态
+	-- 限制仅在作为同盟装备卡装备中的状态（aux.IsUnionState）下才可发动解除装备特殊召唤的效果。
 	e2:SetCondition(aux.IsUnionState)
 	e2:SetTarget(c59364406.sptg)
 	e2:SetOperation(c59364406.spop)
@@ -35,16 +35,16 @@ function c59364406.initial_effect(c)
 	e3:SetTarget(c59364406.destg)
 	e3:SetOperation(c59364406.desop)
 	c:RegisterEffect(e3)
-	-- （装备怪兽被战斗破坏的场合，作为代替把这张卡破坏。）
+	-- 装备怪兽被战斗破坏的场合，作为代替把这张卡破坏。
 	local e4=Effect.CreateEffect(c)
 	e4:SetType(EFFECT_TYPE_EQUIP)
 	e4:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
 	e4:SetCode(EFFECT_DESTROY_SUBSTITUTE)
-	-- 设置代替破坏效果仅在自身处于同盟装备状态时适用
+	-- 限制仅在作为同盟装备卡装备中的状态下才适用战斗代破效果。
 	e4:SetCondition(aux.IsUnionState)
 	e4:SetValue(c59364406.repval)
 	c:RegisterEffect(e4)
-	-- （1只怪兽可以装备的同盟最多1张。
+	-- 1只怪兽可以装备的同盟最多1张。（限定这张卡只能装备给「冰岩魔兽」85359414）
 	local e5=Effect.CreateEffect(c)
 	e5:SetType(EFFECT_TYPE_SINGLE)
 	e5:SetCode(EFFECT_UNION_LIMIT)
@@ -53,93 +53,94 @@ function c59364406.initial_effect(c)
 	c:RegisterEffect(e5)
 end
 c59364406.old_union=true
--- 设置代替破坏的适用条件为战斗破坏
+-- 代破判定回调：仅当破坏原因包含战斗破坏（REASON_BATTLE）时返回 true。
 function c59364406.repval(e,re,r,rp)
 	return bit.band(r,REASON_BATTLE)~=0
 end
--- 设置同盟装备限制：只能装备给「冰岩魔兽」（卡号85359414）
+-- 同盟装备对象限制回调：仅允许装备给卡号为 85359414（「冰岩魔兽」）的怪兽。
 function c59364406.eqlimit(e,c)
 	return c:IsCode(85359414)
 end
--- 过滤自己场上表侧表示、卡名为「冰岩魔兽」且未装备同盟怪兽的怪兽
+-- 装备目标过滤函数：筛选表侧表示、卡名为「冰岩魔兽」且尚未装备同盟怪兽（GetUnionCount()==0）的怪兽。
 function c59364406.filter(c)
 	return c:IsFaceup() and c:IsCode(85359414) and c:GetUnionCount()==0
 end
--- 装备效果的靶向与可行性检测函数
+-- ①装备效果的 target 函数：校验转移对象、检查本回合未用过同盟切换标记及魔陷区有空位，选取1只「冰岩魔兽」作为对象并注册同盟使用标记。
 function c59364406.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【真实脚本缺陷 YGO304】对象转移校验 if chkc then 缺少 chkc~=e:GetHandler() and 排除自身，与同函数下方 Duel.IsExistingTarget / Duel.SelectTarget 排除自身不一致；若本卡卡名被效果改为「冰岩魔兽」(85359414)，暗迁士等转对象效果可能将装备对象非法转移至本卡自身。应在条件开头补上 chkc~=e:GetHandler() and。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c59364406.filter(chkc) end
-	-- 检测本回合未发动过该效果，且魔法与陷阱区域有空位
+	-- 发动前提检查：本卡本回合尚未登记过同盟效果使用标记(59364406)，且自己魔陷区至少有1个空位。
 	if chk==0 then return e:GetHandler():GetFlagEffect(59364406)==0 and Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 检测自己场上是否存在可以装备的「冰岩魔兽」
+		-- 确认自己怪兽区存在本卡以外的可装备「冰岩魔兽」作为对象。
 		and Duel.IsExistingTarget(c59364406.filter,tp,LOCATION_MZONE,0,1,e:GetHandler()) end
-	-- 提示玩家选择要装备的卡片
+	-- 向玩家发送'请选择要装备的卡'提示。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选择自己场上1只符合条件的「冰岩魔兽」作为效果对象
+	-- 让玩家从自己怪兽区选择本卡以外的1只符合条件的「冰岩魔兽」作为对象。
 	local g=Duel.SelectTarget(tp,c59364406.filter,tp,LOCATION_MZONE,0,1,1,e:GetHandler())
-	-- 设置效果处理信息：装备分类，操作对象为选择的怪兽，数量为1
+	-- 设置当前连锁的操作信息：预计将本卡装备给对象怪兽。
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
 	e:GetHandler():RegisterFlagEffect(59364406,RESET_EVENT+0x7e0000+RESET_PHASE+PHASE_END,0,1)
 end
--- 装备效果的执行函数
+-- ①装备效果的 operation 函数：确认自身与对象状态有效，执行装备并设置同盟状态；若对象无效则将自身送去墓地。
 function c59364406.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取作为装备对象的目标怪兽
+	-- 获取发动时指定的装备对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if not c:IsRelateToEffect(e) or c:IsFacedown() then return end
 	if not tc:IsRelateToEffect(e) or not c59364406.filter(tc) then
-		-- 若目标怪兽已不符合条件，则将自身送去墓地
+		-- 若对象已不在场或不再符合装备条件，则将这张卡送去墓地。
 		Duel.SendtoGrave(c,REASON_EFFECT)
 		return
 	end
-	-- 将自身作为装备卡装备给目标怪兽，若装备失败则结束处理
+	-- 将这张卡作为装备卡装备给对象怪兽（保持原表侧状态），失败则返回。
 	if not Duel.Equip(tp,c,tc,false) then return end
-	-- 设置自身处于同盟装备状态
+	-- 为这张卡设置同盟怪兽的装备状态标记与相关属性。
 	aux.SetUnionState(c)
 end
--- 解除装备并特殊召唤效果的靶向与可行性检测函数
+-- ①解除装备特殊召唤效果的 target 函数：检查本回合未用过同盟切换标记、怪兽区有空位且自身可表侧攻击表示特殊召唤。
 function c59364406.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检测本回合未发动过该效果，且怪兽区域有空位
+	-- 发动前提检查：本卡本回合尚未登记过同盟效果使用标记(59364406)，且自己怪兽区至少有1个空位。
 	if chk==0 then return e:GetHandler():GetFlagEffect(59364406)==0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,true,false,POS_FACEUP_ATTACK) end
-	-- 向对方玩家提示自己发动了特殊召唤效果
+	-- 向对方玩家提示发动的是特殊召唤效果描述。
 	Duel.Hint(HINT_OPSELECTED,1-tp,e:GetDescription())
-	-- 设置效果处理信息：特殊召唤分类，操作对象为自身，数量为1
+	-- 设置当前连锁的操作信息：预计将自身特殊召唤。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 	e:GetHandler():RegisterFlagEffect(59364406,RESET_EVENT+0x7e0000+RESET_PHASE+PHASE_END,0,1)
 end
--- 解除装备并特殊召唤效果的执行函数
+-- ①解除装备特殊召唤效果的 operation 函数：确认自身仍与效果有关联后将其以表侧攻击表示特殊召唤。
 function c59364406.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将自身以表侧攻击表示特殊召唤到自己场上
+	-- 将这张卡以表侧攻击表示特殊召唤到自己场上（无视召唤条件）。
 	Duel.SpecialSummon(c,0,tp,tp,true,false,POS_FACEUP_ATTACK)
 end
--- 破坏魔法陷阱效果的发动条件检测函数
+-- ③破坏效果的发动条件函数：确认处于同盟状态、对方受到战斗伤害，且造成伤害的是装备怪兽。
 function c59364406.descon(e,tp,eg,ep,ev,re,r,rp)
-	-- 返回条件：自身处于同盟装备状态，且装备怪兽对对方造成了战斗伤害
+	-- 判定 aux.IsUnionState(e)、受伤害玩家 ep~=tp，且伤害来源怪兽等于装备目标。
 	return aux.IsUnionState(e) and ep~=tp and eg:GetFirst()==e:GetHandler():GetEquipTarget()
 end
--- 过滤场上表侧表示的魔法或陷阱卡
+-- 破坏目标过滤函数：筛选表侧表示的魔法或陷阱卡。
 function c59364406.desfilter(c)
 	return c:IsFaceup() and c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
--- 破坏魔法陷阱效果的靶向与可行性检测函数
+-- ③破坏效果的 target 函数：因是必发诱发效果，chk==0 直接返回 true；若场上有表侧魔陷则选择1张为对象并设置破坏操作信息。
 function c59364406.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsOnField() and c59364406.desfilter(chkc) end
 	if chk==0 then return true end
-	-- 提示玩家选择要破坏的卡片
+	-- 向玩家发送'请选择要破坏的卡'提示。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 选择场上1张表侧表示的魔法或陷阱卡作为效果对象
+	-- 让玩家从双方场上选择1张表侧表示的魔法或陷阱卡作为破坏对象。
 	local g=Duel.SelectTarget(tp,c59364406.desfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
-	-- 设置效果处理信息：破坏分类，操作对象为选择的卡片，数量为1
+	-- 设置当前连锁的操作信息：预计破坏选中的卡片。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,g:GetCount(),0,0)
 end
--- 破坏魔法陷阱效果的执行函数
+-- ③破坏效果的 operation 函数：获取对象卡并确认其表侧表示且与效果有关联后将其破坏。
 function c59364406.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取作为破坏对象的目标卡片
+	-- 获取发动时指定的破坏对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) then
-		-- 破坏目标卡片
+		-- 用效果破坏对象卡片。
 		Duel.Destroy(tc,REASON_EFFECT)
 	end
 end

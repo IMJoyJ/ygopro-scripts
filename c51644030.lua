@@ -12,7 +12,7 @@ function c51644030.initial_effect(c)
 	e1:SetCode(EVENT_ATTACK_ANNOUNCE)
 	e1:SetOperation(c51644030.atkop1)
 	c:RegisterEffect(e1)
-	-- 这个卡名的②的效果1回合只能使用1次。②：以对方场上1只表侧表示怪兽为对象才能发动。那只怪兽的攻击力直到回合结束时下降这张卡的攻击力数值。那之后，这张卡直到下个回合的准备阶段除外。这个效果在对方回合也能发动。
+	-- ②：以对方场上1只表侧表示怪兽为对象才能发动。那只怪兽的攻击力直到回合结束时下降这张卡的攻击力数值。那之后，这张卡直到下个回合的准备阶段除外。这个效果在对方回合也能发动。【缺陷/YGO334】内部注册的全局效果e2的SetReset误含无效的RESET_EVENT+RESETS_STANDARD。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(51644030,1))  --"对方怪兽攻击力下降"
 	e2:SetCategory(CATEGORY_ATKCHANGE+CATEGORY_REMOVE)
@@ -21,13 +21,13 @@ function c51644030.initial_effect(c)
 	e2:SetProperty(EFFECT_FLAG_DAMAGE_STEP+EFFECT_FLAG_CARD_TARGET)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCountLimit(1,51644030)
-	-- 设置②效果的发动条件：当前不是伤害步骤，或处于伤害步骤但尚未进行伤害计算，从而允许该效果在伤害步骤的伤害计算前发动（配合EFFECT_FLAG_DAMAGE_STEP）。
+	-- 设置发动条件为aux.dscon：限制在伤害步骤中只能在伤害计算前发动。
 	e2:SetCondition(aux.dscon)
 	e2:SetTarget(c51644030.atktg)
 	e2:SetOperation(c51644030.atkop2)
 	c:RegisterEffect(e2)
 end
--- ①效果处理：攻击宣言时，若此卡仍表侧表示且与发动效果关联，则为自身赋予攻击力上升600的永续效果，该提升在卡片离场/无效等标准情况下重置。
+-- ①效果处理函数atkop1：若这张卡表侧表示且与效果有联系，则赋予自身永久（离场或效果无效时重置）攻击力上升600的单一效果。
 function c51644030.atkop1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToEffect(e) then
@@ -40,23 +40,23 @@ function c51644030.atkop1(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 	end
 end
--- ②效果的目标设定与发动条件：确认选择对象的合法性（对方场上表侧怪兽），并检查此卡能被除外、当前攻击力大于0，且对方场上有可选取的表侧表示怪兽。
+-- ②效果目标函数atktg：校验对象转移chkc，检查自身是否可被除外、攻击力大于0且对方场上存在可作为对象的表侧表示怪兽。
 function c51644030.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and chkc:IsFaceup() end
 	if chk==0 then return e:GetHandler():IsAbleToRemove() and e:GetHandler():GetAttack()>0
-		-- 检查对方场上是否存在至少1只表侧表示怪兽，以保证效果可以选取对象并发动。
+		-- 发动可行性检查：判断对方怪兽区是否存在至少1只表侧表示且可成为对象的怪兽。
 		and Duel.IsExistingTarget(Card.IsFaceup,tp,0,LOCATION_MZONE,1,nil) end
-	-- 向当前玩家显示选择提示“请选择表侧表示的卡”，用于选取对方场上的怪兽。
+	-- 向控制者发送选择提示信息「请选择表侧表示的卡」。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 让当前玩家从对方场上选择1只表侧表示怪兽，并将其设置为效果对象。
+	-- 让玩家从对方怪兽区选择1只表侧表示怪兽作为对象。
 	Duel.SelectTarget(tp,Card.IsFaceup,tp,0,LOCATION_MZONE,1,1,nil)
-	-- 设置操作信息：本次效果处理包含将此卡除外的预定操作（数量1），供其他卡连锁与判定使用。
+	-- 登记当前连锁的CATEGORY_REMOVE操作信息，目标为自身，数量1。
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,e:GetHandler(),1,0,0)
 end
--- ②效果处理：使对象怪兽攻击力下降此卡当前攻击力数值直到回合结束；若此卡仍有效且对象未持有反转攻击力变化的效果（EFFECT_REVERSE_UPDATE），则中断效果处理，将此卡以暂时除外方式除外，并注册在下个准备阶段返回的处理。
+-- ②效果处理函数atkop2：若双方怪兽均表侧且对象与效果有联系，则让对方怪兽直到回合结束时攻击力下降自身当前攻击力；若自身仍与效果有联系且对方怪兽未受天邪鬼等倒置影响，则中断处理并将自身暂时除外，同时注册全局效果在下个回合准备阶段返回场上。【缺陷/YGO334】注册全局效果e2时SetReset错误包含了无效的RESET_EVENT+RESETS_STANDARD。
 function c51644030.atkop2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取此效果发动时选择的对象怪兽。
+	-- 获取当前连锁指定的对方表侧表示怪兽对象tc。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() and c:IsFaceup() then
 		local atk=c:GetAttack()
@@ -68,34 +68,35 @@ function c51644030.atkop2(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e1)
 		if c:IsRelateToEffect(e) and not tc:IsHasEffect(EFFECT_REVERSE_UPDATE) then
-			-- 插入效果处理间断，使之后的“除外自己”与之前的“下降攻击力”不在同一时点处理。
+			-- 中断效果处理(Duel.BreakEffect)，使降低攻击力与后续自身除外视为不同时处理。
 			Duel.BreakEffect()
-			-- 以“效果+暂时”的原因将此卡除外；若除外成功，则继续设置下个准备阶段返回的处理。
+			-- 将这张卡以暂时除外(REASON_EFFECT+REASON_TEMPORARY)方式除外并判断是否成功。
 			if Duel.Remove(c,0,REASON_EFFECT+REASON_TEMPORARY)~=0 then
-				-- 那之后，这张卡直到下个回合的准备阶段除外。
+				-- 那之后，这张卡直到下个回合的准备阶段除外（注册全局连续效果监听准备阶段并返回场上）。【缺陷/YGO334】e2:SetReset误含RESET_EVENT+RESETS_STANDARD。
 				local e2=Effect.CreateEffect(c)
 				e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 				e2:SetCode(EVENT_PHASE+PHASE_STANDBY)
 				e2:SetCountLimit(1)
-				-- 将当前回合数记录在返回效果的标签中，作为判定“下个回合准备阶段”的依据。
+				-- 将当前回合数记录到e2的Label中，用于在retcon里判断是否为「下个回合」。
 				e2:SetLabel(Duel.GetTurnCount())
 				e2:SetLabelObject(c)
 				e2:SetCondition(c51644030.retcon)
 				e2:SetOperation(c51644030.retop)
+				-- 设置全局效果e2的重置条件。【缺陷/YGO334】e2通过Duel.RegisterEffect注册为全局效果，而ocgcore全局效果仅响应RESET_PHASE / RESET_CHAIN等重置标志，此处的RESET_EVENT+RESETS_STANDARD会被引擎直接忽略，属于无效标志位（虽RESET_PHASE+PHASE_END,2仍可正常在2个结束阶段后重置，但应移除RESET_EVENT+RESETS_STANDARD，仅保留RESET_PHASE+PHASE_END,2）。
 				e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,2)
-				-- 将返回效果注册到当前玩家场上，使其在后续准备阶段满足条件时自动触发。
+				-- 向控制者tp注册全局延迟连续效果e2，以在下个回合的准备阶段将这张卡返回场上。
 				Duel.RegisterEffect(e2,tp)
 			end
 		end
 	end
 end
--- 返回效果的触发条件：当前回合数大于记录的回合数，即已经进入下一个回合。
+-- 返回场上的条件函数retcon：判断当前回合数是否大于记录的除外回合数(e:GetLabel())。
 function c51644030.retcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断当前回合数是否大于记录标签中的回合数，用于确定是否已到下个回合的准备阶段。
+	-- 确认已经进入除外回合之后的回合。
 	return Duel.GetTurnCount()>e:GetLabel()
 end
--- 返回处理：将被暂时除外的这张卡返回到场上。
+-- 返回场上的处理函数retop：将LabelObject中保存的暂时除外卡片返回场上。
 function c51644030.retop(e,tp,eg,ep,ev,re,r,rp)
-	-- 将标签记录的卡（被暂时除外的此卡）以离场前表示形式返回到场上。
+	-- 调用Duel.ReturnToField将这张卡以离场前的表示形式返回场上。
 	Duel.ReturnToField(e:GetLabelObject())
 end

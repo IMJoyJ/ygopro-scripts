@@ -9,7 +9,7 @@ function c4740489.initial_effect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
 	c:RegisterEffect(e1)
-	-- 「磁力场」的①的效果1回合只能使用1次。①：自己场上有4星以下的岩石族·地属性怪兽存在的场合，以自己墓地1只4星以下的「磁石战士」怪兽为对象才能把这个效果发动。那只怪兽特殊召唤。
+	-- ①：自己场上有4星以下的岩石族·地属性怪兽存在的场合，以自己墓地1只4星以下的「磁石战士」怪兽为对象才能把这个效果发动。那只怪兽特殊召唤。（「磁力场」的①的效果1回合只能使用1次。）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(4740489,0))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -21,7 +21,7 @@ function c4740489.initial_effect(c)
 	e2:SetTarget(c4740489.sptg)
 	e2:SetOperation(c4740489.spop)
 	c:RegisterEffect(e2)
-	-- ②：1回合1次，和自己的岩石族·地属性怪兽的战斗没让对方怪兽被破坏的伤害步骤结束时才能发动。那只对方怪兽回到持有者手卡。
+	-- ②：1回合1次，和自己的岩石族·地属性怪兽的战斗没让对方怪兽被破坏的伤害步骤结束时才能发动。那只对方怪兽回到持有者手卡。[真实缺陷/YGO402] e3未调用SetCategory(CATEGORY_TOHAND)，导致依赖回手分类的效果检测无法识别。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(4740489,1))
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
@@ -32,57 +32,57 @@ function c4740489.initial_effect(c)
 	e3:SetOperation(c4740489.atop)
 	c:RegisterEffect(e3)
 end
--- 定义①效果的发动条件过滤函数：检查怪兽是否为表侧表示、等级4以下、岩石族且地属性，用于确认自己场上是否存在满足条件的岩石族·地属性怪兽。
+-- ①条件过滤函数：筛选表侧表示、4星以下、岩石族且地属性的怪兽。
 function c4740489.cfilter(c)
 	return c:IsFaceup() and c:IsLevelBelow(4) and c:IsRace(RACE_ROCK) and c:IsAttribute(ATTRIBUTE_EARTH)
 end
--- ①效果的发动条件：检查自己场上是否存在至少1只满足cfilter条件的岩石族·地属性4星以下表侧怪兽。
+-- ①发动条件函数：检查自己怪兽区是否存在满足cfilter条件的怪兽。
 function c4740489.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 调用检索函数，在自己主要怪兽区寻找1张满足cfilter条件的表侧怪兽；存在则满足①的发动前提。
+	-- 检查自己怪兽区域是否存在至少1只表侧表示的4星以下岩石族·地属性怪兽。
 	return Duel.IsExistingMatchingCard(c4740489.cfilter,tp,LOCATION_MZONE,0,1,nil)
 end
--- 定义①效果选择墓地对象的过滤函数：对象必须是卡名带有「磁石战士」的4星以下怪兽，并且能够被当前效果特殊召唤（包括满足苏生限制）。
+-- ①苏生对象过滤函数：筛选卡名含有「磁石战士」（0x2066）、4星以下且可被特殊召唤的怪兽。
 function c4740489.spfilter(c,e,tp)
 	return c:IsSetCard(0x2066) and c:IsLevelBelow(4) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- ①效果的发动目标处理函数：若在连锁确认时chkc存在，则验证该卡是否为自己墓地且满足spfilter；若在发动时chk==0，则确认有怪兽区空位且墓地存在可选目标。
+-- ①发动目标函数：检查自己怪兽区空位及墓地合法对象，选择1只并设置特殊召唤操作信息。
 function c4740489.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c4740489.spfilter(chkc,e,tp) end
-	-- 发动①效果时先确认自己主要怪兽区有可用的空格，保证后续特殊召唤能进行。
+	-- 发动检查：确认自己怪兽区域至少有1个可用空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 同时确认自己墓地存在至少1张满足spfilter条件且能成为效果对象的「磁石战士」怪兽，以进行取对象。
+		-- 发动检查：确认自己墓地存在至少1只符合spfilter条件的「磁石战士」怪兽。
 		and Duel.IsExistingTarget(c4740489.spfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 给玩家显示选择提示，提示内容为“请选择要特殊召唤的卡”，用于接下来的选卡操作。
+	-- 向发动者tp发送提示，要求选择要特殊召唤的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 由玩家从自己墓地选择1张满足spfilter条件的「磁石战士」怪兽作为效果对象，并将其登记为当前连锁的取对象目标。
+	-- 让发动者tp从自己墓地选择1只符合spfilter条件的「磁石战士」怪兽作为效果对象。
 	local g=Duel.SelectTarget(tp,c4740489.spfilter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 登记本次操作信息：将特殊召唤1张对象怪兽的信息写入连锁，供其他卡片效果（如星尘龙等）进行连锁发动或判定。
+	-- 设置当前连锁的操作信息：特殊召唤所选对象怪兽g（CATEGORY_SPECIAL_SUMMON）。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- ①效果处理时的操作函数：取得之前选择的对象怪兽，若它仍与当前效果关联，则将其特殊召唤到自己场上。
+-- ①效果处理函数：若目标怪兽仍与效果关联，则将其表侧表示特殊召唤到自己场上。
 function c4740489.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得该效果发动时选择的那1张对象怪兽卡。
+	-- 获取本次发动所指定的苏生对象怪兽tc。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己场上（同时按正常规则检查其召唤条件和苏生限制是否满足）。
+		-- 将对象怪兽tc以表侧表示特殊召唤到自己怪兽区域。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- ②效果的发动条件：获取我方与对方正在战斗的怪兽，若我方怪兽为岩石族·地属性，且对方怪兽仍与战斗相关并在场上，则保存对方怪兽并允许发动。
+-- ②发动条件函数：获取己方与对方的战斗怪兽，确认己方怪兽为岩石族·地属性且对方怪兽未被破坏（仍在场且与战斗关联），并将对方怪兽存入LabelObject。
 function c4740489.atcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得我方操控的正在战斗的怪兽a和对方正在战斗的怪兽b；若任意一方不存在则无法发动②效果。
+	-- 获取当前战斗中己方控制者tp的怪兽a和对方战斗怪兽d。
 	local a,d=Duel.GetBattleMonster(tp)
 	if not a or not d then return false end
 	e:SetLabelObject(d)
 	return a:IsRace(RACE_ROCK) and a:IsAttribute(ATTRIBUTE_EARTH)
 		and d:IsRelateToBattle() and d:IsOnField()
 end
--- ②效果处理时的操作函数：从效果中取出保存的对方怪兽，若它仍与本次战斗相关（未离场或被破坏），则将其弹回持有者手卡。
+-- ②效果处理函数：取出LabelObject保存的对方战斗怪兽，若仍与战斗关联则将其返回持有者手卡。
 function c4740489.atop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local tc=e:GetLabelObject()
 	if tc:IsRelateToBattle() then
-		-- 将那只对方怪兽因效果原因送回其持有者手卡，即“弹回手卡”处理。
+		-- 以效果将对方战斗怪兽tc返回持有者手卡。[真实缺陷/YGO402] 对应效果e3未设置e3:SetCategory(CATEGORY_TOHAND)，导致依赖CATEGORY_TOHAND分类的效果检测无法识别此回手效果，应补充SetCategory(CATEGORY_TOHAND)。
 		Duel.SendtoHand(tc,nil,REASON_EFFECT)
 	end
 end

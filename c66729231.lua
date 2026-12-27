@@ -3,7 +3,7 @@
 -- 名字带有「遗式」的仪式魔法卡降临。1回合1次，支付1000基本分才能发动。从卡组抽1张卡，给双方确认。确认的卡是名字带有「遗式」的怪兽的场合，场上1张卡回到持有者卡组。
 function c66729231.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 1回合1次，支付1000基本分才能发动。从卡组抽1张卡，给双方确认。确认的卡是名字带有「遗式」的怪兽的场合，场上1张卡回到持有者卡组。
+	-- 1回合1次，支付1000基本分才能发动。从卡组抽1张卡，给双方确认。确认的卡是名字带有「遗式」的怪兽的场合，场上1张卡回到持有者卡组。（注意：真实缺陷 YGO402，e1:SetCategory 漏写 CATEGORY_TODECK，应改为 CATEGORY_DRAW+CATEGORY_TODECK）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(66729231,0))  --"抽卡"
 	e1:SetCategory(CATEGORY_DRAW)
@@ -15,36 +15,36 @@ function c66729231.initial_effect(c)
 	e1:SetOperation(c66729231.operation)
 	c:RegisterEffect(e1)
 end
--- 支付1000基本分的发动代价（Cost）处理
+-- 发动代价函数：检查并支付 1000 基本分
 function c66729231.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在发动时，检查玩家是否能够支付1000点基本分
+	-- 代价检查：判断玩家 tp 当前是否能够支付 1000 基本分
 	if chk==0 then return Duel.CheckLPCost(tp,1000) end
-	-- 扣除玩家1000点基本分作为发动代价
+	-- 支付代价：让玩家 tp 支付 1000 基本分
 	Duel.PayLPCost(tp,1000)
 end
--- 抽卡效果的发动准备与目标确认（Target）处理
+-- 发动准备函数：检查玩家 tp 是否可以效果抽 1 张卡，并登记抽卡操作信息
 function c66729231.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在发动时，检查玩家是否具有抽1张卡的能力
+	-- 检查玩家 tp 是否可以因效果抽 1 张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end
-	-- 设置当前连锁的操作信息，声明此效果包含抽卡分类，预计抽1张卡
+	-- 登记操作信息：预计玩家 tp 抽 1 张卡
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- 抽卡、确认卡片以及后续让场上卡片返回卡组的效果处理（Operation）
+-- 效果处理函数：抽 1 张卡并给双方确认；若为「遗式」怪兽，则选场上 1 张卡回到持有者卡组，最后洗切手卡
 function c66729231.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 执行抽1张卡的操作，若未能成功抽卡则不进行后续处理
+	-- 让玩家 tp 以效果原因抽 1 张卡，若实际抽卡数量为 0 则直接结束处理
 	if Duel.Draw(tp,1,REASON_EFFECT)==0 then return end
-	-- 获取刚才通过抽卡操作加入手牌的那张卡
+	-- 获取刚才抽卡操作中实际抽到的那张卡 tc
 	local tc=Duel.GetOperatedGroup():GetFirst()
-	-- 将抽到的卡展示给对方玩家确认
+	-- 将抽到的卡片 tc 展示给对方（1-tp）确认
 	Duel.ConfirmCards(1-tp,tc)
 	if tc:IsSetCard(0x3a) and tc:IsType(TYPE_MONSTER) then
-		-- 在客户端显示“请选择要返回卡组的卡”的提示信息
+		-- 向玩家 tp 发送选择提示：请选择要返回卡组的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
-		-- 让发动效果的玩家从双方场上选择1张可以返回卡组的卡
+		-- 让玩家 tp 从双方场上选择 1 张可以返回卡组的卡
 		local dg=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
-		-- 将选中的卡片送回持有者卡组并洗牌
+		-- 将选中的卡 dg 以效果弹回持有者卡组并洗牌。【真实脚本缺陷 YGO402】效果 e1 的 SetCategory 仅设置了 CATEGORY_DRAW，漏写 CATEGORY_TODECK；虽处理时才根据抽到的卡判定是否回卡组，但按脚本规范 SetCategory 仍应包含 CATEGORY_TODECK，供分类检测效果和 AI 识别。
 		Duel.SendtoDeck(dg,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	end
-	-- 洗切发动效果玩家的手牌
+	-- 手动洗切玩家 tp 的手卡以重置确认状态
 	Duel.ShuffleHand(tp)
 end

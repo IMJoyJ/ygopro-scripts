@@ -9,7 +9,7 @@ function c60514625.initial_effect(c)
 	e0:SetType(EFFECT_TYPE_ACTIVATE)
 	e0:SetCode(EVENT_FREE_CHAIN)
 	c:RegisterEffect(e0)
-	-- ①：回合玩家只对怪兽1只的召唤·反转召唤·特殊召唤成功的场合发动。那只怪兽破坏，那个控制者在那个自身场上把1只「假面衍生物」（魔法师族·暗·1星·攻/守?）特殊召唤。这衍生物攻击力·守备力变成和这个效果破坏的怪兽的各自数值相同，不能直接攻击。
+	-- 这个卡名的①的效果1回合只能使用1次。①：回合玩家只对怪兽1只的召唤·反转召唤·特殊召唤成功的场合发动。那只怪兽破坏，那个控制者在那个自身场上把1只「假面衍生物」（魔法师族·暗·1星·攻/守?）特殊召唤。（注：脚本e1漏写了CATEGORY_SPECIAL_SUMMON，见第46行说明）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(60514625,0))
 	e1:SetCategory(CATEGORY_DESTROY+CATEGORY_TOKEN)
@@ -34,44 +34,44 @@ function c60514625.initial_effect(c)
 	e4:SetOperation(c60514625.desop)
 	c:RegisterEffect(e4)
 end
--- 判定是否满足发动条件：仅有1只怪兽召唤·反转召唤·特殊召唤成功，且该怪兽的召唤玩家为当前的回合玩家。
+-- 定义效果e1的发动条件函数tkcon：仅当同时召唤的怪兽数量恰好为1只且召唤者是当前回合玩家时返回true
 function c60514625.tkcon(e,tp,eg,ep,ev,re,r,rp)
 	if #eg~=1 then return false end
 	local tc=eg:GetFirst()
-	-- 判定召唤该怪兽的玩家是否为当前的回合玩家。
+	-- 判断该唯一召唤的怪兽tc的召唤玩家是否为当前回合玩家
 	return tc:IsSummonPlayer(Duel.GetTurnPlayer())
 end
--- 效果发动的对象确认与操作信息注册（包含破坏、产生衍生物、特殊召唤）。
+-- 定义效果e1的target函数tktg：将触发召唤的怪兽设为广义对象并声明破坏、衍生物及特殊召唤操作信息
 function c60514625.tktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local tc=eg:GetFirst()
-	-- 将召唤成功的怪兽设为当前效果的处理对象。
+	-- 将事件组eg中的怪兽设为当前连锁处理的对象（不取对象，用于后续IsRelateToEffect判定）
 	Duel.SetTargetCard(eg)
-	-- 设置连锁的操作信息为破坏该怪兽。
+	-- 声明当前连锁包含破坏tc的CATEGORY_DESTROY操作信息（数量1）
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,tc,1,0,0)
-	-- 设置连锁的操作信息为产生衍生物。
+	-- 声明当前连锁包含生成衍生物的CATEGORY_TOKEN操作信息（数量1）
 	Duel.SetOperationInfo(0,CATEGORY_TOKEN,nil,1,0,0)
-	-- 设置连锁的操作信息为特殊召唤。
+	-- 【真实缺陷 / YGO316】声明当前连锁包含CATEGORY_SPECIAL_SUMMON操作信息（数量1）；但效果e1的SetCategory仅写了CATEGORY_DESTROY+CATEGORY_TOKEN，漏写了CATEGORY_SPECIAL_SUMMON，可能导致依赖IsHasCategory(CATEGORY_SPECIAL_SUMMON)的效果检测或提示无法识别该效果包含特殊召唤。正确写法应为e1:SetCategory(CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON+CATEGORY_TOKEN)。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,0,0)
 end
--- 效果处理：破坏召唤的怪兽，并在其控制者场上特殊召唤「假面衍生物」，设置其攻守数值及限制直接攻击。
+-- 定义效果e1的operation函数tkop：破坏被召唤怪兽，在其控制者场上特召攻守与之相同的「假面衍生物」并赋予不能直接攻击效果
 function c60514625.tkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local tc=eg:GetFirst()
 	local p=tc:GetControler()
-	-- 检查目标怪兽是否仍适用此效果，并尝试将其因效果破坏。
+	-- 若tc仍与效果相关且被以效果原因成功破坏
 	if tc:IsRelateToEffect(e) and Duel.Destroy(tc,REASON_EFFECT)~=0
-		-- 检查该怪兽控制者的怪兽区域是否有空位。
+		-- 检查被破坏怪兽控制者p的主要怪兽区是否有空位
 		and Duel.GetLocationCount(p,LOCATION_MZONE)>0
-		-- 检查该玩家是否能够特殊召唤指定的「假面衍生物」。
+		-- 检查玩家p是否可以特殊召唤「假面衍生物」（魔法师族·暗·1星·攻/守?）
 		and Duel.IsPlayerCanSpecialSummonMonster(p,60514626,0,TYPES_TOKEN_MONSTER,-2,-2,1,RACE_SPELLCASTER,ATTRIBUTE_DARK) then
 		local atk=tc:GetPreviousAttackOnField()
 		local def=tc:GetPreviousDefenseOnField()
-		-- 创建「假面衍生物」的卡片数据。
+		-- 创建1只卡号60514626的「假面衍生物」实例
 		local token=Duel.CreateToken(tp,60514626)
-		-- 尝试将衍生物以表侧表示特殊召唤到其控制者的场上（分步处理）。
+		-- 由控制者p将其表侧表示特殊召唤到p的场上（分解步骤，需配合SpecialSummonComplete）
 		if Duel.SpecialSummonStep(token,0,p,p,false,false,POS_FACEUP) then
-			-- 这衍生物攻击力·守备力变成和这个效果破坏的怪兽的各自数值相同
+			-- 这衍生物攻击力·守备力变成和这个效果破坏的怪兽的各自数值相同，
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_SET_ATTACK)
@@ -90,14 +90,14 @@ function c60514625.tkop(e,tp,eg,ep,ev,re,r,rp)
 			token:RegisterEffect(e3)
 		end
 	end
-	-- 完成特殊召唤的后续处理。
+	-- 完成所有SpecialSummonStep的特殊召唤结算
 	Duel.SpecialSummonComplete()
 end
--- 离场时的效果处理：将场上的「假面衍生物」全部破坏。
+-- 定义离场破坏函数desop：若本卡离场前为表侧表示，则破坏双方场上所有「假面衍生物」
 function c60514625.desop(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetHandler():IsFacedown() then return end
-	-- 获取双方场上所有的「假面衍生物」。
+	-- 获取双方场上所有卡号为60514626（「假面衍生物」）的卡片组g
 	local g=Duel.GetMatchingGroup(Card.IsCode,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil,60514626)
-	-- 将获取到的所有「假面衍生物」因效果破坏。
+	-- 以效果原因破坏场上所有的「假面衍生物」
 	Duel.Destroy(g,REASON_EFFECT)
 end

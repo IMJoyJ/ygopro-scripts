@@ -5,9 +5,9 @@
 -- ②：自己主要阶段才能发动。这张卡以外的场上的全部怪兽的等级下降1星。这张卡的等级上升所降的怪兽数量的数值。
 -- ③：自己战斗阶段以及对方主要阶段，这张卡的等级是8星以上的场合才能发动。场上1张其他卡破坏，这张卡的等级变成5星。
 local s,id,o=GetID()
--- 注册这张卡的①～③效果：①手卡起动特殊召唤；②场上起动降星/升星；③二速破坏并变星，每个效果均设定1回合1次。
+-- 注册卡片效果：定义①（从手卡特召）、②（降低其他怪兽等级并提升自身等级）与③（破坏其他卡并将自身变为5星）三个效果，均为同名卡各1回合1次。
 function s.initial_effect(c)
-	-- ①：从额外卡组特殊召唤的怪兽在场上存在的场合才能发动。这张卡从手卡特殊召唤。
+	-- ①：从额外卡组特殊召唤的怪兽在场上存在的场合才能发动。这张卡从手卡特殊召唤。这个卡名的①②③的效果1回合各能使用1次。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"这张卡特殊召唤"
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -18,7 +18,7 @@ function s.initial_effect(c)
 	e1:SetTarget(s.sptg)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
-	-- ②：自己主要阶段才能发动。这张卡以外的场上的全部怪兽的等级下降1星。这张卡的等级上升所降的怪兽数量的数值。
+	-- ②：自己主要阶段才能发动。这张卡以外的场上的全部怪兽的等级下降1星。这张卡的等级上升所降的怪兽数量的数值。这个卡名的①②③的效果1回合各能使用1次。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))  --"等级上升"
 	e2:SetType(EFFECT_TYPE_IGNITION)
@@ -27,7 +27,7 @@ function s.initial_effect(c)
 	e2:SetTarget(s.lvtg)
 	e2:SetOperation(s.lvop)
 	c:RegisterEffect(e2)
-	-- ③：自己战斗阶段以及对方主要阶段，这张卡的等级是8星以上的场合才能发动。场上1张其他卡破坏，这张卡的等级变成5星。
+	-- ③：自己战斗阶段以及对方主要阶段，这张卡的等级是8星以上的场合才能发动。场上1张其他卡破坏，这张卡的等级变成5星。这个卡名的①②③的效果1回合各能使用1次。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,2))  --"卡片破坏"
 	e3:SetCategory(CATEGORY_DESTROY)
@@ -41,50 +41,50 @@ function s.initial_effect(c)
 	e3:SetOperation(s.desop)
 	c:RegisterEffect(e3)
 end
--- 过滤函数：判断怪兽是否为从额外卡组特殊召唤（召唤位置为LOCATION_EXTRA），用于①效果的场上存在判定。
+-- ①效果的条件筛选函数：判断怪兽是否是从额外卡组特殊召唤出场的。
 function s.cfilter(c)
 	return c:IsSummonLocation(LOCATION_EXTRA)
 end
--- ①效果的发动条件：双方场上主要怪兽区域存在至少1只从额外卡组特殊召唤的怪兽。
+-- ①效果的发动条件函数：检查双方场上是否存在从额外卡组特殊召唤的怪兽。
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查是否存在至少1只满足s.cfilter的怪兽：以tp视角查看双方主要怪兽区域。
+	-- 检查双方怪兽区是否存在至少1只从额外卡组特殊召唤的怪兽。
 	return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil)
 end
--- ①效果的发动合法性检查：自己主要怪兽区有空位，且这张卡能够被特殊召唤。
+-- ①效果的目标函数：检查己方怪兽区是否有空位且这张卡可以从手卡特殊召唤。
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否有可用的主要怪兽区域，用于特殊召唤。
+	-- 发动前检查：确认己方怪兽区有至少1个可用空格。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置操作信息：将本次连锁标记为特殊召唤这张卡，数量1，供效果判定使用。
+	-- 登记当前连锁的操作信息为将这张卡特殊召唤。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ①效果处理：若这张卡仍与效果关联，则将其特殊召唤到己方主要怪兽区。
+-- ①效果处理函数：若这张卡仍与效果关联，则将其以表侧表示特殊召唤到自己场上。
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 将这张卡以表侧表示特殊召唤到其持有者的场上，正常检查召唤条件与苏生限制。
+		-- 将这张卡从手卡以表侧表示特殊召唤到己方场上。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 过滤条件：表侧表示且等级在1星以上，用于②效果筛选可降星的怪兽。
+-- ②效果的筛选函数：筛选场上表侧表示且等级为1星以上的怪兽。
 function s.filter(c)
 	return c:IsFaceup() and c:IsLevelAbove(1)
 end
--- ②效果的发动检查：场上存在这张卡以外的满足s.filter的怪兽，且这张卡自身等级不低于1。
+-- ②效果的目标函数：检查场上是否存在除自身外等级1星以上的表侧表示怪兽，且自身等级为1星以上。
 function s.lvtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 合法性检查：确认存在其他可降星怪兽，且这张卡当前等级至少为1星（可上升）。
+	-- 发动前检查：确认存在其他可降星的表侧表示怪兽，且自身也是等级1星以上的怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,e:GetHandler()) and e:GetHandler():IsLevelAbove(1) end
 end
--- ②效果处理：获取这张卡以外的所有表侧表示且等级≥1的怪兽，给每只注册降低1星的效果；统计实际降星的怪兽数量，然后为这张卡注册上升等量星数的效果。
+-- ②效果处理函数：降低场上这张卡以外的表侧表示怪兽等级各1星，统计实际下降的怪兽数量并让自身等级上升该数值。【真实脚本缺陷 YGO345】第65行直接把 c 传给 Duel.GetMatchingGroup 排除，未用 aux.ExceptThisCard(e)；若连锁中这张卡曾离场再回场，OCG 规则下回场的卡视为别的卡，不应被排除。此外第89行给 c 提升等级前未校验 c:IsRelateToEffect(e) and c:IsFaceup()。
 function s.lvop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得这张卡以外的场上所有满足filter的怪兽集合，用于后续逐个降星。
+	-- 获取双方怪兽区除这张卡外所有表侧表示且等级1星以上的怪兽组。【真实脚本缺陷 YGO345】此处直接传入排除参数 c 且未校验 IsRelateToEffect(e)；若连锁处理期间这张卡离场又回到场上（如暂时除外后回场或苏生），它已视为不同的卡，仍会被错误排除在降星范围外，正确写法应改用 aux.ExceptThisCard(e)。
 	local g=Duel.GetMatchingGroup(s.filter,tp,LOCATION_MZONE,LOCATION_MZONE,c)
 	local tc=g:GetFirst()
 	local count=0
 	while tc do
 		local lvbf=tc:GetLevel()
-		-- 这张卡以外的场上的全部怪兽的等级下降1星。
+		-- 为当前遍历到的怪兽注册单卡效果（不会被无效）：等级下降1星，离场或变为里侧时重置。
 		local e1=Effect.CreateEffect(c)
 		e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 		e1:SetType(EFFECT_TYPE_SINGLE)
@@ -99,7 +99,7 @@ function s.lvop(e,tp,eg,ep,ev,re,r,rp)
 		tc=g:GetNext()
 	end
 	if count>0 then
-		-- 这张卡的等级上升所降的怪兽数量的数值。
+		-- 当实际降星的怪兽数量大于0时，为自身注册单卡效果（不会被无效）：等级上升所降的怪兽数量，离场或变为里侧时重置（建议同时校验 c:IsRelateToEffect(e) and c:IsFaceup()）。
 		local e1=Effect.CreateEffect(c)
 		e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 		e1:SetType(EFFECT_TYPE_SINGLE)
@@ -109,42 +109,42 @@ function s.lvop(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 	end
 end
--- ③效果的发动条件：这张卡等级在8星以上，且当前为对方主要阶段，或自己的战斗阶段开始到结束阶段。
+-- ③效果的发动条件函数：检查这张卡等级是否为8星以上，且当前处于对方主要阶段或己方战斗阶段。
 function s.descon(e,tp,eg,ep,ev,re,r,rp)
 	if not e:GetHandler():IsLevelAbove(8) then return false end
-	-- 获取当前阶段，用于判断是否处于③效果允许发动的时点。
+	-- 获取当前所处的决斗阶段。
 	local ph=Duel.GetCurrentPhase()
-	-- 判断当前是否为对方回合：若是则只允许对方主要阶段发动，否则要求处于自己战斗阶段。
+	-- 判断当前是否为对方回合：对方回合仅限主要阶段1/2，己方回合仅限战斗阶段。
 	if Duel.GetTurnPlayer()==1-tp then
 		return ph==PHASE_MAIN1 or ph==PHASE_MAIN2
 	else
 		return (ph>=PHASE_BATTLE_START and ph<=PHASE_BATTLE)
 	end
 end
--- ③效果发动时：确认场上存在这张卡以外的卡；向对方提示发动了③效果；将场上其他所有卡作为破坏候选写入操作信息，预定破坏1张。
+-- ③效果的目标函数：检查场上是否存在除这张卡外的卡，提示对方并登记破坏操作信息。
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查场上是否存在这张卡以外的、可以成为破坏对象的卡。
+	-- 发动前检查：确认双方场上存在至少1张除这张卡外的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,e:GetHandler()) end
-	-- 向对方玩家发送提示：已选择发动这张卡的③效果，显示其效果描述。
+	-- 向对方提示发动了③效果的描述信息。
 	Duel.Hint(HINT_OPSELECTED,1-tp,e:GetDescription())
-	-- 获取这张卡以外的场上所有卡，作为不取对象的破坏候选集合。
+	-- 获取双方场上除这张卡外的所有卡组，用于登记操作信息。
 	local g=Duel.GetMatchingGroup(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,e:GetHandler())
-	-- 设置操作信息：本次效果包含‘破坏’，候选集合为g，预定破坏1张；用于连锁检测等。
+	-- 登记当前连锁的操作信息为破坏场上1张其他卡。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
--- ③效果处理：从场上选择这张卡以外的1张卡破坏；若破坏成功且这张卡未变5星、仍表侧表示，则将其等级变成5星。
+-- ③效果处理函数：选择场上1张其他卡破坏，若成功破坏且自身表侧表示且等级不是5星，则将自身等级变为5星。（同类注意点：第111行排除参数直接传 e:GetHandler() 而非 aux.ExceptThisCard(e)，第114行也未校验 c:IsRelateToEffect(e)。）
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 弹出‘请选择要破坏的卡’的选择提示，引导玩家进行破坏选择。
+	-- 向自己发送选择提示信息：“请选择要破坏的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 让玩家从场上选择这张卡以外的1张卡作为破坏对象（不取对象，处理时选择）。
+	-- 从双方场上选择1张除这张卡外的卡（建议用 aux.ExceptThisCard(e) 以正确处理连锁中离场再回场的情况）。
 	local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,e:GetHandler())
 	if g:GetCount()>0 then
-		-- 以动画形式展示被选中的卡，并记录其为对象。
+		-- 为所选中的卡显示对象选择动画提示。
 		Duel.HintSelection(g)
-		-- 执行破坏；如果破坏成功且这张卡等级不是5且表侧表示，则继续执行变星处理。
+		-- 若成功破坏了选中的卡，且自身等级不是5星并处于表侧表示，则进入等级变更处理（未校验 c:IsRelateToEffect(e)）。
 		if Duel.Destroy(g,REASON_EFFECT)>0 and not c:IsLevel(5) and c:IsFaceup() then
-			-- 这张卡的等级变成5星。
+			-- 为自身注册单卡效果：等级变成5星，离场或变为里侧时重置。
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_CHANGE_LEVEL)
