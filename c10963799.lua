@@ -12,7 +12,8 @@ function c10963799.initial_effect(c)
 	e1:SetTarget(c10963799.sumlimit)
 	c:RegisterEffect(e1)
 end
--- 作为效果的限制判断：若被特殊召唤的怪兽属性不是水属性，则禁止该特殊召唤。
+-- 特殊召唤限制判定函数：判断待特殊召唤的怪兽c是否属于禁止范围（水属性以外）
 function c10963799.sumlimit(e,c,sump,sumtype,sumpos,targetp)
+	-- 若怪兽属性不等于水属性(ATTRIBUTE_WATER)则返回true以禁止特召（说明/YGO392误报核实：官方FAQ fid=23509明确含水属性及其他属性的多属性怪兽同时视为水属性与水属性以外，ocgcore中IsNonAttribute(ATTRIBUTE_WATER)检查get_attribute()&(ATTRIBUTE_ALL&~ATTRIBUTE_WATER)，对纯水属性返回false、对非水及多属性含他属性均返回true，与~=ATTRIBUTE_WATER在正常属性判定下等价）
 	return c:GetAttribute()~=ATTRIBUTE_WATER
 end
