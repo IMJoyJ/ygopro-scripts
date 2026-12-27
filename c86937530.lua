@@ -26,83 +26,84 @@ function c86937530.initial_effect(c)
 	e2:SetOperation(c86937530.thop)
 	c:RegisterEffect(e2)
 end
--- 过滤卡组中攻击力为1850的魔法师族且能加入手牌的怪兽
+-- ①效果检索过滤函数：筛选攻击力1850、魔法师族且能加入手卡的怪兽。
 function c86937530.filter(c)
 	return c:IsAttack(1850) and c:IsRace(RACE_SPELLCASTER) and c:IsAbleToHand()
 end
--- 召唤成功时效果的发动准备与合法性检测，并设置检索的操作信息
+-- ①效果发动检测与信息设置：检查卡组是否存在可检索怪兽，并设置加入手卡的操作信息。
 function c86937530.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查卡组中是否存在至少1只满足条件的怪兽
+	-- 检查自己卡组是否存在满足filter条件的怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(c86937530.filter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置连锁的操作信息，表示该效果包含从卡组将1张卡加入手牌的操作
+	-- 设置从自己卡组把1张卡加入手卡的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 召唤成功时效果的处理，从卡组选择1只满足条件的怪兽加入手牌并给对方确认
+-- ①效果处理：从自己卡组选择1只攻击力1850的魔法师族怪兽加入手卡并向对方展示确认。
 function c86937530.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要加入手牌的卡
+	-- 提示玩家tp选择要加入手卡的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组中选择1只满足过滤条件的怪兽
+	-- 从自己卡组选择1只满足filter条件的怪兽。
 	local g=Duel.SelectMatchingCard(tp,c86937530.filter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽加入玩家手牌
+		-- 以效果原因将选中的怪兽加入持有者手卡。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 向对方玩家确认加入手牌的卡
+		-- 向对方玩家展示加入手卡的怪兽进行确认。
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 过滤对方场上表侧表示且能回到手牌的怪兽
+-- ②效果对象过滤函数：筛选表侧表示且能返回手卡的怪兽。
 function c86937530.thfilter(c)
 	return c:IsFaceup() and c:IsAbleToHand()
 end
--- 诱发即时效果的发动准备，选择对方场上1只表侧表示怪兽作为对象，并设置回手牌的操作信息
+-- ②效果对象选择与信息设置：选择对方场上1只表侧表示怪兽作为对象，并将其与这张卡自身一并设为预计返回手卡的操作信息。
 function c86937530.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and chkc:IsAbleToHand() end
-	-- 检查对方场上是否存在可以作为对象的表侧表示且能回到手牌的怪兽
+	-- 检查对方怪兽区是否存在可成为对象且满足thfilter条件的怪兽。
 	if chk==0 then return Duel.IsExistingTarget(c86937530.thfilter,tp,0,LOCATION_MZONE,1,nil) end
-	-- 提示玩家选择要返回手牌的卡
+	-- 提示玩家tp选择要返回手卡的对象怪兽。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"
-	-- 让玩家选择对方场上1只表侧表示怪兽作为效果的对象
+	-- 取对方怪兽区1只满足thfilter条件的怪兽作为本次连锁的对象。
 	local g=Duel.SelectTarget(tp,c86937530.thfilter,tp,0,LOCATION_MZONE,1,1,nil)
 	g:AddCard(e:GetHandler())
-	-- 设置连锁的操作信息，表示该效果包含将自身和对象怪兽（共2张卡）送回手牌的操作
+	-- 设置将这张卡和对象怪兽共2张卡返回手卡的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,2,0,0)
 end
--- 过滤对方卡组或额外卡组中与对象怪兽同名且能送去墓地的卡
+-- ②效果同名卡送墓过滤函数：筛选与对象怪兽同名且可送去墓地的卡。【缺陷/YGO352】误用了代价专用谓词IsAbleToGraveAsCost()，但thop第72行是以REASON_EFFECT效果送墓而非代价；在ocgcore/card.cpp:3854中is_capable_cost_to_grave会额外检查EFFECT_CANNOT_USE_AS_COST及REASON_COST重定向（如大宇宙/次元裂缝），可能导致本可被效果处理的卡被误判不可选，应改用c:IsAbleToGrave()。
 function c86937530.cfilter(c,code)
+	-- 判定卡片是否与对象怪兽同名且满足送墓条件。【缺陷/YGO352】此处误用代价专用谓词c:IsAbleToGraveAsCost()！该处理在thop中实际调用Duel.SendtoGrave(sg,REASON_EFFECT)（属效果处理而非cost），而ocgcore中IsAbleToGraveAsCost()额外检查EFFECT_CANNOT_USE_AS_COST、灵摆去额外限制以及destination_redirect(REASON_COST)（如宏观宇宙/次元裂缝在场时会返回false导致对方无法选择送墓无效），应改为c:IsAbleToGrave()。
 	return c:IsCode(code) and c:IsAbleToGraveAsCost()
 end
--- 诱发即时效果的处理，询问对方是否将同名卡送去墓地，若送去则效果无效，否则将自身和对象怪兽送回手牌
+-- ②效果处理：若自身与对象怪兽仍与效果关联，在可被无效且对象表侧表示时，询问对方是否从其卡组·额外卡组将1张同名卡送去墓地以无效本次效果；否则将这张卡和对象怪兽一并返回手卡。
 function c86937530.thop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取当前连锁中被选择的对象怪兽
+	-- 获取发动时指定的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if not c:IsRelateToEffect(e) or not tc:IsRelateToEffect(e) then return end
-	-- 检查该效果是否可以被无效，且对象怪兽是否仍表侧表示存在
+	-- 检查当前连锁（0）是否能被效果无效，以及对象怪兽处理时是否仍为表侧表示。
 	if Duel.IsChainDisablable(0) and tc:IsFaceup() then
-		-- 获取对方卡组及额外卡组中与对象怪兽同名的卡片组
+		-- 从对方卡组和额外卡组获取与对象怪兽同名且符合cfilter条件的卡片组。
 		local g=Duel.GetMatchingGroup(c86937530.cfilter,tp,0,LOCATION_DECK+LOCATION_EXTRA,nil,tc:GetCode())
 		local sel=1
-		-- 提示对方玩家是否选择将同名卡送去墓地以使该效果无效
+		-- 提示对方玩家是否把同名卡送去墓地以无效该效果。
 		Duel.Hint(HINT_SELECTMSG,1-tp,aux.Stringid(86937530,2))  --"是否把同名卡送去墓地让这个效果无效？"
 		if g:GetCount()>0 then
-			-- 对方卡组或额外卡组有同名卡时，让对方选择“是”（送去墓地）或“否”（不送去）
+			-- 存在符合条件的同名卡时，让对方选择「是」(1213)或「否」(1214)。
 			sel=Duel.SelectOption(1-tp,1213,1214)
 		else
-			-- 对方卡组或额外卡组没有同名卡时，强制对方只能选择“否”（不送去）
+			-- 不存在符合条件的同名卡时，对方只能选择「否」(1214)并将返回值偏移为1。
 			sel=Duel.SelectOption(1-tp,1214)+1
 		end
 		if sel==0 then
-			-- 提示对方玩家选择要送去墓地的同名卡
+			-- 提示对方玩家选择要送去墓地的同名卡。
 			Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
 			local sg=g:Select(1-tp,1,1,nil)
-			-- 将对方选择的同名卡送去墓地
+			-- 对方选择是时，以效果原因将选中的1张同名卡送去墓地。
 			Duel.SendtoGrave(sg,REASON_EFFECT)
-			-- 使当前连锁的效果无效并结束处理
+			-- 使当前处理的连锁（0，即本次②效果）无效。
 			Duel.NegateEffect(0)
 			return
 		end
 	end
 	local rg=Group.FromCards(c,tc)
-	-- 对方未将同名卡送去墓地时，将这张卡和作为对象的怪兽全部回到持有者手牌
+	-- 对方未将同名卡送去墓地的场合，以效果原因将这张卡和对象怪兽一并返回持有者手卡。
 	Duel.SendtoHand(rg,nil,REASON_EFFECT)
 end

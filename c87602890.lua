@@ -16,7 +16,7 @@ function c87602890.initial_effect(c)
 	local e2=e1:Clone()
 	e2:SetCode(EFFECT_SET_PROC)
 	c:RegisterEffect(e2)
-	-- ①：这张卡上级召唤的场合，以场上1只怪兽为对象发动。那只怪兽破坏。破坏的怪兽是光属性的场合，双方各自从自身的额外卡组把最多有那个原本的等级·阶级数量的卡尽可能送去墓地（这张卡把光属性怪兽解放作上级召唤的场合，送去墓地的对方的卡由自己来选）。
+	-- ①：这张卡上级召唤的场合，以场上1只怪兽为对象发动。那只怪兽破坏。破坏的怪兽是光属性的场合，双方各自从自身的额外卡组把最多有那个原本的等级·阶级数量的卡尽可能送去墓地
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(87602890,1))  --"怪兽破坏"
 	e3:SetCategory(CATEGORY_DESTROY)
@@ -27,7 +27,7 @@ function c87602890.initial_effect(c)
 	e3:SetTarget(c87602890.target)
 	e3:SetOperation(c87602890.operation)
 	c:RegisterEffect(e3)
-	-- （这张卡把光属性怪兽解放作上级召唤的场合，送去墓地的对方的卡由自己来选）
+	-- （这张卡把光属性怪兽解放作上级召唤的场合，送去墓地的对方的卡由自己来选。）注册素材检查效果记录是否解放了光属性怪兽
 	local e4=Effect.CreateEffect(c)
 	e4:SetType(EFFECT_TYPE_SINGLE)
 	e4:SetCode(EFFECT_MATERIAL_CHECK)
@@ -35,86 +35,86 @@ function c87602890.initial_effect(c)
 	e4:SetLabelObject(e3)
 	c:RegisterEffect(e4)
 end
--- 过滤场上上级召唤的怪兽
+-- 过滤条件：通过上级召唤（SUMMON_TYPE_ADVANCE）登场的怪兽
 function c87602890.otfilter(c)
 	return c:IsSummonType(SUMMON_TYPE_ADVANCE)
 end
--- 检查是否满足“把1只上级召唤的怪兽解放作上级召唤”的特殊召唤条件
+-- 仅解放1只怪兽作上级召唤的规则条件检查（等级7以上、最少需解放1只以内且场上存在上级召唤过的怪兽可解放）
 function c87602890.otcon(e,c,minc)
 	if c==nil then return true end
-	-- 获取场上所有的上级召唤的怪兽
+	-- 获取双方场上所有通过上级召唤登场的怪兽组mg
 	local mg=Duel.GetMatchingGroup(c87602890.otfilter,0,LOCATION_MZONE,LOCATION_MZONE,nil)
-	-- 检查自身等级是否在7星以上、所需祭品数是否不大于1，且场上是否存在可解放的上级召唤怪兽
+	-- 判断是否等级7以上、最少解放数<=1且能从mg中选择1只作为祭品
 	return c:IsLevelAbove(7) and minc<=1 and Duel.CheckTribute(c,1,1,mg)
 end
--- 执行“把1只上级召唤的怪兽解放作上级召唤”的解放操作
+-- 仅解放1只上级召唤怪兽的召唤处理函数：选择祭品、记录素材并解放
 function c87602890.otop(e,tp,eg,ep,ev,re,r,rp,c)
-	-- 获取场上所有的上级召唤的怪兽作为解放候选
+	-- 获取双方场上所有通过上级召唤登场的怪兽组mg
 	local mg=Duel.GetMatchingGroup(c87602890.otfilter,0,LOCATION_MZONE,LOCATION_MZONE,nil)
-	-- 让玩家选择1只上级召唤的怪兽作为祭品
+	-- 让玩家tp从mg中选择1只上级召唤过的怪兽作为本卡的祭品
 	local sg=Duel.SelectTribute(tp,c,1,1,mg)
 	c:SetMaterial(sg)
-	-- 解放选中的怪兽进行上级召唤
+	-- 以召唤与素材原因解放选中的祭品怪兽
 	Duel.Release(sg,REASON_SUMMON+REASON_MATERIAL)
 end
--- 触发条件：此卡上级召唤成功
+-- ①效果的发动条件：本卡是以通常上级召唤方式登场的
 function c87602890.condition(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_ADVANCE)
 end
--- 效果发动时的对象选择与操作信息注册
+-- ①效果的Target函数：校验转移对象并在双方怪兽区选取1只怪兽作为破坏对象
 function c87602890.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) end
 	if chk==0 then return true end
-	-- 提示玩家选择要破坏的卡
+	-- 向控制者tp发送选择破坏对象的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 选择场上1只怪兽作为破坏对象
+	-- 让控制者tp从双方怪兽区选择1只怪兽作为破坏对象
 	local g=Duel.SelectTarget(tp,aux.TRUE,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
-	-- 设置效果处理信息为“破坏选中的怪兽”
+	-- 设置当前连锁的操作信息：将选中的怪兽作为CATEGORY_DESTROY处理
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,g:GetCount(),0,0)
 end
--- 效果处理：破坏对象怪兽，若其为光属性则双方将额外卡组的卡送去墓地
+-- ①效果的Operation函数：破坏对象怪兽，若破坏成功且为光属性则双方从额外卡组送墓对应数量卡片
 function c87602890.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取选中的破坏对象怪兽
+	-- 获取发动时指定的破坏对象怪兽tc
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
-		-- 破坏该怪兽，若破坏失败或该怪兽在场上时不是光属性，则结束效果处理
+		-- 破坏tc；若破坏失败或被破坏前场上属性不是光属性则直接结束处理
 		if Duel.Destroy(tc,REASON_EFFECT)==0 or bit.band(tc:GetPreviousAttributeOnField(),ATTRIBUTE_LIGHT)==0 then return end
 		local lv=tc:GetOriginalLevel()
 		if tc:IsType(TYPE_XYZ) then
 			lv=tc:GetOriginalRank()
 		end
-		-- 提示自己选择要送去墓地的卡
+		-- 向自己tp发送从额外卡组选择送墓卡片的提示信息
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-		-- 自己从自身的额外卡组选择等同于被破坏怪兽原本等级/阶级数量的卡
+		-- 让控制者tp从自身额外卡组选择数量为lv的卡（尽可能选）
 		local g1=Duel.SelectMatchingCard(tp,nil,tp,LOCATION_EXTRA,0,lv,lv,nil)
-		-- 获取对方额外卡组的所有卡
+		-- 获取对方（0, LOCATION_EXTRA）的额外卡组卡片组tg
 		local tg=Duel.GetFieldGroup(tp,0,LOCATION_EXTRA)
 		if e:GetLabel()==1 then
-			-- 让玩家确认对方额外卡组的卡
+			-- 若解放过光属性怪兽（label==1），向自己确认对方的额外卡组
 			Duel.ConfirmCards(tp,tg)
-			-- 提示自己选择对方要送去墓地的卡
+			-- 向自己tp发送选择对方额外卡组送墓卡片的提示信息
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
 			local g2=tg:Select(tp,lv,lv,nil)
 			g1:Merge(g2)
 		else
-			-- 提示对方选择自身要送去墓地的卡
+			-- 若未解放光属性怪兽，向对方1-tp发送选择额外卡组送墓卡片的提示信息
 			Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
 			local g2=tg:Select(1-tp,lv,lv,nil)
 			g1:Merge(g2)
 		end
 		if g1:GetCount()>0 then
-			-- 中断当前效果，使后续的送去墓地处理不与破坏同时进行
+			-- 中断当前效果处理（Duel.BreakEffect），使后续额外卡组送墓与破坏视为不同时处理
 			Duel.BreakEffect()
-			-- 将双方选中的额外卡组的卡送去墓地
+			-- 将选中的双方额外卡组卡片g1以效果原因送去墓地；【脚本缺陷 YGO402】e3 的 SetCategory 仅写了 CATEGORY_DESTROY 而未包含 CATEGORY_TOGRAVE，虽然送墓发生在破坏光属性怪兽这一条件分支中且发动时无法在 SetOperationInfo 中确定，但为符合规范并兼容连锁/分类检测，应在 SetCategory 中补充 CATEGORY_TOGRAVE
 			Duel.SendtoGrave(g1,REASON_EFFECT)
 		end
 		if e:GetLabel()==1 then
-			-- 洗切对方的额外卡组
+			-- 若之前确认过对方的额外卡组（label==1），手动洗切对方额外卡组
 			Duel.ShuffleExtra(1-tp)
 		end
 	end
 end
--- 检查上级召唤的祭品中是否存在光属性怪兽，并为效果3设置对应的Label标记
+-- 上级召唤素材检查回调：检查解放素材中是否包含光属性怪兽，并通过SetLabel记录到e3
 function c87602890.valcheck(e,c)
 	local g=c:GetMaterial()
 	if g:IsExists(Card.IsAttribute,1,nil,ATTRIBUTE_LIGHT) then
