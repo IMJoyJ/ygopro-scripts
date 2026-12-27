@@ -4,7 +4,7 @@
 -- 「斗龙门」1回合1次也能在自己场上的3阶以下的超量怪兽上面重叠来超量召唤。这张卡在超量召唤的回合不能作为超量召唤的素材。
 -- ①：1回合1次，可以发动。这张卡的超量素材任意数量取除。这张卡的攻击力上升取除的超量素材种类（怪兽·魔法·陷阱）×1000，对方场上有怪兽存在的场合，那些攻击力下降所上升的数值。这个回合，这张卡可以向对方怪兽全部各作1次攻击。
 local s,id,o=GetID()
--- 初始化效果：设置超量召唤手续（包含在3阶以下超量怪兽上重叠超量召唤）、超量召唤回合不能作为超量素材的限制，以及去除素材上升攻击力、降低对方怪兽攻击力并可以向全部怪兽攻击的起动效果
+-- 初始化卡片效果：注册「斗龙门」的超量召唤手续（6星怪兽×2，或1回合1次在自己场上3阶以下的超量怪兽上重叠超量召唤）、超量召唤回合不能作为超量素材的限制效果e0，以及1回合1次取除任意数量超量素材以强化自身攻击力、降低对方怪兽攻击力并获得全体攻击能力的起动效果e1
 function s.initial_effect(c)
 	aux.AddXyzProcedure(c,nil,6,2,s.ovfilter,aux.Stringid(id,0),2,s.xyzop)  --"是否在超量怪兽上面重叠来超量召唤？"
 	c:EnableReviveLimit()
@@ -27,31 +27,31 @@ function s.initial_effect(c)
 	e1:SetOperation(s.operation)
 	c:RegisterEffect(e1)
 end
--- 条件过滤：判断自身是否在特殊召唤的回合且是通过超量召唤登场
+-- 判断e0的适用条件：本卡是否处于本回合特殊召唤且召唤方式为超量召唤的状态
 function s.xyzcon(e)
 	local c=e:GetHandler()
 	return c:IsStatus(STATUS_SPSUMMON_TURN) and c:IsSummonType(SUMMON_TYPE_XYZ)
 end
--- 条件过滤：用于重叠超量召唤的素材必须是自己场上表侧表示的3阶以下的超量怪兽
+-- 叠放超量召唤素材的过滤条件：表侧表示、3阶以下、超量怪兽
 function s.ovfilter(c)
 	return c:IsFaceup() and c:IsRankBelow(3) and c:IsType(TYPE_XYZ)
 end
--- 超量召唤操作：处理「斗龙门」1回合1次在超量怪兽上重叠超量召唤的限制
+-- 重叠超量召唤的次数限制与誓约记录函数：检查并在本回合内禁止再次使用此方式超量召唤「斗龙门」
 function s.xyzop(e,tp,chk)
-	-- 条件检查：检查该玩家本回合是否还未进行过「斗龙门」的重叠超量召唤
+	-- 发动检查（chk==0）：确认当前玩家本回合尚未记录过id对应的重叠超量召唤flag
 	if chk==0 then return Duel.GetFlagEffect(tp,id)==0 end
-	-- 状态注册：为玩家注册本回合已进行过「斗龙门」重叠超量召唤的标识，持续到回合结束
+	-- 为当前玩家注册持续至回合结束的誓约flag，用于实现「斗龙门」1回合1次的重叠超量召唤限制
 	Duel.RegisterFlagEffect(tp,id,RESET_PHASE+PHASE_END,EFFECT_FLAG_OATH,1)
 end
--- 条件过滤：自身当前不具有可以向全部怪兽攻击的效果时才能发动
+-- 效果①的发动条件：检查自身当前未持有EFFECT_ATTACK_ALL（可以向全部怪兽各作1次攻击）的效果
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	return not e:GetHandler():IsHasEffect(EFFECT_ATTACK_ALL)
 end
--- 效果靶向：检查自身是否可以去除至少1个超量素材作为发动代价
+-- 效果①的发动检查（chk==0）：确认这张卡至少可以因效果取除1个超量素材
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_EFFECT) end
 end
--- 效果执行：赋予自身向对方全部怪兽各作1次攻击的效果，并让玩家选择任意数量的超量素材取除，根据取除素材的种类数上升自身攻击力，并使对方场上所有表侧表示怪兽的攻击力下降相同数值
+-- 效果①的处理函数：赋予自身本回合可向对方怪兽全部各作1次攻击的效果；若持有超量素材，则由玩家选择1张以上取除送去墓地并触发去除超量素材事件，按取除卡的种类（怪兽·魔法·陷阱）数量×1000提升自身攻击力，再在未受攻击力反转影响时让对方场上全部表侧表示怪兽的攻击力下降相同数值
 function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local og=c:GetOverlayGroup()
@@ -65,12 +65,12 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1)
 		if #og>0 then
 			local ct=0
-			-- 系统提示：提示玩家选择要取除的超量素材
+			-- 向操作玩家发送选择提示信息：请选择要取除的超量素材
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVEXYZ)  --"请选择要取除的超量素材"
 			local sg=og:Select(tp,1,#og,nil)
-			-- 条件检查：如果成功将选中的超量素材送去墓地
+			-- 若选中的超量素材数量大于0，则将其以效果为原因送去墓地并判断是否成功（实际取除数量>0）
 			if #sg>0 and Duel.SendtoGrave(sg,REASON_EFFECT)>0 then
-				-- 事件触发：触发去除超量素材的单体时点
+				-- 【真实脚本缺陷（YGO365）】因手动调用Duel.SendtoGrave取除超量素材而非引擎内置的RemoveOverlayCard，此处仅手动触发了单体事件Duel.RaiseSingleEvent(c,EVENT_DETACH_MATERIAL,...)，漏掉了ocgcore标准路径（operations.cpp:4289/4300）中配套的全局事件Duel.RaiseEvent(c,EVENT_DETACH_MATERIAL,e,0,0,0,0)。影响：监听全局去除超量素材事件的效果无法触发。正确思路：在此行后补充配套的Duel.RaiseEvent调用（或改用兼容的取除流程）
 				Duel.RaiseSingleEvent(c,EVENT_DETACH_MATERIAL,e,0,0,0,0)
 				for _,type in ipairs({TYPE_MONSTER,TYPE_SPELL,TYPE_TRAP}) do
 					if sg:IsExists(Card.IsType,1,nil,type) then
@@ -88,7 +88,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 				e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 				c:RegisterEffect(e2)
 				if not c:IsHasEffect(EFFECT_REVERSE_UPDATE) then
-					-- 卡片过滤：获取对方场上所有表侧表示的怪兽
+					-- 获取对方场上全部表侧表示的怪兽卡组
 					local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
 					local tc=g:GetFirst()
 					while tc do

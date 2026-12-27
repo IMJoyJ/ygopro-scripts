@@ -6,7 +6,7 @@
 -- ②：这张卡所连接区的怪兽不能攻击。
 -- ③：这张卡所连接区有效果怪兽特殊召唤的场合才能发动。从卡组把1张「圣像骑士」魔法·陷阱卡加入手卡。
 function c9617996.initial_effect(c)
-	-- 设置连接召唤手续：效果怪兽2只，且必须包含「圣像骑士」怪兽（由lcheck函数判定）。
+	-- 定义连接召唤手续：使用2只效果怪兽作为连接素材，且需通过c9617996.lcheck检查（至少包含1只「圣像骑士」怪兽）
 	aux.AddLinkProcedure(c,aux.FilterBoolFunction(Card.IsLinkType,TYPE_EFFECT),2,2,c9617996.lcheck)
 	c:EnableReviveLimit()
 	-- ①：这张卡的攻击力上升这张卡所连接区的怪兽的原本攻击力数值。
@@ -39,49 +39,50 @@ function c9617996.initial_effect(c)
 	e3:SetOperation(c9617996.thop)
 	c:RegisterEffect(e3)
 end
--- 连接召唤素材的额外过滤条件：素材组中必须存在至少1张「圣像骑士」卡片。
+-- 连接素材追加检查：素材组g中至少包含1只卡名含有「圣像骑士」(0x116)字段的怪兽
 function c9617996.lcheck(g,lc)
 	return g:IsExists(Card.IsLinkSetCard,1,nil,0x116)
 end
--- 计算此卡所连接区所有表侧表示怪兽的原本攻击力总和。
+-- 计算攻击力上升值：筛选这张卡所连接区内的表侧表示怪兽，返回它们的原本攻击力总和
 function c9617996.atkval(e,c)
 	local g=e:GetHandler():GetLinkedGroup():Filter(Card.IsFaceup,nil)
 	return g:GetSum(Card.GetBaseAttack)
 end
--- 过滤出此卡所连接区的怪兽作为不能攻击效果的对象。
+-- 确定不能攻击的对象：返回这张卡所连接区是否包含怪兽c
 function c9617996.antg(e,c)
 	return e:GetHandler():GetLinkedGroup():IsContains(c)
 end
--- 过滤出属于效果怪兽且存在于此卡所连接区的卡片。
+-- 判断怪兽c是否为效果怪兽且位于连接区卡片组lg内
 function c9617996.cfilter(c,lg)
 	return c:IsType(TYPE_EFFECT) and lg:IsContains(c)
 end
--- 触发条件判定：检查特殊召唤成功的怪兽中是否存在此卡所连接区的效果怪兽。
+-- ③效果发动条件：获取这张卡所连接区的卡片组，检查特殊召唤成功的怪兽组eg中是否存在满足c9617996.cfilter的卡（存在真实缺陷，详见第52行诊断注释）
 function c9617996.thcon(e,tp,eg,ep,ev,re,r,rp)
+	-- 【真实缺陷 / YGO396】此处仅通过 e:GetHandler():GetLinkedGroup() 获取当前连接区卡片组来检查 eg。由于③效果是场合型诱发效果(EFFECT_FLAG_DELAY)，若被特殊召唤到连接区的效果怪兽在诱发窗口到来前立刻离场（如彼岸怪兽自爆或被其他连锁破坏/解放），GetLinkedGroup() 中已不再包含该怪兽，会导致 lg:IsContains(c) 返回 false 而漏触发。正确思路：结合 GetLinkedZone 获取连接区位置掩码，在 cfilter 中区分怪兽仍在场上（检查当前控制者与 GetSequence()）和已离场（检查 GetPreviousLocation()、GetPreviousControler() 与 GetPreviousSequence()）来判定其特殊召唤时是否位于连接区。
 	local lg=e:GetHandler():GetLinkedGroup()
 	return eg:IsExists(c9617996.cfilter,1,nil,lg)
 end
--- 过滤出卡组中可以加入手牌的「圣像骑士」魔法·陷阱卡。
+-- 检索目标过滤：卡名含有「圣像骑士」(0x116)的魔法卡或陷阱卡，且能够加入手卡
 function c9617996.thfilter(c)
 	return c:IsSetCard(0x116) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
 end
--- 效果3的发动准备：检查卡组中是否存在可检索的卡，并设置将卡加入手牌的操作信息。
+-- ③效果发动时对象/信息处理：检查卡组是否存在可检索的「圣像骑士」魔陷并设置操作信息
 function c9617996.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查卡组中是否存在至少1张满足条件的「圣像骑士」魔法·陷阱卡。
+	-- 检查自己卡组是否存在满足c9617996.thfilter的卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c9617996.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置连锁处理的操作信息：从卡组将1张卡加入手牌。
+	-- 登记操作信息：预计从自己卡组把1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果3的效果处理：从卡组选择1张「圣像骑士」魔法·陷阱卡加入手牌并给对方确认。
+-- ③效果处理：提示玩家选择1张「圣像骑士」魔陷加入手卡并给对方确认
 function c9617996.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要加入手牌的卡片。
+	-- 向自己玩家发送选择卡片的提示信息（请选择要加入手牌的卡）
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组中选择1张满足条件的「圣像骑士」魔法·陷阱卡。
+	-- 从自己卡组选择1张满足c9617996.thfilter的卡
 	local g=Duel.SelectMatchingCard(tp,c9617996.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡片因效果加入玩家手牌。
+		-- 将选中的卡以效果原因加入持有者手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 让对方玩家确认加入手牌的卡片。
+		-- 向对方玩家展示刚加入手卡的卡片
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
