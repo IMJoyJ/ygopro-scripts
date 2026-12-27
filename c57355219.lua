@@ -42,7 +42,7 @@ function c57355219.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.Remove(g,0,REASON_COST+REASON_TEMPORARY)
 	e:SetLabelObject(g:GetFirst())
 end
--- 定义效果1的靶向处理：设置无效召唤和破坏的操作信息
+-- 定义效果1的发动检查与操作信息登记：设置无效召唤和破坏的操作信息
 function c57355219.target1(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置操作信息：无效特殊召唤
@@ -63,7 +63,7 @@ function c57355219.condition2(e,tp,eg,ep,ev,re,r,rp)
 	-- 检查触发连锁的效果是否为魔法·陷阱卡的发动，且该发动可以被无效
 	return re:IsHasType(EFFECT_TYPE_ACTIVATE) and Duel.IsChainNegatable(ev)
 end
--- 定义效果2的靶向处理：设置无效发动和破坏的操作信息
+-- 定义效果2的发动检查与操作信息登记：设置无效发动和破坏的操作信息
 function c57355219.target2(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置操作信息：使发动无效

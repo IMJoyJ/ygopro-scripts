@@ -79,7 +79,7 @@ function c84425220.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 将选中的怪兽作为发动代价表侧表示除外
 	Duel.Remove(rg,POS_FACEUP,REASON_COST)
 end
--- ①号效果的靶向处理：检查自身是否能特殊召唤，并设置特殊召唤的操作信息
+-- ①号效果的发动检查与操作信息登记：检查自身是否能特殊召唤，并设置特殊召唤的操作信息
 function c84425220.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,true,false) end
 	-- 设置特殊召唤的操作信息，包含1张自身卡片
@@ -120,7 +120,7 @@ function c84425220.descon(e,tp,eg,ep,ev,re,r,rp)
 	-- 返回当前进行攻击的怪兽是否为自身
 	return Duel.GetAttacker()==e:GetHandler()
 end
--- ③号效果的靶向处理：检查场上是否存在卡片，并设置破坏的操作信息
+-- ③号效果的发动检查与操作信息登记：检查场上是否存在卡片，并设置破坏的操作信息
 function c84425220.destg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查场上是否存在至少1张卡片
 	if chk==0 then return Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil) end

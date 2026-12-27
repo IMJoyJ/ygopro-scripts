@@ -79,7 +79,7 @@ end
 function c97997309.filter1(c)
 	return c:IsFacedown() and c:IsAbleToHand()
 end
--- 效果1（除外1张）的靶向处理：检查并设置操作信息
+-- 效果1（除外1张）的发动检查与操作信息登记：检查并设置操作信息
 function c97997309.target1(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查场上是否存在除这张卡以外的、盖放的魔法·陷阱卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c97997309.filter1,tp,LOCATION_SZONE,LOCATION_SZONE,1,e:GetHandler()) end
@@ -105,7 +105,7 @@ end
 function c97997309.filter2(c)
 	return not c:IsPosition(POS_FACEUP_ATTACK) or c:IsCanTurnSet()
 end
--- 效果2（除外2张）的靶向处理：检查并设置操作信息
+-- 效果2（除外2张）的发动检查与操作信息登记：检查并设置操作信息
 function c97997309.target2(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查场上是否存在可以改变表示形式的怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c97997309.filter2,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
@@ -139,7 +139,7 @@ end
 function c97997309.filter3(c)
 	return c:IsAbleToRemove()
 end
--- 效果3（除外3张）的靶向处理：检查并设置操作信息
+-- 效果3（除外3张）的发动检查与操作信息登记：检查并设置操作信息
 function c97997309.target3(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查对方场上是否存在可以被除外的卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c97997309.filter3,tp,0,LOCATION_ONFIELD,1,nil) end

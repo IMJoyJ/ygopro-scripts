@@ -71,7 +71,7 @@ end
 function c87871125.thfilter1(c)
 	return c:IsAttribute(ATTRIBUTE_FIRE) and c:IsType(TYPE_MONSTER) and c:IsAbleToHand()
 end
--- 效果①的靶向处理：检查自己墓地是否存在炎属性怪兽，并设置回收手牌的操作信息。
+-- 效果①的发动检查与操作信息登记：检查自己墓地是否存在炎属性怪兽，并设置回收手牌的操作信息。
 function c87871125.thtg1(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己墓地是否存在至少1只满足条件的炎属性怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(c87871125.thfilter1,tp,LOCATION_GRAVE,0,1,nil) end
@@ -109,7 +109,7 @@ function c87871125.thop1(e,tp,eg,ep,ev,re,r,rp)
 		Duel.RegisterEffect(e3,tp)
 	end
 end
--- 召唤限制的靶向过滤：判定是否为被加入手牌的同名怪兽。
+-- 召唤限制的适用过滤：判定是否为被加入手牌的同名怪兽。
 function c87871125.sumlimit(e,c)
 	return c:IsCode(e:GetLabel())
 end
@@ -121,7 +121,7 @@ end
 function c87871125.thfilter2(c)
 	return c:IsSetCard(0x119) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
 end
--- 效果②的靶向处理：检查自己墓地是否存在「转生炎兽」魔法·陷阱卡，并设置回收手牌的操作信息。
+-- 效果②的发动检查与操作信息登记：检查自己墓地是否存在「转生炎兽」魔法·陷阱卡，并设置回收手牌的操作信息。
 function c87871125.thtg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己墓地是否存在至少1张满足条件的「转生炎兽」魔法·陷阱卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(c87871125.thfilter2,tp,LOCATION_GRAVE,0,1,nil) end

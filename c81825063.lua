@@ -52,7 +52,7 @@ function c81825063.spcon(e,tp,eg,ep,ev,re,r,rp)
 		-- 检查自己场上是否存在至少1张表侧表示的「冰结界」怪兽
 		and Duel.IsExistingMatchingCard(c81825063.cfilter,tp,LOCATION_MZONE,0,1,nil)
 end
--- 效果①的靶向处理：检查自身是否能特殊召唤，并设置特殊召唤的操作信息
+-- 效果①的发动检查与操作信息登记：检查自身是否能特殊召唤，并设置特殊召唤的操作信息
 function c81825063.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 在发动阶段检查自己场上是否有可用的怪兽区域空格
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
@@ -71,7 +71,7 @@ end
 function c81825063.thfilter(c)
 	return c:IsSetCard(0x2f) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
 end
--- 效果②的靶向处理：检查卡组中是否存在可检索的「冰结界」魔陷，并设置检索的操作信息
+-- 效果②的发动检查与操作信息登记：检查卡组中是否存在可检索的「冰结界」魔陷，并设置检索的操作信息
 function c81825063.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 在发动阶段检查卡组中是否存在满足条件的「冰结界」魔法·陷阱卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c81825063.thfilter,tp,LOCATION_DECK,0,1,nil) end

@@ -89,7 +89,7 @@ end
 function c95453143.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsReason(REASON_DESTROY)
 end
--- 效果②的靶向处理：设置检索卡组怪兽加入手卡的操作信息
+-- 效果②的发动检查与操作信息登记：设置检索卡组怪兽加入手卡的操作信息
 function c95453143.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置连锁处理的操作信息：从卡组将1张卡加入手卡

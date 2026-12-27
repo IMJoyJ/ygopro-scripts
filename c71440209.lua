@@ -74,7 +74,7 @@ function s.discon(e,tp,eg,ep,ev,re,r,rp)
 		-- 检查前一个连锁的效果来源卡片是否记述了「黑魔术师」，且当前连锁的效果是怪兽效果。
 		and te and aux.IsCodeListed(te:GetHandler(),46986414) and re:IsActiveType(TYPE_MONSTER)
 end
--- 效果①的靶向处理：设置效果无效的操作信息。
+-- 效果①的发动检查与操作信息登记：设置效果无效的操作信息。
 function s.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置操作信息：使当前连锁的怪兽效果无效。
@@ -123,7 +123,7 @@ function s.setcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 扣除玩家2500基本分。
 	Duel.PayLPCost(tp,2500)
 end
--- 效果②的靶向处理：检查自身是否可以盖放，并设置从墓地离开的操作信息。
+-- 效果②的发动检查与操作信息登记：检查自身是否可以盖放，并设置从墓地离开的操作信息。
 function s.settg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsSSetable() end
 	-- 设置操作信息：此卡从墓地离开。

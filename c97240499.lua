@@ -107,7 +107,7 @@ function s.rmcon(e,tp,eg,ep,ev,re,r,rp)
 	e:SetLabelObject(bc)
 	return bc and bc:IsStatus(STATUS_BATTLE_DESTROYED) and c:IsStatus(STATUS_OPPO_BATTLE) and bc:IsControler(1-tp)
 end
--- 效果②的靶向处理：检查被破坏的对方怪兽是否可以除外，并设置除外的操作信息
+-- 效果②的发动检查与操作信息登记：检查被破坏的对方怪兽是否可以除外，并设置除外的操作信息
 function s.rmtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local bc=e:GetLabelObject()
 	if chk==0 then return bc:IsAbleToRemove() end

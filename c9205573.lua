@@ -47,7 +47,7 @@ function c9205573.drcon(e,tp,eg,ep,ev,re,r,rp)
 	-- 检查自己场上是否存在表侧表示的「璃拉」怪兽
 	return Duel.IsExistingMatchingCard(c9205573.cfilter,tp,LOCATION_MZONE,0,1,nil)
 end
--- 抽卡效果的靶向处理：检查并设置抽卡玩家和抽卡数量（1张）
+-- 抽卡效果的发动检查与操作信息登记：检查并设置抽卡玩家和抽卡数量（1张）
 function c9205573.drtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查玩家当前是否可以抽1张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end
@@ -76,7 +76,7 @@ end
 function c9205573.spfilter(c,e,tp)
 	return c:IsSetCard(0x153) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 特殊召唤效果的靶向处理：检查怪兽区域空位及墓地中是否存在可特召的「璃拉」怪兽，并设置操作信息
+-- 特殊召唤效果的发动检查与操作信息登记：检查怪兽区域空位及墓地中是否存在可特召的「璃拉」怪兽，并设置操作信息
 function c9205573.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上的怪兽区域是否有空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0

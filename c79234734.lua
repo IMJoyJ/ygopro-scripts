@@ -61,7 +61,7 @@ end
 function c79234734.thfilter(c)
 	return c:IsCode(6628343,32013448) and c:IsAbleToHand()
 end
--- 效果②的靶向处理：检查卡组中是否存在目标怪兽，并设置检索的操作信息
+-- 效果②的发动检查与操作信息登记：检查卡组中是否存在目标怪兽，并设置检索的操作信息
 function c79234734.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查卡组中是否存在可以加入手牌的「开辟之骑士」或「宵暗之骑士」
 	if chk==0 then return Duel.IsExistingMatchingCard(c79234734.thfilter,tp,LOCATION_DECK,0,1,nil) end

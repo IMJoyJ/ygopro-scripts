@@ -24,7 +24,7 @@ end
 function s.thfilter(c)
 	return c:IsAbleToHand()
 end
--- 效果发动的靶向处理，确认对方卡组中是否存在可以加入手牌的卡。
+-- 效果的发动检查：确认对方卡组中是否存在可以加入手牌的卡。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查发动该效果的玩家（rp）的卡组中是否存在至少1张可以加入手牌的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,rp,0,LOCATION_DECK,1,nil) end

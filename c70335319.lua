@@ -197,7 +197,7 @@ function c70335319.negcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 将选择的卡作为发动代价送去墓地。
 	Duel.SendtoGrave(g,REASON_COST)
 end
--- 怪兽效果②的靶向处理：设置效果分类为“无效发动”。
+-- 怪兽效果②的发动检查与操作信息登记：设置效果分类为“无效发动”。
 function c70335319.negtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置连锁信息，表明此效果的处理是将对方发动的魔法·陷阱卡效果无效。

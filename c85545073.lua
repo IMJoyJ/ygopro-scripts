@@ -24,11 +24,11 @@ function c85545073.eqcon(e,tp,eg,ep,ev,re,r,rp)
 	e:SetLabelObject(tc)
 	return tc:IsLocation(LOCATION_GRAVE) and tc:IsType(TYPE_MONSTER) and tc:IsReason(REASON_BATTLE)
 end
--- 效果发动的靶向处理，将战斗破坏的怪兽设为效果处理对象，并声明涉及墓地卡片移动的操作信息
+-- 效果的发动检查与目标登记（不取对象）：将战斗破坏的怪兽登记为内部关联卡片，并声明涉及墓地卡片移动的操作信息
 function c85545073.eqtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local tc=e:GetLabelObject()
-	-- 将战斗破坏的怪兽设置为当前连锁的效果处理对象
+	-- 未设置EFFECT_FLAG_CARD_TARGET，此处Duel.SetTargetCard仅用于记录战斗破坏怪兽的内部卡片关联（非规则上的取对象）
 	Duel.SetTargetCard(tc)
 	-- 设置操作信息，表示该效果包含将1张特定的墓地卡片移出墓地的操作
 	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,tc,1,0,0)

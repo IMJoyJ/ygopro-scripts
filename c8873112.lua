@@ -79,7 +79,7 @@ function c8873112.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 将选中的卡作为代价送回持有者手卡
 	Duel.SendtoHand(g,nil,REASON_COST)
 end
--- 手卡特殊召唤效果的靶向处理：检查怪兽区域空位及自身是否能特殊召唤，并设置操作信息
+-- 手卡特殊召唤效果的发动检查与操作信息登记：检查怪兽区域空位及自身是否能特殊召唤，并设置操作信息
 function c8873112.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上是否有可用的主要怪兽区域空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0

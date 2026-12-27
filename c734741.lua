@@ -54,7 +54,7 @@ function c734741.sscon(e,tp,eg,ep,ev,re,r,rp)
 	-- 确认自己场上不存在任何魔法·陷阱卡
 	return not Duel.IsExistingMatchingCard(c734741.filter,tp,LOCATION_ONFIELD,0,1,nil)
 end
--- 特殊召唤效果的靶向处理，检查自身是否能特殊召唤并设置操作信息
+-- 特殊召唤效果的发动检查与操作信息登记，检查自身是否能特殊召唤并设置操作信息
 function c734741.sstg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检查自己场上的主要怪兽区域是否有空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0

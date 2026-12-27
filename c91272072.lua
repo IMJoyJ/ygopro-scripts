@@ -81,7 +81,7 @@ end
 function c91272072.condition(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetAttackedCount()>0
 end
--- 结束阶段效果的靶向处理，声明将墓地的卡加入手卡的操作信息
+-- 结束阶段效果的发动检查与操作信息登记，声明将墓地的卡加入手卡的操作信息
 function c91272072.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	-- 设置操作信息为从自己墓地将1张卡加入手卡

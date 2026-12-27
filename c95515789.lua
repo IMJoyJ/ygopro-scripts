@@ -62,7 +62,7 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	-- 检查自己场上或墓地是否存在至少1张满足过滤条件的卡。
 	return Duel.IsExistingMatchingCard(s.spcfilter,tp,LOCATION_ONFIELD+LOCATION_GRAVE,0,1,nil)
 end
--- 效果①的靶向处理：检查怪兽区域空位并确认自身能否特殊召唤，设置特殊召唤的操作信息。
+-- 效果①的发动检查与操作信息登记：检查怪兽区域空位并确认自身能否特殊召唤，设置特殊召唤的操作信息。
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	-- 检查自己场上是否有可用的怪兽区域空格。
@@ -92,7 +92,7 @@ function s.filter2(c,e,tp,m,f,chkf)
 	return c:IsType(TYPE_FUSION) and c:IsLevelAbove(8) and (not f or f(c))
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false) and c:CheckFusionMaterial(m,nil,chkf)
 end
--- 效果②的靶向处理：检查是否存在可融合召唤的怪兽，并设置特殊召唤的操作信息。
+-- 效果②的发动检查与操作信息登记：检查是否存在可融合召唤的怪兽，并设置特殊召唤的操作信息。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		local chkf=tp
@@ -177,7 +177,7 @@ function s.thcon(e,tp,eg,ep,ev,re,r,rp)
 	-- 检查本回合自己是否有融合怪兽被送去墓地的标识。
 	return Duel.GetFlagEffect(tp,id)>0
 end
--- 效果③的靶向处理：检查墓地的这张卡是否能加入手卡，并设置加入手卡的操作信息。
+-- 效果③的发动检查与操作信息登记：检查墓地的这张卡是否能加入手卡，并设置加入手卡的操作信息。
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToHand() end
 	-- 设置加入手卡的操作信息，将墓地的自身作为操作对象。
