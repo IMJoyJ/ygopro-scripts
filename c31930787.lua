@@ -7,7 +7,7 @@
 -- ④：把给自身装备的1只自己怪兽送去墓地才能发动。这个回合这张卡可以直接攻击。
 function c31930787.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 这张卡不能通常召唤，用自身的效果才能特殊召唤。
+	-- 这张卡不能通常召唤，用自身的效果才能特殊召唤。（通过 EnableReviveLimit 及不可无效、不可复制的 EFFECT_SPSUMMON_CONDITION 设值为 0 实现。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
@@ -33,7 +33,7 @@ function c31930787.initial_effect(c)
 	e3:SetTargetRange(LOCATION_MZONE,0)
 	e3:SetTarget(c31930787.antarget)
 	c:RegisterEffect(e3)
-	-- ②：1回合1次，以对方场上1只同调怪兽为对象才能发动。那只对方同调怪兽给这张卡装备。
+	-- ②：1回合1次，以对方场上1只同调怪兽为对象才能发动。那只对方同调怪兽给这张卡装备。③：这个攻击力上升自身的效果装备的怪兽的攻击力数值。（注：e4 省略了 SetCategory(CATEGORY_EQUIP)，属轻微元数据缺失，不影响核心装备结算。）
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(31930787,1))  --"装备同调怪兽"
 	e4:SetType(EFFECT_TYPE_IGNITION)
@@ -43,7 +43,7 @@ function c31930787.initial_effect(c)
 	e4:SetTarget(c31930787.eqtg)
 	e4:SetOperation(c31930787.eqop)
 	c:RegisterEffect(e4)
-	-- ④：把给自身装备的1只自己怪兽送去墓地才能发动。这个回合这张卡可以直接攻击。
+	-- ④：把给自身装备的1只自己怪兽送去墓地才能发动。这个回合这张卡可以直接攻击。【缺陷提示】dircon 缺少无法进入战斗阶段校验（YGO400）；另 dcfilter 漏检控制者 IsControler(tp)，若对方怪兽被对方效果装备给自身可能被误作代价送墓。
 	local e5=Effect.CreateEffect(c)
 	e5:SetDescription(aux.Stringid(31930787,2))  --"直接攻击"
 	e5:SetType(EFFECT_TYPE_IGNITION)
@@ -51,69 +51,70 @@ function c31930787.initial_effect(c)
 	e5:SetCondition(c31930787.dircon)
 	e5:SetCost(c31930787.dircost)
 	e5:SetOperation(c31930787.dirop)
+	-- 【真实缺陷 / YGO400】本起动效果为纯战阶临时效果，dircon 仅判断 Duel.GetCurrentPhase()==PHASE_MAIN1，未校验先攻第1回合（非 DUEL_ATTACK_FIRST_TURN）及玩家受 EFFECT_CANNOT_BP 影响无法进入战斗阶段的情况（ocgcore processor.cpp:2083、field.cpp:3671-3675）。这会导致无法进战阶时仍可送墓装备怪兽空发本效果。正确思路：在 dircon 中补充 Duel.IsAbleToEnterBP()（同时保留 PHASE_MAIN1 判定）。
 	c:RegisterEffect(e5)
 end
--- 过滤函数：判断送去墓地的卡是否为原本控制者为自己的表侧表示怪兽，且是被效果破坏从怪兽区送去墓地，用于触发①的特殊召唤条件。
+-- 过滤函数：筛选原控制者为自己、之前在怪兽区表侧表示、因效果破坏（REASON_DESTROY+REASON_EFFECT = 0x41）送去墓地的怪兽。
 function c31930787.filter(c,tp)
 	return c:IsType(TYPE_MONSTER) and bit.band(c:GetReason(),0x41)==0x41 and c:IsPreviousControler(tp)
 		and c:IsPreviousLocation(LOCATION_MZONE) and c:IsPreviousPosition(POS_FACEUP)
 end
--- 触发条件：本组送入墓地的卡中存在至少1张满足filter的卡，即自己场上有表侧表示怪兽被效果破坏送去墓地。
+-- ①效果发动条件函数：校验被送去墓地的卡组 eg 中存在符合 filter 的怪兽。
 function c31930787.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(c31930787.filter,1,nil,tp)
 end
--- 发动目标的合法性检查：自己的主要怪兽区有空位，且手牌的这张卡满足特殊召唤条件（无视召唤条件和苏生限制）。
+-- ①效果发动检查函数：校验自己怪兽区有空位且手卡的自身满足特殊召唤检查（注：此处传入 nolimit=true 而 spop 传入 false，因自身从手卡特召无苏生限制差异，属轻微参数不一致）。
 function c31930787.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己的主要怪兽区是否有可用的空格。
+	-- 校验自己怪兽区至少有1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,true,true) end
-	-- 设置本次连锁的特殊召唤操作信息，对象为手牌这张卡，数量1，方便后续效果联动检测。
+	-- 登记将手卡的自身特殊召唤的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- 特殊召唤处理：若这张卡仍与效果关联，则将其表侧表示特殊召唤到自己场上；召唤成功则调用CompleteProcedure完成特殊召唤手续。
+-- ①效果处理函数：确认自身仍与效果关联后，无视召唤条件表侧特殊召唤自身并完成正规召唤程序标记。
 function c31930787.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 调用SpecialSummon尝试特殊召唤，返回值非0表示特殊召唤成功。
+	-- 以无视召唤条件（nocheck=true）的方式将自身表侧特殊召唤到自己场上，成功则执行 CompleteProcedure。
 	if Duel.SpecialSummon(c,0,tp,tp,true,false,POS_FACEUP)~=0 then
 		c:CompleteProcedure()
 	end
 end
--- 不能攻击宣言的过滤：除这张卡自身以外的自己场上怪兽都不能攻击宣言。
+-- ③效果的攻击限制目标函数：排除自身，使其他的自己怪兽全部不能攻击宣言。
 function c31930787.antarget(e,c)
 	return c~=e:GetHandler()
 end
--- 装备对象过滤：选择对方场上表侧表示的同调怪兽，且该怪兽能够变更控制权（即可被装备）。
+-- 过滤函数：筛选对方场上表侧表示、同调怪兽且控制权可转移的怪兽。
 function c31930787.eqfilter(c)
 	return c:IsFaceup() and c:IsType(TYPE_SYNCHRO) and c:IsAbleToChangeControler()
 end
--- ②的发动目标设置：若检查指定目标则验证其在对方怪兽区且满足过滤条件；若为发动判定则检查自己有魔陷区空位且存在合法对象。
+-- ②效果取对象与检查函数：校验自己魔陷区有空位且对方场上存在符合 eqfilter 的可取对象同调怪兽，并选择1只为对象。
 function c31930787.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and c31930787.eqfilter(chkc) end
-	-- 检查自己的魔陷区是否有可用的空格（装备同调怪兽需要占用魔陷区）。
+	-- 校验自己魔陷区至少有1个空位可供装备。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 检查对方怪兽区是否存在至少1只满足过滤条件的同调怪兽作为装备对象。
+		-- 校验对方怪兽区至少存在1只符合 eqfilter 且可成为对象的同调怪兽。
 		and Duel.IsExistingTarget(c31930787.eqfilter,tp,0,LOCATION_MZONE,1,nil) end
-	-- 给玩家显示选择提示，提示信息为“请选择要装备的卡”。
+	-- 向自己发送选择提示：请选择要装备的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选择对方场上1只满足条件的同调怪兽作为效果对象，并设定为当前连锁的取对象目标。
+	-- 从对方怪兽区选择1只表侧表示的同调怪兽作为装备对象。
 	local g=Duel.SelectTarget(tp,c31930787.eqfilter,tp,0,LOCATION_MZONE,1,1,nil)
 end
--- 装备限制函数：该装备卡只能装备给效果的持有者（即机皇帝神空∞自身），保证被装备的怪兽只可以贴给这张卡。
+-- 装备限制函数：限定该装备卡只能装备给创建该效果的机皇帝 神空∞ 自身。
 function c31930787.eqlimit(e,c)
 	return e:GetOwner()==c
 end
--- 装备处理：获取对象怪兽，确认其仍表侧且与效果关联后，以其原本攻击力装备给这张卡，并注册装备限制与攻击力提升效果。
+-- ②效果处理函数：确认对象仍为表侧怪兽且与效果关联后，以保持表侧表示的方式将其作为自己的装备卡装备给自身，绑定装备限制，并在其原本攻击力大于0时附加对应的攻击力上升效果。
 function c31930787.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取当前连锁中第一个选择的对象（即被装备的同调怪兽）。
+	-- 获取发动时指定的对方同调怪兽对象。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) and tc:IsType(TYPE_MONSTER) then
 		local atk=tc:GetTextAttack()
 		if atk<0 then atk=0 end
-		-- 执行装备操作：将对象怪兽作为装备卡装备给机皇帝；若装备失败则终止处理。
+		-- 以控制者 tp、up=false（保留表侧表示）将该同调怪兽装备给自身；失败则返回。
 		if not Duel.Equip(tp,tc,c,false) then return end
-		-- 那只对方同调怪兽给这张卡装备。
+		-- 绑定装备限制 EFFECT_EQUIP_LIMIT，使装备卡仅在装备于自身时合法存在。
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetProperty(EFFECT_FLAG_OWNER_RELATE)
@@ -122,7 +123,7 @@ function c31930787.eqop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetValue(c31930787.eqlimit)
 		tc:RegisterEffect(e1)
 		if atk>0 then
-			-- ③：这个攻击力上升自身的效果装备的怪兽的攻击力数值。
+			-- ③：这个攻击力上升自身的效果装备的怪兽的攻击力数值。（以原本攻击力 tc:GetTextAttack() 作为加成值，注册于装备卡上的 EFFECT_TYPE_EQUIP 效果，并标记无视免疫与关联 owner。）
 			local e2=Effect.CreateEffect(c)
 			e2:SetType(EFFECT_TYPE_EQUIP)
 			e2:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE+EFFECT_FLAG_OWNER_RELATE)
@@ -133,29 +134,29 @@ function c31930787.eqop(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 end
--- ④的发动条件：当前为我的主要阶段1，且这张卡没有已经持有直接攻击效果。
+-- ④效果发动条件函数：校验处于主要阶段1且自身尚未拥有直接攻击效果。【缺陷】未校验能否进入战斗阶段（YGO400）。
 function c31930787.dircon(e,tp,eg,ep,ev,re,r,rp)
-	-- 条件具体判断：阶段必须是主要阶段1，并且本卡尚未获得EFFECT_DIRECT_ATTACK效果。
+	-- 仅判定当前阶段为主要阶段1且自身无 EFFECT_DIRECT_ATTACK。【真实缺陷 / YGO400】漏检 Duel.IsAbleToEnterBP()，导致先攻第1回合或无法进入战斗阶段时仍可发动；正确思路应补充 Duel.IsAbleToEnterBP() 检查。
 	return Duel.GetCurrentPhase()==PHASE_MAIN1 and not e:GetHandler():IsHasEffect(EFFECT_DIRECT_ATTACK)
 end
--- cost过滤器：用于选择送去墓地的装备卡，要求其原本类型为怪兽且能够作为cost送去墓地。
+-- ④效果代价过滤函数：筛选原本类型为怪兽且可作为代价送去墓地的装备卡。【次要缺陷】未检查 c:IsControler(tp)，与卡文「自己怪兽」相比可能误允许送墓对方控制在对方魔陷区的装备怪兽。
 function c31930787.dcfilter(c)
 	return bit.band(c:GetOriginalType(),TYPE_MONSTER)~=0 and c:IsAbleToGraveAsCost()
 end
--- cost支付：从这张卡装备的怪兽卡中选择1只满足条件的送往墓地作为发动代价。
+-- ④效果发动代价函数：检查并从自身装备卡组中选择1张符合 dcfilter 的卡作为代价送去墓地。
 function c31930787.dircost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():GetEquipGroup():IsExists(c31930787.dcfilter,1,nil) end
-	-- 显示选择提示，提示信息为“请选择要送去墓地的卡”。
+	-- 向自己发送选择提示：请选择要送去墓地的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
 	local g=e:GetHandler():GetEquipGroup():FilterSelect(tp,c31930787.dcfilter,1,1,nil)
-	-- 将选择的装备怪兽送入墓地，作为效果的cost（REASON_COST）。
+	-- 将选中的装备卡以代价原因（REASON_COST）送去墓地。
 	Duel.SendtoGrave(g,REASON_COST)
 end
--- 效果处理：为本卡附加一个可以直接攻击的效果，持续到回合结束，且该效果不能被无效。
+-- ④效果处理函数：确认自身表侧表示且与效果关联后，为自身赋予持续至回合结束的直接攻击效果。
 function c31930787.dirop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsFacedown() or not c:IsRelateToEffect(e) then return end
-	-- 这个回合这张卡可以直接攻击。
+	-- 这个回合这张卡可以直接攻击。（以 EFFECT_TYPE_SINGLE 注册 EFFECT_DIRECT_ATTACK 至回合结束。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_DIRECT_ATTACK)

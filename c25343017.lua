@@ -2,7 +2,7 @@
 -- 效果：
 -- 这张卡召唤·反转召唤成功时，变成守备表示。1回合1次，可以把1张手卡送去墓地，选择自己墓地存在的1只念动力族怪兽从游戏中除外。这张卡从场上送去墓地时，选择这张卡的效果除外的1只怪兽特殊召唤。
 function c25343017.initial_effect(c)
-	-- 这张卡召唤·反转召唤成功时，变成守备表示。
+	-- 这张卡召唤·反转召唤成功时，变成守备表示。（此处注册召唤成功时触发的e1，e2克隆用于反转召唤成功时。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(25343017,0))  --"变成守备表示"
 	e1:SetCategory(CATEGORY_POSITION)
@@ -26,7 +26,7 @@ function c25343017.initial_effect(c)
 	e3:SetTarget(c25343017.rmtg)
 	e3:SetOperation(c25343017.rmop)
 	c:RegisterEffect(e3)
-	-- 这张卡从场上送去墓地时，选择这张卡的效果除外的1只怪兽特殊召唤。
+	-- 这张卡从场上送去墓地时，选择这张卡的效果除外的1只怪兽特殊召唤。（注：spcon中GetFlagEffect未做~=0比较存在Lua布尔误用缺陷，见id=21。）
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(25343017,2))  --"特殊召唤"
 	e4:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -42,49 +42,49 @@ function c25343017.initial_effect(c)
 	e4:SetLabelObject(ng)
 	e3:SetLabelObject(e4)
 end
--- 效果1的发动判定：确认这张卡为攻击表示，并登记将其变成守备表示的操作信息。
+-- 变防效果的target函数potg：检查这张卡当前是否为攻击表示并登记改变表示形式的操作信息。
 function c25343017.potg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAttackPos() end
-	-- 登记本次效果操作的信息：将这张卡变成守备表示（CATEGORY_POSITION），供后续时点检测等系统判断。
+	-- 设置本次连锁包含改变这张卡表示形式的操作信息（CATEGORY_POSITION）。
 	Duel.SetOperationInfo(0,CATEGORY_POSITION,e:GetHandler(),1,0,0)
 end
--- 效果1的实际处理：当这张卡仍为表侧攻击表示且与效果关联时，将其变更为表侧守备表示。
+-- 变防效果的operation函数poop：确认自身表侧攻击表示且仍与效果关联后，将其转为表侧守备表示。
 function c25343017.poop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsAttackPos() and c:IsRelateToEffect(e) then
-		-- 将这张卡的表示形式变为表侧守备表示。
+		-- 将这张卡改变为表侧守备表示。
 		Duel.ChangePosition(c,POS_FACEUP_DEFENSE)
 	end
 end
--- 代价处理：先检查手牌是否有可作为代价送去墓地的卡，若有则丢弃1张手卡作为发动代价。
+-- 除外效果的cost函数rmcost：确认手卡有至少1张可作为cost送去墓地的卡，并选1张手卡送去墓地（注：函数名用了DiscardHand但筛选IsAbleToGraveAsCost且未附带REASON_DISCARD）。
 function c25343017.rmcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价检查：确认手牌中至少存在1张可以送去墓地的卡，否则无法发动。
+	-- 发动检测时，确认自己手卡存在至少1张可作为cost送去墓地的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsAbleToGraveAsCost,tp,LOCATION_HAND,0,1,nil) end
-	-- 实际丢弃1张手卡（送去墓地）作为发动代价。
+	-- 以cost原因让玩家从手卡选择1张可送去墓地的卡送去墓地（仅含REASON_COST，不视为丢弃）。
 	Duel.DiscardHand(tp,Card.IsAbleToGraveAsCost,1,1,REASON_COST)
 end
--- 选择条件：自己墓地中1只念动力族怪兽，并且能够除外。
+-- 定义除外效果的过滤函数filter：筛选念动力族且可以被除外的卡。
 function c25343017.filter(c)
 	return c:IsRace(RACE_PSYCHO) and c:IsAbleToRemove()
 end
--- 目标选择：确认墓地存在符合条件的念动力族怪兽；若存在，提示玩家选择1只作为对象，并登记除外操作信息。
+-- 除外效果的target函数rmtg：检查墓地目标合法性，选自己墓地1只满足filter条件的怪兽作为对象并设置操作信息。
 function c25343017.rmtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c25343017.filter(chkc) end
-	-- 发动条件检查：确认自己墓地存在1只符合条件的念动力族怪兽可以作为效果对象。
+	-- 发动检测时，确认自己墓地存在至少1只满足filter条件的念动力族怪兽。
 	if chk==0 then return Duel.IsExistingTarget(c25343017.filter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 显示选择提示“请选择要除外的卡”。
+	-- 向自己发送选择要除外的卡片的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 让玩家从自己墓地选择1只符合条件的念动力族怪兽，并将其设为效果对象。
+	-- 让玩家从自己墓地选择1只符合条件的念动力族怪兽作为效果对象。
 	local g=Duel.SelectTarget(tp,c25343017.filter,tp,LOCATION_GRAVE,0,1,1,nil)
-	-- 登记本次效果将把目标怪兽除外的操作信息（CATEGORY_REMOVE），来源区域为墓地。
+	-- 设置本次连锁包含将所选墓地怪兽除外的操作信息（CATEGORY_REMOVE）。
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,tp,LOCATION_GRAVE)
 end
--- 效果处理：将选中的念动力族怪兽除外；若成功且本卡仍关联，则给该怪兽打上“被此效果除外”的标记，并把该怪兽加入本卡后续特殊召唤效果的记录组中，同时给本卡标记已发动过此除外效果。
+-- 除外效果的operation函数rmop：将对象怪兽表侧除外后，若自身仍在场关联，则给除外卡打上标准重置标记、把e4的label设为1、在自身尚未带标记时打上RESET_EVENT+0x1680000标记并清空旧记录组rg，最后把该除外卡加入rg。
 function c25343017.rmop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前效果的对象卡（被选择的墓地念动力族怪兽）。
+	-- 获取除外效果在发动时所选取的墓地念动力族怪兽对象。
 	local tc=Duel.GetFirstTarget()
 	local c=e:GetHandler()
-	-- 处理条件：对象卡仍与效果关联且仍为念动力族，并成功除外（返回值非0），且这张卡仍与效果关联时，才继续记录。
+	-- 确认对象仍与效果关联且为念动力族并成功表侧除外，同时确认这张卡仍与效果关联。
 	if tc:IsRelateToEffect(e) and tc:IsRace(RACE_PSYCHO) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and c:IsRelateToEffect(e) then
 		tc:RegisterFlagEffect(25343017,RESET_EVENT+RESETS_STANDARD,0,0)
 		e:GetLabelObject():SetLabel(1)
@@ -95,20 +95,21 @@ function c25343017.rmop(e,tp,eg,ep,ev,re,r,rp)
 		e:GetLabelObject():GetLabelObject():AddCard(tc)
 	end
 end
--- 特殊召唤效果的发动条件：此前除外效果已成功发动过（标记为1），并且本卡是从场上送去墓地，且本卡带有对应标记时，才允许发动；否则清空记录组并返回false。
+-- 特召效果的发动条件spcon：读取并清零e4的label，意图检查act==1、此前在场上且自身带25343017标记时返回true，否则清空rg并返回false。【真实缺陷 / LUA108】第84行直接把GetFlagEffect返回值当布尔条件，漏写~=0，见id=21。
 function c25343017.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local rg=e:GetLabelObject()
 	local act=e:GetLabel()
 	e:SetLabel(0)
 	if act==1 and e:GetHandler():IsPreviousLocation(LOCATION_ONFIELD)
+		-- 【真实缺陷 / LUA108】Card.GetFlagEffect(25343017) 返回整数（ocgcore/libcard.cpp:1976-1983 使用 lua_pushinteger），而 Lua 中数值 0 也是真值！因此本条件永远为真，彻底失去了防止标记失效后误触发的保护作用。典型触发场景：祭司发动除外效果后（e4的label=1且自身注册RESET_EVENT+0x1680000即TOFIELD/TODECK/TOHAND/REMOVE标记），若被返回手卡/洗回卡组/除外（不触发EVENT_TO_GRAVE，label仍残留为1但自身标记已被清除），之后重新出场并从场上送去墓地时，GetFlagEffect返回0仍会误判为true放行并跳过else分支的rg:Clear()。应改为 e:GetHandler():GetFlagEffect(25343017)~=0（或 >0）。
 		and e:GetHandler():GetFlagEffect(25343017) then return true
 	else rg:Clear() return false end
 end
--- 特殊召唤对象条件：被除外的怪兽带有本效果记录标记，并且可以被当前效果特殊召唤。
+-- 定义特召过滤函数spfilter：筛选仍带有25343017标记（即仍由本卡效果除外状态保持未重置）且可被特殊召唤的怪兽。
 function c25343017.spfilter(c,e,tp)
 	return c:GetFlagEffect(25343017)~=0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 特殊召唤目标选择：确认记录组中是否存在可特殊召唤的怪兽；若有，让玩家选择1只，设为效果对象，并清空记录组（本次只特殊召唤其中1只），同时登记特殊召唤操作信息。
+-- 特召效果的target函数sptg：检查对象组rg中是否存在符合spfilter条件的怪兽，若不存在则清空rg并返回false。
 function c25343017.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local rg=e:GetLabelObject()
 	if chkc then return rg:IsContains(chkc) and c25343017.spfilter(chkc,e,tp) end
@@ -116,21 +117,21 @@ function c25343017.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 		if rg:IsExists(c25343017.spfilter,1,nil,e,tp) then return true
 		else rg:Clear() return false end
 	end
-	-- 显示选择提示“请选择要特殊召唤的卡”。
+	-- 向自己发送选择要特殊召唤的怪兽的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 	local sg=rg:FilterSelect(tp,c25343017.spfilter,1,1,nil,e,tp)
-	-- 将选中的怪兽设置为当前连锁的效果对象（取对象），确保后续处理时正确关联。
+	-- 将选出的怪兽sg设置为当前连锁的对象卡片。
 	Duel.SetTargetCard(sg)
 	rg:Clear()
-	-- 登记本次效果将特殊召唤所选怪兽的操作信息（CATEGORY_SPECIAL_SUMMON）。
+	-- 设置本次连锁包含特殊召唤对象怪兽sg的操作信息（CATEGORY_SPECIAL_SUMMON）。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,sg,1,0,0)
 end
--- 特殊召唤效果的实际处理：若对象怪兽仍与效果关联，则将其表侧攻击表示特殊召唤。
+-- 特召效果的operation函数spop：获取对象怪兽，若仍与效果关联则在自己场上表侧特殊召唤。
 function c25343017.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前效果的对象卡（被选为特殊召唤对象的除外怪兽）。
+	-- 获取特召效果在发动时所选取的除外怪兽对象。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧攻击表示特殊召唤到发动者场上（正常检查召唤条件与苏生限制）。
+		-- 将所选怪兽以表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
