@@ -2,7 +2,7 @@
 -- 效果：
 -- 表侧守备表示存在的这张卡被选择作为攻击对象时，可以把这张卡以外的自己场上存在的1只怪兽从游戏中除外，把这张卡从游戏中除外。那个时候的攻击怪兽必须作出攻击。这个效果除外的这张卡在下次的自己的准备阶段时回到场上。
 function c22318971.initial_effect(c)
-	-- 表侧守备表示存在的这张卡被选择作为攻击对象时，可以把这张卡以外的自己场上存在的1只怪兽从游戏中除外，把这张卡从游戏中除外。那个时候的攻击怪兽必须作出攻击。这个效果除外的这张卡在下次的自己的准备阶段时回到场上。
+	-- 表侧守备表示存在的这张卡被选择作为攻击对象时，可以把这张卡以外的自己场上存在的1只怪兽从游戏中除外，把这张卡从游戏中除外。那个时候的攻击怪兽必须作出攻击。这个效果除外的这张卡在下次的自己的准备阶段时回到场上。【缺陷提示】cost 中以 REASON_COST 执行除外，但检查与选择均使用了 Card.IsAbleToRemove 而非 Card.IsAbleToRemoveAsCost。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(22318971,0))  --"除外"
 	e1:SetCategory(CATEGORY_REMOVE)
@@ -14,35 +14,35 @@ function c22318971.initial_effect(c)
 	e1:SetOperation(c22318971.operation)
 	c:RegisterEffect(e1)
 end
--- 本效果的发动条件：被选择为攻击对象时，这张卡自身处于表侧守备表示。
+-- 发动条件：这张卡处于表侧守备表示
 function c22318971.condition(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPosition(POS_FACEUP_DEFENSE)
 end
--- 作为发动代价，从自己场上选择这张卡以外的1只可除外的怪兽并除外；效果处理时才把这张卡自己除外。
+-- 发动代价：除外这张卡以外的自己场上1只怪兽。【缺陷提示】chk==0 检查与 SelectMatchingCard 过滤均误用了 Card.IsAbleToRemove（默认 REASON_EFFECT），未用 Card.IsAbleToRemoveAsCost。
 function c22318971.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否存在这张卡以外的、可以被除外的怪兽，以决定能否支付代价。
+	-- 【真实脚本缺陷 / YGO352】检查是否存在除自身外可作为除外代价的自己怪兽时误用 Card.IsAbleToRemove（默认 reason=REASON_EFFECT），而第23行实际以 REASON_COST 执行 Duel.Remove。依据 ocgcore/card.cpp:3742，Card.IsAbleToRemoveAsCost 会额外检查是否已在除外区、EFFECT_CANNOT_USE_AS_COST、REASON_COST 下的除外限制以及离场/去向重定向；此处与第22行均应改用 Card.IsAbleToRemoveAsCost。
 	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_MZONE,0,1,e:GetHandler()) end
-	-- 弹出选择提示，让玩家选择要除外的怪兽。
+	-- 向自己发送选择要除外的卡的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从自己场上选择1张这张卡以外的可除外怪兽作为代价对象。
+	-- 让自己在场上选择这张卡以外的1只怪兽准备除外。【缺陷提示】过滤函数同样误用 Card.IsAbleToRemove，应改为 Card.IsAbleToRemoveAsCost。
 	local g=Duel.SelectMatchingCard(tp,Card.IsAbleToRemove,tp,LOCATION_MZONE,0,1,1,e:GetHandler())
-	-- 以表侧表示将选中的怪兽除外，作为发动代价。
+	-- 以代价原因（REASON_COST）将选中的怪兽表侧表示除外
 	Duel.Remove(g,POS_FACEUP,REASON_COST)
 end
--- 效果发动时：确认这张卡可被除外，将攻击怪兽设为效果对象，并告知系统本连锁要除外这张卡。
+-- 发动检查与信息设置：确认这张卡本身可以被除外，记录当时的攻击怪兽为处理对象，并登记自身除外信息
 function c22318971.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToRemove() end
-	-- 将当前攻击的怪兽记录为对象，以便后续让它必须攻击。
+	-- 将当时的攻击怪兽记录为本连锁的广义对象（不取对象）
 	Duel.SetTargetCard(Duel.GetAttacker())
-	-- 设置操作信息，标明本连锁会把这张卡除外（供效果发动检测和提示使用）。
+	-- 设置当前连锁的操作信息：将这张卡除外
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,e:GetHandler(),1,0,0)
 end
--- 效果处理：若这张卡仍与效果关联且表侧表示，则将其暂时除外，并注册准备阶段回场的处理，同时给当时的攻击怪兽附加必须攻击效果。
+-- 效果处理：若自身仍表侧且与效果关联，则将其暂时除外，注册下次自己准备阶段归还的效果，并强制当时的攻击怪兽必须攻击
 function c22318971.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 判断这张卡是否仍可被本效果处理（未离场/仍关联）且为表侧表示，并将其以表侧表示、暂时除外的方式除外；若除外成功则继续后续处理。
+	-- 检查自身是否仍与效果关联、表侧表示，并尝试以效果原因暂时除外（REASON_TEMPORARY）
 	if c:IsRelateToEffect(e) and c:IsFaceup() and Duel.Remove(c,0,REASON_EFFECT+REASON_TEMPORARY)~=0 then
-		-- 那个时候的攻击怪兽必须作出攻击。这个效果除外的这张卡在下次的自己的准备阶段时回到场上。
+		-- 这个效果除外的这张卡在下次的自己的准备阶段时回到场上。（注册在玩家身上的延迟归还持续效果）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 		e1:SetCode(EVENT_PHASE+PHASE_STANDBY)
@@ -50,12 +50,12 @@ function c22318971.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCountLimit(1)
 		e1:SetCondition(c22318971.retcon)
 		e1:SetOperation(c22318971.retop)
-		-- 将准备阶段回场的效果注册给当前回合玩家（持有者），等待下次自己的准备阶段触发。
+		-- 将延迟归还效果注册到自己玩家身上
 		Duel.RegisterEffect(e1,tp)
-		-- 取出之前锁定的攻击怪兽，用于给它附加必须攻击效果。
+		-- 获取先前记录的攻击怪兽对象
 		local ac=Duel.GetFirstTarget()
 		if ac:IsRelateToEffect(e) and ac:IsFaceup() then
-			-- 那个时候的攻击怪兽必须作出攻击。
+			-- 那个时候的攻击怪兽必须作出攻击。（为该怪兽赋予直到回合结束时的 EFFECT_MUST_ATTACK）
 			local e2=Effect.CreateEffect(c)
 			e2:SetType(EFFECT_TYPE_SINGLE)
 			e2:SetCode(EFFECT_MUST_ATTACK)
@@ -64,13 +64,13 @@ function c22318971.operation(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 end
--- 准备阶段回场效果的触发条件：当前是这张卡持有者（即发动者）的准备阶段。
+-- 归还条件：当前回合玩家是发动此效果的玩家
 function c22318971.retcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断当前回合玩家是否为这张卡的持有者/发动者，确保是“下次自己的准备阶段”。
+	-- 检查当前回合玩家是否等于自己（tp）
 	return Duel.GetTurnPlayer()==tp
 end
--- 回场效果的处理：将暂时除外的这张卡返回到场上。
+-- 归还处理：将这张卡返回到场上
 function c22318971.retop(e,tp,eg,ep,ev,re,r,rp)
-	-- 把暂除外状态的这张卡（效果的所有者）返回到其持有者的场上。
+	-- 将因 REASON_TEMPORARY 除外的这张卡返回到场上
 	Duel.ReturnToField(e:GetOwner())
 end

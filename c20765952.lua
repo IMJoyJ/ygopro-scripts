@@ -31,63 +31,63 @@ function c20765952.initial_effect(c)
 	e3:SetOperation(c20765952.desop)
 	c:RegisterEffect(e3)
 end
--- 过滤条件：卡必须为表侧表示且为魔法卡。
+-- 过滤函数：筛选场上的表侧表示的魔法卡。
 function c20765952.filter(c)
 	return c:IsFaceup() and c:IsType(TYPE_SPELL)
 end
--- 发动时的目标选择处理：从双方魔陷区选择1张表侧表示的魔法卡作为对象，不能选择此卡自身。
+-- 发动时取对象处理：检查场上是否存在除自身以外的表侧表示魔法卡，并选择1张作为对象。
 function c20765952.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	if chkc then return chkc:IsLocation(LOCATION_SZONE) and c20765952.filter(chkc) and chkc~=c end
-	-- 检查场上是否存在至少1张符合条件的表侧表示魔法卡可以作为对象。
+	-- 发动条件检查：确认场上是否存在至少1张满足filter且不是此卡自身的表侧表示魔法卡可供取对象。
 	if chk==0 then return Duel.IsExistingTarget(c20765952.filter,tp,LOCATION_SZONE,LOCATION_SZONE,1,c) end
-	-- 向当前玩家显示选择效果对象的提示信息。
+	-- 向发动玩家tp发送选择对象提示信息（"请选择效果的对象"）。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)  --"请选择效果的对象"
-	-- 让当前玩家从双方魔陷区选择1张表侧表示的魔法卡作为对象（排除自身），并登记为该效果的对象。
+	-- 让tp从双方魔法与陷阱区选择1张满足filter且不是此卡自身的卡作为本次连锁的对象。
 	Duel.SelectTarget(tp,c20765952.filter,tp,LOCATION_SZONE,LOCATION_SZONE,1,1,c)
 end
--- 效果处理：若此卡与所选对象均仍与效果关联且对象仍表侧表示，则将此卡设为所选对象的永续对象，用于持续追踪。
+-- 效果处理：若此卡与对象卡均与效果保持联系且对象仍为表侧表示，则将对象卡设为该永续陷阱的永续对象。
 function c20765952.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取本连锁效果选择的对象卡（第一张）。
+	-- 获取发动时指定的第一个对象卡。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		c:SetCardTarget(tc)
 	end
 end
--- 准备阶段伤害的触发条件：存在永续对象，且当前回合玩家为此卡控制者。
+-- 效果e2的发动条件：此卡存在永续对象且当前是此卡控制者的回合。
 function c20765952.damcon(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetHandler():GetFirstCardTarget()
-	-- 返回是否满足触发条件：存在永续对象，并且当前回合属于此卡的控制者。
+	-- 判定存在永续对象tc且当前回合玩家是此卡的控制者（注：按卡文“被选的魔法卡的控制者在自己的每次准备阶段受到500分的伤害”，此处写成了检测e:GetHandlerPlayer()即此卡控制者的回合，而非tc:GetControler()，在指定对方魔法卡时回合归属判定与卡文存在偏差）。
 	return tc and Duel.IsTurnPlayer(e:GetHandlerPlayer())
 end
--- 伤害效果的目标设定：记录对象卡控制者为受伤玩家，伤害值为500，并写入操作信息。
+-- 效果e2的target函数：指定伤害玩家对象为永续对象卡的控制者，参数为500并登记伤害操作信息。
 function c20765952.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local tc=e:GetHandler():GetFirstCardTarget()
-	-- 将连锁的对象玩家设置为对象卡的控制者。
+	-- 将本次连锁的对象玩家设为永续对象卡tc的当前控制者。
 	Duel.SetTargetPlayer(tc:GetControler())
-	-- 将连锁的对象参数设置为伤害值500。
+	-- 将本次连锁的对象参数（伤害数值）设为500。
 	Duel.SetTargetParam(500)
-	-- 设置操作信息：本连锁将造成500点效果伤害，伤害对象为对象卡的控制者。
+	-- 登记本次连锁的伤害操作信息：对tc的当前控制者造成500点效果伤害。
 	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,tc:GetControler(),500)
 end
--- 伤害效果的实际处理：从连锁信息中取得目标玩家和伤害值，对目标玩家造成效果伤害。
+-- 效果e2的处理函数：读取连锁目标玩家与伤害值并造成效果伤害。
 function c20765952.damop(e,tp,eg,ep,ev,re,r,rp)
-	-- 从当前连锁信息中取出目标玩家和伤害参数。
+	-- 从当前连锁信息中取出对象玩家p与对象参数d（伤害值500）。
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
-	-- 对目标玩家造成500点效果伤害。
+	-- 【真实脚本缺陷·YGO402】对玩家p造成d点效果伤害。问题：e2在initial_effect中漏写了e2:SetCategory(CATEGORY_DAMAGE)，仅在damtg中调用了SetOperationInfo。影响：依赖Effect:IsHasCategory(CATEGORY_DAMAGE)进行检测或筛选的效果/AI逻辑可能无法正确识别e2为伤害效果。修复：在注册e2时补充e2:SetCategory(CATEGORY_DAMAGE)。
 	Duel.Damage(p,d,REASON_EFFECT)
 end
--- 破坏触发条件：此卡未被预定破坏；存在永续对象；且该对象卡发生了离场事件。
+-- 效果e3的发动条件：此卡未处于预定被破坏状态，且存在永续对象同时离场卡片组eg中包含该对象卡。
 function c20765952.descon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsStatus(STATUS_DESTROY_CONFIRMED) then return false end
 	local tc=c:GetFirstCardTarget()
 	return tc and eg:IsContains(tc)
 end
--- 破坏效果的实际处理：当对象卡离场时，将这张魔力无力化之假面破坏。
+-- 效果e3的处理函数：永续对象离场时破坏此卡。
 function c20765952.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 以效果原因将这张卡（魔力无力化之假面）破坏。
+	-- 以效果破坏原因将此卡破坏送去墓地。
 	Duel.Destroy(e:GetHandler(),REASON_EFFECT)
 end
