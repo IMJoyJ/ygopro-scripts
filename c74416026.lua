@@ -13,65 +13,65 @@ function c74416026.initial_effect(c)
 	e1:SetOperation(c74416026.activate)
 	c:RegisterEffect(e1)
 end
--- 过滤条件：自己场上的「魔玩具」怪兽
+-- 过滤函数：筛选控制者为tp、位于主要怪兽区或额外怪兽区且属于「魔玩具」字段的卡
 function c74416026.filter(c,tp)
 	return c:IsControler(tp) and c:IsLocation(LOCATION_MZONE) and c:IsSetCard(0xad)
 end
--- 发动条件：对方发动了以自己场上的「魔玩具」怪兽为对象的效果，且该发动可以被无效
+-- ①效果发动条件：对方发动了取自己场上「魔玩具」怪兽为对象的怪兽效果或魔法·陷阱卡的发动，且该连锁发动可以被无效
 function c74416026.condition(e,tp,eg,ep,ev,re,r,rp)
 	if rp==tp or not re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then return false end
-	-- 获取当前连锁的对象卡片组
+	-- 获取连锁ev所指定的对象卡片组
 	local g=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)
 	return g and g:IsExists(c74416026.filter,1,nil,tp)
-		-- 检查该连锁的发动是否可以被无效，且该效果是怪兽效果或魔法·陷阱卡的发动
+		-- 判定连锁ev的发动可被无效，且属于怪兽效果或魔法·陷阱卡的发动（EFFECT_TYPE_ACTIVATE）
 		and Duel.IsChainNegatable(ev) and (re:IsActiveType(TYPE_MONSTER) or re:IsHasType(EFFECT_TYPE_ACTIVATE))
 end
--- 效果发动时的目标确认与操作信息设置（无效与破坏）
+-- ①效果的对象/信息函数：始终可发动，并设置无效发动与（若可破坏且有联系）破坏的操作信息
 function c74416026.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：使该发动无效
+	-- 设置本次连锁无效eg发动的操作信息（CATEGORY_NEGATE）
 	Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
 	if re:GetHandler():IsDestructable() and re:GetHandler():IsRelateToEffect(re) then
-		-- 设置操作信息：破坏该卡
+		-- 设置本次连锁破坏eg的操作信息（CATEGORY_DESTROY）
 		Duel.SetOperationInfo(0,CATEGORY_DESTROY,eg,1,0,0)
 	end
 end
--- 过滤条件：可以送去墓地，且额外卡组存在能以其为素材特殊召唤的8星以上「魔玩具」融合怪兽
+-- 过滤函数：筛选可送去墓地且送墓后额外卡组存在可当作融合召唤特殊召唤的8星以上「魔玩具」融合怪兽的卡
 function c74416026.tgfilter(c,e,tp)
-	-- 检查卡片是否能送去墓地，且额外卡组是否存在满足特殊召唤条件的怪兽
+	-- 判断c能否送去墓地，且额外卡组有能通过spfilter的对应融合怪兽
 	return c:IsAbleToGrave() and Duel.IsExistingMatchingCard(c74416026.spfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp,c)
 end
--- 过滤条件：额外卡组中可以当作融合召唤特殊召唤的8星以上「魔玩具」融合怪兽
+-- 过滤函数：筛选8星以上的「魔玩具」融合怪兽，且满足融合召唤特殊召唤条件与额外卡组格子限制
 function c74416026.spfilter(c,e,tp,tc)
 	return c:IsType(TYPE_FUSION) and c:IsLevelAbove(8) and c:IsSetCard(0xad)
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false)
-		-- 检查融合素材是否满足，且在送去墓地的怪兽离场后额外怪兽区域或主要怪兽区域有可用的空位
+		-- 检查该融合怪兽能否满足融合素材相关规则，并检查将其特殊召唤时额外卡组可用格子是否大于0（假设tc离场）
 		and c:CheckFusionMaterial() and Duel.GetLocationCountFromEx(tp,tp,tc,c)>0
 end
--- 效果处理：使发动无效并破坏，之后可选择将成为对象的1只「魔玩具」怪兽送去墓地，从额外卡组特殊召唤1只8星以上的「魔玩具」融合怪兽
+-- ①效果处理函数：无效并破坏对方卡的发动，之后可任选将1只成为对象的「魔玩具」怪兽送墓并把1只8星以上「魔玩具」融合怪兽当作融合召唤从额外卡组特殊召唤，最后注册下次自己结束阶段除外的延迟效果
 function c74416026.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁的对象中属于自己场上的「魔玩具」怪兽
+	-- 获取对方连锁的对象卡片组并过滤出其中自己场上的「魔玩具」怪兽
 	local g=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS):Filter(c74416026.filter,nil,tp)
-	-- 如果成功使发动无效，且该卡在场，则将其破坏
+	-- 无效对方连锁的发动，若对方的卡仍与该效果有联系且将其破坏成功，则继续后续处理
 	if Duel.NegateActivation(ev) and re:GetHandler():IsRelateToEffect(re) and Duel.Destroy(eg,REASON_EFFECT)~=0 then
 		local tg=g:Filter(Card.IsRelateToEffect,nil,re)
-		-- 检查是否存在可送去墓地的对象怪兽，且满足融合素材的限制条件
+		-- 检查仍与对方效果有联系的对象怪兽中是否有满足tgfilter的卡，且满足必须作为融合素材的规则限制
 		if tg:IsExists(c74416026.tgfilter,1,nil,e,tp) and aux.MustMaterialCheck(nil,tp,EFFECT_MUST_BE_FMATERIAL)
-			-- 询问玩家是否适用后续的特殊召唤效果
+			-- 询问玩家是否适用后续特殊召唤融合怪兽的效果
 			and Duel.SelectYesNo(tp,aux.Stringid(74416026,0)) then  --"是否特殊召喚？"
-			-- 中断当前效果，使后续处理与破坏不视为同时进行
+			-- 中断当前效果处理（使前后的破坏与送墓·特殊召唤视为不同时处理）
 			Duel.BreakEffect()
-			-- 提示玩家选择要送去墓地的卡
+			-- 提示自己玩家选择要送去墓地的「魔玩具」怪兽
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
 			local tc=tg:FilterSelect(tp,c74416026.tgfilter,1,1,nil,e,tp):GetFirst()
-			-- 将选择的怪兽送去墓地，若未成功送去墓地则结束处理
+			-- 将选中的「魔玩具」怪兽以效果送去墓地，若未送入墓地则结束后续处理【静态诊断YGO402真实缺陷：e1同一可选分支已设置CATEGORY_SPECIAL_SUMMON+CATEGORY_FUSION_SUMMON，但漏写了该分支执行的CATEGORY_TOGRAVE（且target未设对应送墓信息），导致依赖GetCategory检测送墓效果的卡片或AI无法识别本卡可能送墓，应在e1的SetCategory中补上CATEGORY_TOGRAVE】
 			if Duel.SendtoGrave(tc,REASON_EFFECT)==0 or not tc:IsLocation(LOCATION_GRAVE) then return end
-			-- 提示玩家选择要特殊召唤的怪兽
+			-- 提示自己玩家选择要特殊召唤的融合怪兽
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-			-- 从额外卡组选择1只满足条件的「魔玩具」融合怪兽
+			-- 从额外卡组选择1只8星以上的「魔玩具」融合怪兽
 			local sc=Duel.SelectMatchingCard(tp,c74416026.spfilter,tp,LOCATION_EXTRA,0,1,1,nil,e,tp,nil):GetFirst()
 			sc:SetMaterial(nil)
-			-- 尝试将选择的怪兽以融合召唤的形式表侧表示特殊召唤
+			-- 以融合召唤方式开始特殊召唤该怪兽（与SpecialSummonComplete配对使用）
 			if Duel.SpecialSummonStep(sc,SUMMON_TYPE_FUSION,tp,tp,false,false,POS_FACEUP) then
 				local c=e:GetHandler()
 				local fid=c:GetFieldID()
@@ -84,9 +84,9 @@ function c74416026.activate(e,tp,eg,ep,ev,re,r,rp)
 				e1:SetLabelObject(sc)
 				e1:SetCondition(c74416026.rmcon)
 				e1:SetOperation(c74416026.rmop)
-				-- 检查当前是否已经是自己的结束阶段
+				-- 判断是否正处于自己的结束阶段（如果是，则需等到再下一次自己结束阶段才除外）
 				if Duel.GetTurnPlayer()==tp and Duel.GetCurrentPhase()==PHASE_END then
-					-- 记录当前回合数和效果ID，以便在下一次自己的结束阶段进行除外处理
+					-- 将当前回合数与字段ID记录到Label中，以便rmcon跳过本回合结束阶段并在下次自己结束阶段触发
 					e1:SetLabel(Duel.GetTurnCount(),fid)
 					e1:SetReset(RESET_PHASE+PHASE_END+RESET_SELF_TURN,2)
 					sc:RegisterFlagEffect(74416026,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END+RESET_SELF_TURN,0,2,fid)
@@ -95,25 +95,25 @@ function c74416026.activate(e,tp,eg,ep,ev,re,r,rp)
 					e1:SetReset(RESET_PHASE+PHASE_END+RESET_SELF_TURN)
 					sc:RegisterFlagEffect(74416026,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END+RESET_SELF_TURN,0,1,fid)
 				end
-				-- 注册用于在结束阶段除外该怪兽的延迟效果
+				-- 将负责在下次自己结束阶段除外该融合怪兽的延迟效果注册给玩家tp
 				Duel.RegisterEffect(e1,tp)
-				-- 完成特殊召唤的最终处理
+				-- 完成本次特殊召唤流程并触发相关召唤成功时点
 				Duel.SpecialSummonComplete()
 				sc:CompleteProcedure()
 			end
 		end
 	end
 end
--- 延迟除外效果的触发条件：在下一次自己的结束阶段
+-- 延迟除外效果的条件函数：在自己结束阶段、非记录的当回合且怪兽仍带有对应fid标记时成立
 function c74416026.rmcon(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetLabelObject()
 	local turn,fid=e:GetLabel()
-	-- 确认当前是自己的回合、不是特殊召唤的那个回合，且怪兽仍带有正确的标记
+	-- 检查当前是否为自己回合、回合数不等于记录的回合数且目标怪兽仍带有对应的FieldID标记
 	return Duel.GetTurnPlayer()==tp and Duel.GetTurnCount()~=turn and tc:GetFlagEffectLabel(74416026)==fid
 end
--- 延迟除外效果的执行操作：将怪兽除外
+-- 延迟除外效果的处理函数：将记录的融合怪兽表侧除外
 function c74416026.rmop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetLabelObject()
-	-- 将目标怪兽表侧表示除外
+	-- 将该融合怪兽以效果表侧表示除外
 	Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)
 end

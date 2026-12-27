@@ -5,7 +5,7 @@
 -- ②：从手卡丢弃1张「无尽机关 银星系统」才能发动。对方场上的卡全部破坏。
 -- ③：这张卡装备中的场合才能发动。这张卡特殊召唤。那之后，这张卡装备过的怪兽当作装备卡使用给这张卡装备。
 function c75290703.initial_effect(c)
-	-- ①：以自己墓地最多3只「兽带斗神」怪兽为对象才能发动。这张卡从手卡特殊召唤，作为对象的怪兽当作装备卡使用给这张卡装备。
+	-- ①：以自己墓地最多3只「兽带斗神」怪兽为对象才能发动。这张卡从手卡特殊召唤，作为对象的怪兽当作装备卡使用给这张卡装备。（注意：eqfilter漏写not c:IsForbidden()校验）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(75290703,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -39,53 +39,53 @@ function c75290703.initial_effect(c)
 	e3:SetOperation(c75290703.spop2)
 	c:RegisterEffect(e3)
 end
--- 装备对象的筛选条件：是「兽带斗神」怪兽，且在自己场上不存在同名卡（满足装备魔陷区的唯一性要求）。
+-- 过滤自己墓地中满足唯一性检查的「兽带斗神」怪兽。[真实缺陷/YGO382] 缺少not c:IsForbidden()校验，导致被禁止令宣言的怪兽仍可被选为对象并通过Duel.Equip置入场上（违反禁止令裁定fid=14185/14310）。
 function c75290703.eqfilter(c,tp)
 	return c:IsSetCard(0x179) and c:IsType(TYPE_MONSTER) and c:CheckUniqueOnField(tp)
 end
--- ①效果的目标处理：先确认可装备的合法对象在墓地，然后检查发动条件（怪兽区和魔陷区均有空格、墓地存在可装备的「兽带斗神」怪兽、这张卡可以特殊召唤）。
+-- ①效果的发动检测与取对象函数：校验对象转移合法性，检查自己怪兽区与魔陷区空位、墓地是否有合法目标及自身能否特召，然后选择最多3只（受魔陷区空位限制）墓地「兽带斗神」怪兽为对象。
 function c75290703.sptg1(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and c75290703.eqfilter(chkc,tp) and chkc:IsControler(tp) end
-	-- 获取自己魔法与陷阱区域当前可用的空位数，作为可装备数量的上限。
+	-- 获取自己魔法与陷阱区域当前的可用空位数。
 	local ft=Duel.GetLocationCount(tp,LOCATION_SZONE)
-	-- 效果可发动性检查：自己的主要怪兽区域和魔法与陷阱区域都必须至少有1个空格。
+	-- 发动合法性检查：确认自己怪兽区与魔陷区均至少有1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and ft>0
-		-- 效果可发动性检查：确认自己墓地存在至少1只可以成为效果对象的「兽带斗神」怪兽。
+		-- 并且确认自己墓地至少存在1只可作为对象的「兽带斗神」怪兽。
 		and Duel.IsExistingTarget(c75290703.eqfilter,tp,LOCATION_GRAVE,0,1,nil,tp)
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
 	if ft>3 then ft=3 end
-	-- 向玩家发送「请选择要装备的卡」的选择提示。
+	-- 向发动方显示提示信息“请选择要装备的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 以自己墓地的1～ft只「兽带斗神」怪兽为对象（数量上限为魔陷区空格数），并设为效果对象。
+	-- 让发动方从自己墓地选择1至ft（最多3）只满足eqfilter的「兽带斗神」怪兽作为对象。
 	local sg=Duel.SelectTarget(tp,c75290703.eqfilter,tp,LOCATION_GRAVE,0,1,ft,nil,tp)
-	-- 设置操作信息：本次连锁涉及让墓地的对象卡离开墓地（用于王家长眠之谷等效果的检测）。
+	-- 设置操作信息：预计有#sg张卡离开墓地。
 	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,sg,#sg,0,0)
-	-- 设置操作信息：本次连锁将把手卡的这张卡特殊召唤1只。
+	-- 设置操作信息：预计将手卡的这张卡特殊召唤。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ①效果的处理：这张卡从手卡特殊召唤成功时，把作为对象的「兽带斗神」怪兽当作装备卡使用给这张卡装备，并给它们附加只能装备给这张卡的装备限制。
+-- ①效果的处理函数：将自身从手卡特殊召唤后，将仍与效果关联的对象怪兽（受魔陷区空位限制）当作装备卡使用装备给自身并赋予装备限制效果。
 function c75290703.spop1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 确认自己的主要怪兽区域有空格，且这张卡仍是当前连锁的效果处理对象。
+	-- 处理时再次确认自己怪兽区有空位且自身仍与效果关联。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and c:IsRelateToEffect(e)
-		-- 将这张卡以表侧表示特殊召唤到自己场上，并确认特殊召唤成功。
+		-- 将自身以表侧表示从手卡特殊召唤到自己场上，并确认特召成功。
 		and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 取得当前连锁的对象卡片组，过滤出仍与效果相关联的卡。
+		-- 获取本次连锁的所有对象卡并过滤出仍与效果关联的卡。
 		local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
-		-- 获取自己魔法与陷阱区域当前可用的空位数，决定实际能装备的怪兽数量。
+		-- 重新获取自己魔法与陷阱区域当前的可用空位数。
 		local ft=Duel.GetLocationCount(tp,LOCATION_SZONE)
 		if ft<=0 then return end
 		if g:GetCount()>ft then
-			-- 当对象数量超过魔陷区空格数时，提示玩家选择要装备的卡，从中选出ft只。
+			-- 若对象数量超过当前可用魔陷区空位，则提示发动方选择要装备的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
 			g=g:Select(tp,ft,ft,nil)
 		end
 		if g:GetCount()>0 then
 			local tc=g:GetFirst()
 			while tc do
-				-- 把对象怪兽以装备卡的形式装备到这张卡上（分步装备处理）。
+				-- 将对象怪兽tc当作装备卡使用装备给自身c（is_step=true分步装备，后续需调用Duel.EquipComplete）。[真实缺陷/YGO382] 经ocgcore源码operations.cpp field::equip核实，引擎底层与CheckEquipTarget均不检查STATUS_FORBIDDEN，因eqfilter缺少not c:IsForbidden()校验，受禁止令宣言的墓地怪兽会被非法作为装备卡置入场上，违背禁止令裁定fid=14185/14310。
 				Duel.Equip(tp,tc,c,true,true)
-				-- 作为对象的怪兽当作装备卡使用给这张卡装备（装备限制：只能给这张卡装备）。
+				-- 为装备卡tc注册装备限制效果，限定其只能装备给这张卡（Owner）。
 				local e1=Effect.CreateEffect(c)
 				e1:SetType(EFFECT_TYPE_SINGLE)
 				e1:SetProperty(EFFECT_FLAG_OWNER_RELATE)
@@ -95,67 +95,67 @@ function c75290703.spop1(e,tp,eg,ep,ev,re,r,rp)
 				tc:RegisterEffect(e1)
 				tc=g:GetNext()
 			end
-			-- 完成分步装备流程，触发装备完成的相关时点。
+			-- 完成所有分步装备操作，统一触发相关时点。
 			Duel.EquipComplete()
 		end
 	end
 end
--- 装备限制条件：该装备卡只能装备给这张卡本身（即只能给「兽带斗神·非正规轩辕十四」装备）。
+-- 装备限制判定函数：仅当被装备怪兽c就是此效果的持有者（Owner）时返回true。
 function c75290703.eqlimit(e,c)
 	return e:GetOwner()==c
 end
--- 作为cost丢弃的手卡的筛选条件：是「无尽机关 银星系统」且可以被丢弃。
+-- 过滤手卡中可以丢弃的「无尽机关 银星系统」（21887075）。
 function c75290703.cfilter(c)
 	return c:IsCode(21887075) and c:IsDiscardable()
 end
--- ②效果的cost处理：确认手卡存在可丢弃的「无尽机关 银星系统」，并将其丢弃1张作为发动代价。
+-- ②效果的代价函数：检查手卡是否有可丢弃的「无尽机关 银星系统」并将其丢弃。
 function c75290703.descost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动代价检查：确认自己手卡存在至少1张可丢弃的「无尽机关 银星系统」。
+	-- 代价合法性检查：确认手卡至少有1张满足cfilter的「无尽机关 银星系统」。
 	if chk==0 then return Duel.IsExistingMatchingCard(c75290703.cfilter,tp,LOCATION_HAND,0,1,nil) end
-	-- 让玩家选择1张「无尽机关 银星系统」从手卡丢弃，作为效果发动的代价。
+	-- 让发动方从手卡丢弃1张「无尽机关 银星系统」作为发动代价。
 	Duel.DiscardHand(tp,c75290703.cfilter,1,1,REASON_COST+REASON_DISCARD)
 end
--- ②效果的目标处理：检查对方场上存在卡即可发动，设置操作信息为将对方场上的卡全部破坏。
+-- ②效果的发动检测函数：检查对方场上是否存在至少1张卡，提示对方并设置破坏全部对方场上卡的操作信息。
 function c75290703.destg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 效果可发动性检查：确认对方场上存在至少1张卡。
+	-- 发动合法性检查：确认对方场上至少存在1张卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(aux.TRUE,tp,0,LOCATION_ONFIELD,1,nil) end
-	-- 向对方玩家提示我方选择了什么效果（显示效果描述「对方场上的卡全部破坏」）。
+	-- 向对方玩家提示发动方选择了②效果。
 	Duel.Hint(HINT_OPSELECTED,1-tp,e:GetDescription())
-	-- 取得对方场上全部卡作为预计要破坏的卡组。
+	-- 获取对方场上的全部卡片组。
 	local g=Duel.GetMatchingGroup(aux.TRUE,tp,0,LOCATION_ONFIELD,nil)
-	-- 设置操作信息：本次连锁将破坏对方场上全部卡，数量为对方场上卡的数量。
+	-- 设置操作信息：预计破坏对方场上的全部卡。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,g:GetCount(),0,0)
 end
--- ②效果的处理：把对方场上的卡全部破坏。
+-- ②效果的处理函数：获取对方场上的全部卡并全部破坏。
 function c75290703.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时重新取得对方场上当前的全部卡。
+	-- 重新获取对方场上的全部卡片组。
 	local g=Duel.GetMatchingGroup(aux.TRUE,tp,0,LOCATION_ONFIELD,nil)
-	-- 以效果原因将对方场上的卡全部破坏。
+	-- 以效果破坏对方场上的全部卡。
 	Duel.Destroy(g,REASON_EFFECT)
 end
--- ③效果的发动条件：这张卡作为装备卡装备中的场合（存在被这张卡装备的怪兽）。
+-- ③效果的发动条件函数：确认这张卡目前正处于作为装备卡装备着的状态（存在装备对象）。
 function c75290703.spcon2(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetEquipTarget()
 end
--- ③效果的目标处理：确认自己主要怪兽区域有空格且这张卡可以特殊召唤。
+-- ③效果的发动检测函数：检查自己怪兽区是否有空位且这张卡能否从魔陷区特殊召唤，并设置特召操作信息。
 function c75290703.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 效果可发动性检查：自己的主要怪兽区域必须至少有1个空格。
+	-- 发动合法性检查：确认自己怪兽区至少有1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置操作信息：本次连锁将把装备中的这张卡特殊召唤1只。
+	-- 设置操作信息：预计将这张卡特殊召唤。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ③效果的处理：这张卡特殊召唤成功时，中断处理时点，把那之后把这张卡装备过的怪兽当作装备卡使用给这张卡装备，并附加只能装备给这张卡的装备限制。
+-- ③效果的处理函数：记录当前装备对象tc，特殊召唤自身成功后中断效果，将tc当作装备卡装备给自身并赋予装备限制效果。
 function c75290703.spop2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local tc=c:GetEquipTarget()
-	-- 确认这张卡仍与效果关联且特殊召唤成功，并且存在这张卡装备过的怪兽。
+	-- 确认自身仍与效果关联、成功特殊召唤到自己场上，且此前记录的装备对象tc存在。
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 and tc then
-		-- 中断当前效果处理，使之后的装备处理视为不同时处理（对应原文的「那之后」）。
+		-- 中断当前效果处理，使自身特殊召唤与重新装备tc视为不同时处理。
 		Duel.BreakEffect()
-		-- 把这张卡装备过的怪兽以装备卡的形式装备到这张卡上（保持其原表示形式）。
+		-- 将之前装备过的怪兽tc当作装备卡使用装备给自身c（保持其原表示形式参数up=false）。
 		Duel.Equip(tp,tc,c,false)
-		-- 那之后，这张卡装备过的怪兽当作装备卡使用给这张卡装备（装备限制：只能给这张卡装备）。
+		-- 为被当作装备卡的tc注册装备限制效果，限定其只能装备给这张卡（Owner）。
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetProperty(EFFECT_FLAG_OWNER_RELATE)

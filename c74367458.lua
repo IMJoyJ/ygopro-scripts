@@ -2,7 +2,7 @@
 -- 效果：
 -- 当自己场上存在「蝶之短剑-回音」时才能召唤·反转召唤·特殊召唤。这张卡召唤·特殊召唤成功时，可以从自己的墓地里选择1张装备魔法卡装备在这张卡身上。
 function c74367458.initial_effect(c)
-	-- 当自己场上存在「蝶之短剑-回音」时才能召唤·反转召唤……
+	-- 当自己场上存在「蝶之短剑-回音」时才能召唤·反转召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
 	e1:SetType(EFFECT_TYPE_SINGLE)
@@ -12,7 +12,7 @@ function c74367458.initial_effect(c)
 	local e2=e1:Clone()
 	e2:SetCode(EFFECT_CANNOT_FLIP_SUMMON)
 	c:RegisterEffect(e2)
-	-- ……特殊召唤。
+	-- 当自己场上存在「蝶之短剑-回音」时才能特殊召唤。
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_SINGLE)
 	e3:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
@@ -32,45 +32,45 @@ function c74367458.initial_effect(c)
 	e5:SetCode(EVENT_SPSUMMON_SUCCESS)
 	c:RegisterEffect(e5)
 end
--- 过滤函数：检查卡片是否为表侧表示的「蝶之短剑-回音」
+-- 定义存在检查过滤函数：判断是否为表侧表示的「蝶之短剑-回音」（69243953）。
 function c74367458.cfilter(c)
 	return c:IsFaceup() and c:IsCode(69243953)
 end
--- 召唤·反转召唤限制的条件函数：自己场上不存在「蝶之短剑-回音」时，不能召唤·反转召唤
+-- 定义不能召唤/反转召唤的条件函数：若自己场上不存在表侧的「蝶之短剑-回音」则返回true（即禁止召唤·反转召唤）。
 function c74367458.sumcon(e)
-	-- 检查自己场上是否不存在表侧表示的「蝶之短剑-回音」
+	-- 检查自己场上（LOCATION_ONFIELD）是否不存在表侧的「蝶之短剑-回音」。
 	return not Duel.IsExistingMatchingCard(c74367458.cfilter,e:GetHandlerPlayer(),LOCATION_ONFIELD,0,1,nil)
 end
--- 特殊召唤限制的条件函数：只有在自己场上存在「蝶之短剑-回音」时才能特殊召唤
+-- 定义特殊召唤限制函数：仅当特殊召唤执行者sp的场上存在表侧「蝶之短剑-回音」时允许特殊召唤。
 function c74367458.sumlimit(e,se,sp,st,pos,tp)
-	-- 检查特殊召唤时自己场上是否存在表侧表示的「蝶之短剑-回音」
+	-- 检查玩家sp场上是否存在表侧的「蝶之短剑-回音」。
 	return Duel.IsExistingMatchingCard(c74367458.cfilter,sp,LOCATION_ONFIELD,0,1,nil)
 end
--- 过滤函数：检查卡片是否为可以装备给当前怪兽的装备魔法卡
+-- 定义装备魔法过滤函数：需为装备魔法（TYPE_EQUIP）且能正确装备给目标ec（注：漏检not c:IsForbidden()，见第56行缺陷说明）。
 function c74367458.filter(c,ec)
 	return c:IsType(TYPE_EQUIP) and c:CheckEquipTarget(ec)
 end
--- 效果的发动准备与目标选择函数：检查魔法与陷阱区域空位及墓地中是否存在可装备的装备魔法卡，并选择对象
+-- 定义装备效果的target函数：校验转对象合法性，确认自己魔陷区有空位且墓地存在可装备给本卡的装备魔法。
 function c74367458.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c74367458.filter(chkc,e:GetHandler()) end
-	-- 在效果发动阶段，检查自己场上的魔法与陷阱区域是否有空位
+	-- 检查自己魔法·陷阱区（LOCATION_SZONE）是否至少有1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 在效果发动阶段，检查自己墓地是否存在可以装备给这张卡的装备魔法卡
+		-- 检查自己墓地是否存在至少1张满足filter（可装备给本卡）的装备魔法对象。
 		and Duel.IsExistingTarget(c74367458.filter,tp,LOCATION_GRAVE,0,1,nil,e:GetHandler()) end
-	-- 给玩家发送提示信息，提示选择要装备的卡
+	-- 向自己发送选择提示：请选择要装备的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选择自己墓地中1张符合条件的装备魔法卡作为效果的对象
+	-- 从自己墓地选择1张满足filter的装备魔法卡作为对象。
 	local g=Duel.SelectTarget(tp,c74367458.filter,tp,LOCATION_GRAVE,0,1,1,nil,e:GetHandler())
-	-- 设置当前连锁的操作信息，表示该效果包含“卡片离开墓地”的操作
+	-- 设置操作信息：预计操作离开墓地的卡g（1张）。
 	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,g,1,0,0)
 end
--- 效果的实际处理函数：将选择的装备魔法卡装备给这张卡
+-- 定义装备效果的处理函数：若对象卡仍与效果相关，则将其装备到本卡上。
 function c74367458.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取在发动阶段选择的作为效果对象的装备魔法卡
+	-- 获取发动时指定的第1个装备魔法对象tc。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将选择的装备魔法卡作为装备卡装备给这张卡
+		-- [真实脚本缺陷/YGO382] 将场外（墓地）装备魔法tc经Duel.Equip置入场上装备给c，但c74367458.filter（第42行）与本行均缺少not c:IsForbidden()校验。经核查ocgcore/operations.cpp第1364行field::equip与CheckEquipTarget均不检查STATUS_FORBIDDEN，违背禁止令相关裁定（fid=14185/14310），会导致受禁止令宣言的装备魔法仍被非法装备置入场上。应在filter中补充and not c:IsForbidden()。
 		Duel.Equip(tp,tc,c)
 	end
 end
