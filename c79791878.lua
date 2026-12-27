@@ -5,9 +5,9 @@
 -- ②：自己主要阶段才能发动。除「光之黄金柜」外的有「光之黄金柜」的卡名记述的1张卡从卡组加入手卡。
 -- ③：对方从墓地把怪兽特殊召唤的场合，从手卡丢弃1张魔法卡，以那之内的1只为对象才能发动。那只怪兽送去墓地。
 local s,id,o=GetID()
--- 初始化函数，用于定义并注册卡片的所有效果
+-- 初始化「光之黄金柜」：登记卡名记述代码，注册发动空效果e1、怪兽效破抗性e2、检索起动效果e3、墓地特召触发送墓效果e4及合并延迟事件监听。
 function s.initial_effect(c)
-	-- 将「光之黄金柜」的卡片密码注册到该卡的关联卡片列表中，以便其他卡片检测
+	-- 登记本卡文本记述了「光之黄金柜」（79791878）的卡名。
 	aux.AddCodeList(c,79791878)
 	-- 永续魔陷/场地卡通用的“允许发动”空效果，无此效果则无法发动
 	local e1=Effect.CreateEffect(c)
@@ -22,7 +22,7 @@ function s.initial_effect(c)
 	e2:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
 	e2:SetValue(s.indesval)
 	c:RegisterEffect(e2)
-	-- ②：自己主要阶段才能发动。除「光之黄金柜」外的有「光之黄金柜」的卡名记述的1张卡从卡组加入手卡。
+	-- 这个卡名的②③的效果1回合各能使用1次。②：自己主要阶段才能发动。除「光之黄金柜」外的1张有「光之黄金柜」的卡名记述的卡从卡组加入手卡。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,0))  --"检索"
 	e3:SetCategory(CATEGORY_SEARCH+CATEGORY_TOHAND)
@@ -32,7 +32,7 @@ function s.initial_effect(c)
 	e3:SetTarget(s.srtg)
 	e3:SetOperation(s.srop)
 	c:RegisterEffect(e3)
-	-- ③：对方从墓地把怪兽特殊召唤的场合，从手卡丢弃1张魔法卡，以那之内的1只为对象才能发动。那只怪兽送去墓地。
+	-- 这个卡名的②③的效果1回合各能使用1次。③：对方从墓地把怪兽特殊召唤的场合，从手卡丢弃1张魔法卡，以那之内的1只为对象才能发动。那只怪兽送去墓地。【脚本缺陷】e4 漏写了 SetCategory(CATEGORY_TOGRAVE)。
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(id,1))  --"送去墓地"
 	e4:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
@@ -45,84 +45,84 @@ function s.initial_effect(c)
 	e4:SetTarget(s.gytg)
 	e4:SetOperation(s.gyop)
 	c:RegisterEffect(e4)
-	-- 注册一个合并延迟事件，用于将同一时点内发生的多只怪兽特殊召唤事件合并为单次自定义事件触发
+	-- 为本卡注册基于特殊召唤成功事件的合并延迟自定义事件（EVENT_CUSTOM+id），避免同一连锁内多次特召导致③效果重复触发。
 	aux.RegisterMergedDelayedEvent(c,id,EVENT_SPSUMMON_SUCCESS)
 end
--- 破坏抗性效果的过滤函数，判定破坏源是否为怪兽的效果
+-- 效破抗性判定函数：仅当破坏来源为怪兽效果时返回true。
 function s.indesval(e,re)
 	return re:IsActiveType(TYPE_MONSTER)
 end
--- 检索效果的过滤函数，筛选卡组中除「光之黄金柜」以外、记述了「光之黄金柜」卡名且能加入手牌的卡片
+-- 检索筛选函数：判断卡片是否记述了「光之黄金柜」卡名、可加入手卡且不是「光之黄金柜」自身。
 function s.srfilter(c)
-	-- 判定卡片是否记述了「光之黄金柜」卡名、可以加入手牌，且卡名不等于「光之黄金柜」
+	-- 检查卡片文本是否记载卡号id、能否加入手卡且卡名不为id。
 	return aux.IsCodeListed(c,id) and c:IsAbleToHand() and not c:IsCode(id)
 end
--- 效果②（检索效果）的发动准备与合法性检测函数
+-- ②效果的发动检测与信息登记：确认卡组有满足srfilter的卡并登记从卡组加入手卡的CATEGORY_TOHAND操作信息。
 function s.srtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 步骤0：检测自己卡组中是否存在至少1张满足检索条件的卡片
+	-- 校验自己卡组是否存在至少1张符合检索条件的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.srfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置连锁处理的操作信息，表示该效果会从卡组将1张卡加入手牌
+	-- 登记从自己卡组将1张卡加入手卡（CATEGORY_TOHAND）的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果②（检索效果）的效果处理函数
+-- ②效果结算：从自己卡组选择1张满足条件的卡加入手卡并给对方确认。
 function s.srop(e,tp,eg,ep,ev,re,r,rp)
-	-- 给发动效果的玩家发送提示信息，提示其选择要加入手牌的卡片
+	-- 向控制者发送“请选择要加入手牌的卡”的提示。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组中选择1张满足检索条件的卡片
+	-- 让控制者从自己卡组选择1张满足srfilter条件的卡。
 	local g=Duel.SelectMatchingCard(tp,s.srfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选择的卡片因效果加入玩家手牌
+		-- 以效果原因将选中的卡加入控制者手卡。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 让对方玩家确认加入手牌的卡片
+		-- 向对方玩家展示刚刚检索加入手卡的卡。
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 效果③的触发条件过滤函数，筛选由对方从墓地特殊召唤成功、且能送去墓地的怪兽
+-- 筛选函数：判断卡片是否由对方从墓地特殊召唤、可被送去墓地且原本种类为怪兽。
 function s.gyfilter(c,tp)
 	return c:IsSummonLocation(LOCATION_GRAVE) and c:IsSummonPlayer(1-tp) and c:IsAbleToGrave() and bit.band(c:GetOriginalType(),TYPE_MONSTER)~=0
 end
--- 效果③的发动条件函数，判定特殊召唤成功的卡片中是否存在满足条件的怪兽
+-- ③效果发动条件：检查事件卡片组eg中是否存在至少1张满足gyfilter条件的怪兽。
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(s.gyfilter,1,nil,tp)
 end
--- 效果③的手牌Cost过滤函数，筛选手牌中可以丢弃的魔法卡
+-- 代价筛选函数：判断卡片是否为可丢弃的魔法卡。
 function s.disfilter(c)
 	return c:IsType(TYPE_SPELL) and c:IsDiscardable()
 end
--- 效果③的发动代价（Cost）处理函数
+-- ③效果代价：确认手卡存在可丢弃的魔法卡并在发动时丢弃1张。
 function s.gycost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 步骤0：检测自己手牌中是否存在至少1张可以丢弃的魔法卡
+	-- 校验自己手卡是否存在至少1张满足disfilter条件的魔法卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.disfilter,tp,LOCATION_HAND,0,1,nil) end
-	-- 让玩家选择并丢弃1张手牌中的魔法卡作为发动的代价
+	-- 以代价和丢弃原因让控制者从手卡选择并丢弃1张魔法卡。
 	Duel.DiscardHand(tp,s.disfilter,1,1,REASON_COST+REASON_DISCARD)
 end
--- 效果③（送去墓地）的目标选择与合法性检测函数
+-- ③效果对象选择与信息登记：筛选eg中符合条件的怪兽作为可选对象（仅1只时自动设为对象，多只时手动选择1只），并登记CATEGORY_TOGRAVE操作信息。
 function s.gytg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local g=eg:Filter(s.gyfilter,nil,tp)
-	-- 判定成为效果对象的目标是否仍在怪兽区，且属于本次特殊召唤的怪兽组
+	-- 对象转移校验：确认chkc位于怪兽区且属于满足gyfilter条件的卡片组g。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and aux.IsInGroup(chkc,g) end
-	-- 步骤0：检测场上是否存在至少1个符合条件的、可作为效果对象的怪兽
+	-- 校验场上怪兽区是否存在至少1张属于g且可成为对象的怪兽。
 	if chk==0 then return Duel.IsExistingTarget(aux.IsInGroup,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil,g) end
 	local sg
 	if g:GetCount()==1 then
 		sg=g:Clone()
-		-- 将唯一符合条件的怪兽直接设为当前连锁的效果对象
+		-- 当符合条件的怪兽只有1只时，直接将该怪兽设为本次效果的对象。
 		Duel.SetTargetCard(sg)
 	else
-		-- 给发动效果的玩家发送提示信息，提示其选择要送去墓地的卡片
+		-- 向控制者发送“请选择要送去墓地的卡”的提示。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-		-- 让玩家从符合条件的怪兽中选择1只作为效果对象
+		-- 当符合条件的怪兽有多只时，让控制者从其中选择1只作为效果对象。
 		sg=Duel.SelectTarget(tp,aux.IsInGroup,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil,g)
 	end
-	-- 设置连锁处理的操作信息，表示该效果会将选中的1只怪兽送去墓地
+	-- 登记将对象怪兽1只送去墓地（CATEGORY_TOGRAVE）的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,sg,1,0,0)
 end
--- 效果③（送去墓地）的效果处理函数
+-- ③效果结算：获取对象怪兽，若其仍与效果有联系则以效果原因送去墓地。
 function s.gyop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中被选为效果对象的目标怪兽
+	-- 获取本次连锁指定的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将目标怪兽因效果送去墓地
+		-- 以效果原因将对象怪兽送去墓地。【脚本缺陷 YGO402】效果 e4 的初始化漏写了 e4:SetCategory(CATEGORY_TOGRAVE)，尽管 gytg 已调用 SetOperationInfo 登记 CATEGORY_TOGRAVE，缺少 SetCategory 仍会导致依赖 Effect:IsHasCategory 判定的场景漏判，应在 initial_effect 中补充 e4:SetCategory(CATEGORY_TOGRAVE)。
 		Duel.SendtoGrave(tc,REASON_EFFECT)
 	end
 end

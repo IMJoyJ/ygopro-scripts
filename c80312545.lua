@@ -5,9 +5,9 @@
 -- ②：1回合1次，丢弃1张手卡才能发动。从自己墓地把1只攻击力和守备力是0的恶魔族怪兽特殊召唤。
 -- ③：1回合1次，自己场上有10星怪兽存在的场合才能发动。从自己墓地把1张永续魔法卡加入手卡。
 function c80312545.initial_effect(c)
-	-- 注册卡片效果中记述了「神炎皇 乌利亚」、「降雷皇 哈蒙」、「幻魔皇 拉比艾尔」的卡片密码
+	-- 登记卡片文本中记载了「神炎皇 乌利亚」(6007213)、「降雷皇 哈蒙」(32491822)、「幻魔皇 拉比艾尔」(69890967)的卡名
 	aux.AddCodeList(c,6007213,32491822,69890967)
-	-- ①：作为这张卡的发动时的效果处理，把「神炎皇 乌利亚」「降雷皇 哈蒙」「幻魔皇 拉比艾尔」的其中1只或者有那其中任意种的卡名记述的1只怪兽从卡组加入手卡。
+	-- 这个卡名的卡在1回合只能发动1张。①：作为这张卡的发动时的效果处理，把「神炎皇 乌利亚」「降雷皇 哈蒙」「幻魔皇 拉比艾尔」的其中1只或者有那其中任意种的卡名记述的1只怪兽从卡组加入手卡。
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -27,105 +27,106 @@ function c80312545.initial_effect(c)
 	e2:SetTarget(c80312545.sptg)
 	e2:SetOperation(c80312545.spop)
 	c:RegisterEffect(e2)
-	-- ③：1回合1次，自己场上有10星怪兽存在的场合才能发动。从自己墓地把1张永续魔法卡加入手卡。
+	-- ③：1回合1次，自己场上有10星怪兽存在的场合才能发动。从自己墓地把1张永续魔法卡加入手卡。（【缺陷】第33行误将e3:SetCondition(c80312545.thcon)写成了e3:SetCost(c80312545.thcon)）
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(80312545,1))  --"墓地回收"
 	e3:SetCategory(CATEGORY_TOHAND)
 	e3:SetType(EFFECT_TYPE_IGNITION)
 	e3:SetRange(LOCATION_SZONE)
 	e3:SetCountLimit(1)
+	-- 【缺陷/YGO366】真实脚本缺陷：误将SetCondition写成SetCost，把无chk形参(<9参)且无任何代价支付动作的纯条件函数c80312545.thcon注册为了e3的cost。这导致发动阶段thcon会被当作cost反复调用（忽略chk参数且返回布尔值），并绕过了引擎对Condition的正常语义与校验流程。正确写法应改为：e3:SetCondition(c80312545.thcon)
 	e3:SetCost(c80312545.thcon)
 	e3:SetTarget(c80312545.thtg)
 	e3:SetOperation(c80312545.thop)
 	c:RegisterEffect(e3)
 end
--- 过滤卡组中「神炎皇 乌利亚」、「降雷皇 哈蒙」、「幻魔皇 拉比艾尔」或记述了这三者任意卡名的怪兽，且能加入手卡
+-- 定义检索过滤函数filter：筛选三幻魔本体或文本记载了任意一种三幻魔卡名的怪兽且可加入手卡
 function c80312545.filter(c)
 	return (c:IsCode(6007213,32491822,69890967)
-		-- 或者是记述了这三张卡中任意卡名的怪兽，且可以加入手卡
+		-- 检查卡片是否记载了「神炎皇 乌利亚」「降雷皇 哈蒙」「幻魔皇 拉比艾尔」中任意一种的卡名、属于怪兽卡且可加入手卡
 		or ((aux.IsCodeListed(c,6007213) or aux.IsCodeListed(c,32491822) or aux.IsCodeListed(c,69890967)) and c:IsType(TYPE_MONSTER))) and c:IsAbleToHand()
 end
--- 效果①（卡片发动时效果处理）的靶向/发动准备函数
+-- ①效果的target函数target：检查卡组是否存在满足filter条件的卡并登记加入手卡操作信息
 function c80312545.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查卡组中是否存在满足检索条件的卡
+	-- 检查自己卡组中是否存在至少1张满足filter条件的卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c80312545.filter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置连锁信息，表示该效果包含从卡组将1张卡加入手卡的操作
+	-- 登记CATEGORY_TOHAND操作信息，预计从自己卡组将1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果①（卡片发动时效果处理）的执行函数
+-- ①效果的operation函数activate：从卡组选择1张满足filter条件的卡加入手卡并向对方展示
 function c80312545.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要加入手卡的卡
+	-- 向玩家tp发送提示消息，要求选择要加入手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组选择1张满足过滤条件的卡
+	-- 从自己卡组选择1张满足filter条件的卡
 	local g=Duel.SelectMatchingCard(tp,c80312545.filter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡因效果加入手卡
+		-- 将选中的卡g以效果加入自己手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 让对方玩家确认加入手卡的卡
+		-- 向对方展示加入手卡的卡g
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 效果②的发动代价（Cost）函数
+-- ②效果的cost函数spcost：检查手卡是否存在可丢弃的卡并在发动时丢弃1张手卡作为代价
 function c80312545.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查手卡中是否存在可以丢弃的卡
+	-- 检查自己手卡是否存在至少1张可被丢弃的卡
 	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsDiscardable,tp,LOCATION_HAND,0,1,nil) end
-	-- 丢弃1张手卡作为发动代价
+	-- 让玩家tp选择1张手卡以代价丢弃(REASON_COST+REASON_DISCARD)
 	Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_COST+REASON_DISCARD)
 end
--- 过滤墓地中攻击力和守备力是0的恶魔族怪兽，且可以特殊召唤
+-- ②效果的spfilter：筛选攻击力0、守备力0、恶魔族且可被本效果特殊召唤的怪兽
 function c80312545.spfilter(c,e,tp)
 	return c:IsAttack(0) and c:IsDefense(0) and c:IsRace(RACE_FIEND) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果②的靶向/发动准备函数
+-- ②效果的target函数sptg：检查自己怪兽区空位及墓地是否存在满足spfilter条件的怪兽并登记操作信息
 function c80312545.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否有空余的怪兽区域，且墓地中是否存在满足特殊召唤条件的怪兽
+	-- 检查自己主要怪兽区有空位且墓地中存在至少1只满足spfilter条件的可特召怪兽
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and Duel.IsExistingMatchingCard(c80312545.spfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 设置连锁信息，表示该效果包含从墓地特殊召唤1只怪兽的操作
+	-- 登记CATEGORY_SPECIAL_SUMMON操作信息，预计从自己墓地特殊召唤1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_GRAVE)
 end
--- 效果②的执行函数
+-- ②效果的operation函数spop：从自己墓地选择1只攻守皆0的恶魔族怪兽（经过王家长眠之谷过滤）特殊召唤
 function c80312545.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查怪兽区域是否已满，若满则不处理
+	-- 结算时若自己怪兽区已无空位则中止处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 提示玩家选择要特殊召唤的怪兽
+	-- 向玩家tp发送提示消息，要求选择要特殊召唤的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从墓地选择1只满足条件的怪兽（受王家长眠之谷影响）
+	-- 从自己墓地选择1只满足spfilter且受王家长眠之谷过滤后的怪兽
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c80312545.spfilter),tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧表示特殊召唤
+		-- 将选中的怪兽g以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 过滤场上表侧表示存在的10星怪兽
+-- 定义条件过滤函数ffilter：筛选表侧表示且等级为10的怪兽
 function c80312545.ffilter(c)
 	return c:IsFaceup() and c:IsLevel(10)
 end
--- 效果③的发动条件函数
+-- ③效果的条件函数thcon：检查自己怪兽区是否存在表侧表示的10星怪兽（注意：被e3误注册为SetCost，应改为SetCondition）
 function c80312545.thcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上是否存在表侧表示的10星怪兽
+	-- 检查自己怪兽区是否存在至少1只满足ffilter条件的10星怪兽
 	return Duel.IsExistingMatchingCard(c80312545.ffilter,tp,LOCATION_MZONE,0,1,nil)
 end
--- 过滤墓地中的永续魔法卡，且能加入手卡
+-- 定义回收过滤函数thfilter：筛选墓地中可加入手卡的永续魔法卡
 function c80312545.thfilter(c)
 	return c:IsType(TYPE_CONTINUOUS) and c:IsType(TYPE_SPELL) and c:IsAbleToHand()
 end
--- 效果③的靶向/发动准备函数
+-- ③效果的target函数thtg：检查墓地是否存在可回收的永续魔法卡并登记加入手卡操作信息
 function c80312545.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查墓地中是否存在满足回收条件的永续魔法卡
+	-- 检查自己墓地中是否存在至少1张满足thfilter条件的永续魔法卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c80312545.thfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 设置连锁信息，表示该效果包含从墓地将1张卡加入手卡的操作
+	-- 登记CATEGORY_TOHAND操作信息，预计从自己墓地将1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_GRAVE)
 end
--- 效果③的执行函数
+-- ③效果的operation函数thop：从自己墓地选择1张永续魔法卡（经过王家长眠之谷过滤）加入手卡并向对方展示
 function c80312545.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要加入手卡的卡
+	-- 向玩家tp发送提示消息，要求选择要加入手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从墓地选择1张满足条件的永续魔法卡（受王家长眠之谷影响）
+	-- 从自己墓地选择1张满足thfilter且受王家长眠之谷过滤后的永续魔法卡
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c80312545.thfilter),tp,LOCATION_GRAVE,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡加入手卡
+		-- 将选中的永续魔法卡g以效果加入自己手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 让对方玩家确认加入手卡的卡
+		-- 向对方展示加入手卡的永续魔法卡g
 		Duel.ConfirmCards(1-tp,g)
 	end
 end

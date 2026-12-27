@@ -11,46 +11,46 @@ function c80368942.initial_effect(c)
 	e1:SetOperation(c80368942.activate)
 	c:RegisterEffect(e1)
 end
--- 过滤自己墓地中名字带有「新空间侠」的怪兽卡
+-- 墓地计数过滤函数：筛选「新空间侠」怪兽
 function c80368942.gfilter(c)
 	return c:IsSetCard(0x1f) and c:IsType(TYPE_MONSTER)
 end
--- 过滤卡组中名字带有「茧状体」且可以特殊召唤的怪兽卡
+-- 特召过滤函数：筛选卡组中可被本效果特殊召唤的「茧状体」怪兽
 function c80368942.spfilter(c,e,tp)
 	return c:IsSetCard(0x1e) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果发动时的合法性检测与操作信息设置（检查墓地「新空间侠」种类数、怪兽区域空位数、卡组中「茧状体」怪兽数量，并设置特殊召唤的操作信息）
+-- 发动检查与操作信息登记：统计墓地「新空间侠」怪兽种类数，检查怪兽区空位和卡组可特召数量足够（缺陷：ct>1 时未检查青眼精灵龙效果 59822133）
 function c80368942.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
-		-- 获取自己墓地中所有名字带有「新空间侠」的怪兽
+		-- 获取自己墓地中所有「新空间侠」怪兽
 		local g=Duel.GetMatchingGroup(c80368942.gfilter,tp,LOCATION_GRAVE,0,nil)
 		local ct=c80368942.count_unique_code(g)
 		e:SetLabel(ct)
-		-- 检查墓地「新空间侠」的种类数是否大于0，且自己场上的怪兽区域空位数是否足够容纳对应数量的怪兽
+		-- 检查墓地至少有1种「新空间侠」怪兽且自己怪兽区至少有对应数量的空位
 		return ct>0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>=ct
-			-- 检查卡组中是否存在至少对应数量（种类数）的、可以特殊召唤的名字带有「茧状体」的怪兽
+			-- 检查卡组中是否存在至少 ct 只可特殊召唤的「茧状体」怪兽
 			and Duel.IsExistingMatchingCard(c80368942.spfilter,tp,LOCATION_DECK,0,ct,nil,e,tp)
 	end
-	-- 设置特殊召唤的操作信息，指定从卡组特殊召唤对应数量的怪兽
+	-- 登记操作信息：预计从自己卡组特殊召唤 ct 只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,e:GetLabel(),tp,LOCATION_DECK)
 end
--- 效果处理的执行函数（计算墓地「新空间侠」种类数，从卡组选择并特殊召唤对应数量的名字带有「茧状体」的怪兽）
+-- 效果处理：重新统计墓地「新空间侠」种类数，从卡组选择对应数量的「茧状体」怪兽同时特殊召唤
 function c80368942.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时，重新获取自己墓地中所有名字带有「新空间侠」的怪兽
+	-- 重新获取自己墓地中所有「新空间侠」怪兽
 	local g=Duel.GetMatchingGroup(c80368942.gfilter,tp,LOCATION_GRAVE,0,nil)
 	local ct=c80368942.count_unique_code(g)
-	-- 如果种类数为0，或者怪兽区域空位数不足，则不进行处理
+	-- 提前返回检查（真实逻辑缺陷）：此处误将 or 写成 and，导致 ct==0 时因空位不会小于0而不返回、ct>0 且空位不足时因 ct~=0 也不返回，该保护条件实际几乎失效；应改为 if ct==0 or Duel.GetLocationCount(tp,LOCATION_MZONE)<ct then return end
 	if ct==0 and Duel.GetLocationCount(tp,LOCATION_MZONE)<ct then return end
-	-- 获取卡组中所有可以特殊召唤的名字带有「茧状体」的怪兽
+	-- 获取自己卡组中所有满足 spfilter 条件的「茧状体」怪兽
 	local sg=Duel.GetMatchingGroup(c80368942.spfilter,tp,LOCATION_DECK,0,nil,e,tp)
 	if sg:GetCount()<ct then return end
-	-- 提示玩家选择要特殊召唤的卡
+	-- 提示自己玩家选择要特殊召唤的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 	local spg=sg:Select(tp,ct,ct,nil)
-	-- 将选中的「茧状体」怪兽以表侧表示特殊召唤到自己场上
+	-- 将选中的「茧状体」怪兽以表侧表示同时特殊召唤到自己场上（真实缺陷 YGO383：当 ct>=2 时本效果强制同一玩家同时特殊召唤2只以上怪兽，但 target 与 activate 均未检查青眼精灵龙效果 Duel.IsPlayerAffectedByEffect(tp,59822133)，违反官方 FAQ fid=18176/24150；应在 ct>1 时判定并禁止发动/处理）
 	Duel.SpecialSummon(spg,0,tp,tp,false,false,POS_FACEUP)
 end
--- 辅助函数：计算传入的卡片组中不同卡名（卡片密码）的种类数量
+-- 统计卡片组中不同卡名（卡号）种类的辅助函数
 function c80368942.count_unique_code(g)
 	local check={}
 	local count=0

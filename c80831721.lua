@@ -26,72 +26,72 @@ function c80831721.initial_effect(c)
 	e2:SetOperation(c80831721.atkop)
 	c:RegisterEffect(e2)
 end
--- 效果①的发动条件：自己墓地存在「羽翼栗子球」怪兽
+-- 效果①的发动条件：检查自己墓地是否存在「羽翼栗子球」怪兽（字段 0x10a4）
 function c80831721.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己墓地是否存在至少1张「羽翼栗子球」怪兽（字段0x10a4）
+	-- 判断自己墓地中是否存在至少1张字段为 0x10a4（「羽翼栗子球」）的卡
 	return Duel.IsExistingMatchingCard(Card.IsSetCard,tp,LOCATION_GRAVE,0,1,nil,0x10a4)
 end
--- 效果①的消耗：支付一半基本分
+-- 效果①的发动代价：将自己的当前基本分支付一半（向下取整）
 function c80831721.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 支付当前基本分的一半（向下取整）
+	-- 让发动玩家支付当前基本分一半的 LP（math.floor 向下取整）
 	Duel.PayLPCost(tp,math.floor(Duel.GetLP(tp)/2))
 end
--- 过滤条件：属于「融合」字段（0x46）的魔法卡，且能加入手卡
+-- 卡组检索过滤函数：筛选可以加入手卡的「融合」魔法卡
 function c80831721.filter(c)
 	return c:IsSetCard(0x46) and c:IsType(TYPE_SPELL) and c:IsAbleToHand()
 end
--- 效果①的发动准备（靶向与操作信息注册）
+-- 效果①的发动检查与操作信息登记：确认卡组存在可检索的「融合」魔法卡
 function c80831721.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在发动阶段，检查卡组中是否存在满足条件的「融合」魔法卡
+	-- 检查自己卡组是否存在满足 filter 条件的「融合」魔法卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c80831721.filter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置连锁信息：从卡组将1张卡加入手卡
+	-- 登记操作信息：预计从自己卡组将1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果①的处理：从卡组检索「融合」魔法卡
+-- 效果①的处理：从卡组选择1张「融合」魔法卡加入手卡并向对方确认
 function c80831721.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 给玩家发送提示信息：请选择要加入手牌的卡
+	-- 提示自己玩家选择要加入手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组选择1张满足条件的「融合」魔法卡
+	-- 从卡组选择1张满足 filter 条件的「融合」魔法卡
 	local g=Duel.SelectMatchingCard(tp,c80831721.filter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡加入玩家手卡
+		-- 将选出的「融合」魔法卡加入手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 让对方玩家确认加入手卡的卡片
+		-- 将加入手卡的卡向对方确认
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 过滤条件：墓地中卡名为「贤者之石-萨巴希尔」且可以作为cost除外的卡
+-- 效果②代价过滤函数：筛选可作为代价除外的「贤者之石-萨巴希尔」
 function c80831721.rfilter(c)
 	return c:IsCode(80831721) and c:IsAbleToRemoveAsCost()
 end
--- 效果②的消耗：将墓地3张「贤者之石-萨巴希尔」除外
+-- 效果②的发动代价：检查并除外自己墓地3张「贤者之石-萨巴希尔」（注：内部 Duel.Remove 误传了 REASON_EFFECT，见第56行注释）
 function c80831721.atkcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在发动阶段，检查自己墓地是否存在至少3张可除外的「贤者之石-萨巴希尔」
+	-- 检查自己墓地是否存在至少3张可作为代价除外的「贤者之石-萨巴希尔」
 	if chk==0 then return Duel.IsExistingMatchingCard(c80831721.rfilter,tp,LOCATION_GRAVE,0,3,nil) end
-	-- 给玩家发送提示信息：请选择要除外的卡
+	-- 提示自己玩家选择要除外的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 让玩家从墓地选择3张「贤者之石-萨巴希尔」
+	-- 从自己墓地选择3张满足 rfilter 条件的「贤者之石-萨巴希尔」
 	local g=Duel.SelectMatchingCard(tp,c80831721.rfilter,tp,LOCATION_GRAVE,0,3,3,nil)
-	-- 将选中的3张卡表侧表示除外
+	-- 将选中的3张卡表侧除外（真实缺陷：此函数是发动代价 cost，却错误传入 REASON_EFFECT 而非 REASON_COST，会导致涉及效果除外/代价除外的触发与判定出错）
 	Duel.Remove(g,POS_FACEUP,REASON_EFFECT)
 end
--- 效果②的发动准备：选择场上1只表侧表示怪兽为对象
+-- 效果②的发动检查与取对象：选择场上1只表侧表示的怪兽作为对象
 function c80831721.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsFaceup() end
-	-- 在发动阶段，检查场上是否存在至少1只表侧表示的怪兽
+	-- 检查场上是否存在至少1只可成为对象的表侧表示怪兽
 	if chk==0 then return Duel.IsExistingTarget(Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
-	-- 给玩家发送提示信息：请选择表侧表示的怪兽
+	-- 提示自己玩家选择表侧表示的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 让玩家选择场上1只表侧表示的怪兽作为效果对象
+	-- 选择场上1只表侧表示的怪兽作为对象
 	Duel.SelectTarget(tp,Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
 end
--- 效果②的处理：使目标怪兽的攻击力上升场上最高攻击力数值
+-- 效果②的处理：获取对象怪兽并计算当前场上表侧表示怪兽的最高攻击力，使对象怪兽攻击力直到回合结束时上升该数值（缺陷：缺少 tc:IsRelateToEffect(e) 关联校验）
 function c80831721.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取本次效果发动的目标怪兽
+	-- 获取发动时指定的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsFaceup() then
-		-- 获取场上所有表侧表示的怪兽
+		-- 获取场上所有表侧表示的怪兽用于计算最高攻击力
 		local og=Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
 		local mg,matk=og:GetMaxGroup(Card.GetAttack)
 		-- 那只怪兽的攻击力直到回合结束时上升场上的攻击力最高的怪兽的攻击力数值。
@@ -100,6 +100,7 @@ function c80831721.atkop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e1:SetValue(matk)
+		-- 将攻击力上升效果注册给对象怪兽 tc（真实缺陷 YGO351：前序仅检查 if tc and tc:IsFaceup() then，缺少 tc:IsRelateToEffect(e) 关联检查；若对象怪兽在连锁处理期间离场并重返或不再与本效果关联，脚本仍会错误地对其施加攻击力上升效果，应改为 if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) then）
 		tc:RegisterEffect(e1)
 	end
 end
