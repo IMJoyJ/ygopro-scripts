@@ -24,48 +24,48 @@ function c52022648.initial_effect(c)
 	e2:SetOperation(c52022648.eqop)
 	c:RegisterEffect(e2)
 end
--- 限制效果的目标筛选：使辛德瑞拉自身以外的场上其他怪兽成为“不能成为效果对象”的适用对象。
+-- 效果①的目标筛选函数：适用范围为场上除这张卡自身以外的所有怪兽
 function c52022648.tglimit(e,c)
 	return c~=e:GetHandler()
 end
--- 限制效果的适用条件：当试图将其作为对象的效果是魔法卡效果时返回真，使该限制只针对魔法卡效果生效。
+-- 效果①的限制判定函数：禁止成为魔法卡效果的对象
 function c52022648.tgval(e,re,rp)
 	return re:IsActiveType(TYPE_SPELL)
 end
--- 代价筛选：判断一张手卡能否作为代价丢弃——它必须是魔法卡、可以丢弃，并且己方手卡·卡组·墓地存在至少一张可装备给辛德瑞拉的装备魔法卡（且不是这张手卡）。
+-- 发动代价过滤函数：手卡中可丢弃的魔法卡，且在排除自身后手卡·卡组·墓地仍存在可装备给辛德瑞拉的装备魔法卡
 function c52022648.costfilter(c,ec,tp)
 	return c:IsType(TYPE_SPELL) and c:IsDiscardable()
-		-- 确认存在至少一张可装备给辛德瑞拉的装备魔法卡（从己方手卡·卡组·墓地中检索，且排除待丢弃的这张卡），保证发动后确实有装备对象。
+		-- 在手卡·卡组·墓地中检查排除当前待丢弃卡 c 后，是否存在可装备给 ec 的装备魔法卡
 		and Duel.IsExistingMatchingCard(c52022648.eqfilter,tp,LOCATION_HAND+LOCATION_DECK+LOCATION_GRAVE,0,1,c,ec)
 end
--- 发动代价函数：检测时确认手卡中有可丢弃的魔法卡；实际发动时从手卡选择1张满足条件的魔法卡丢弃作为代价。
+-- 效果②的发动代价函数：检查并从手卡丢弃1张魔法卡
 function c52022648.eqcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价检测：确认手卡中至少存在1张可作为代价的魔法卡（且该卡满足后续可装备对象的条件），否则不能发动。
+	-- 发动条件检查：确认手卡中存在至少1张满足 costfilter 的魔法卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c52022648.costfilter,tp,LOCATION_HAND,0,1,nil,e:GetHandler(),tp) end
-	-- 执行代价：从手卡选择1张符合条件的魔法卡丢弃，丢弃原因设为代价+丢弃。
+	-- 让玩家从手卡选择1张满足 costfilter 的魔法卡作为代价丢弃
 	Duel.DiscardHand(tp,c52022648.costfilter,1,1,REASON_COST+REASON_DISCARD,nil,e:GetHandler(),tp)
 end
--- 装备筛选：选择是装备魔法卡且能够装备给辛德瑞拉的卡（通过装备限制判定）。
+-- 装备魔法过滤函数：判定卡片是否为装备魔法且可装备给 ec。【真实脚本缺陷 YGO382 根源】缺少 not c:IsForbidden() 校验，若某装备魔法卡受到「禁止令」等禁止效果影响仍可能被选出并尝试装备
 function c52022648.eqfilter(c,ec)
 	return c:IsType(TYPE_EQUIP) and c:CheckEquipTarget(ec)
 end
--- 效果发动条件：自己的魔法与陷阱区域存在至少1个空位，用于放置将要装备的装备魔法卡。
+-- 效果②的目标函数：发动时检查自己魔法与陷阱区域是否有空位
 function c52022648.eqtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 效果发动条件：己方的魔法与陷阱区域有空位。
+	-- 发动条件检查：确认自己魔陷区至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0 end
 end
--- 效果处理：若条件满足，从己方手卡·卡组·墓地选择1张可装备的装备魔法卡装备给辛德瑞拉；并为该装备卡注册在结束阶段回手的效果。
+-- 效果②的处理函数：从手卡·卡组·墓地（受王家长眠之谷限制）选择1张可装备的装备魔法装备给自身，并为其附加结束阶段回手效果。【真实脚本缺陷 YGO382】eqfilter 缺少 not c:IsForbidden() 校验，且 Duel.Equip 前未排除受禁止令影响的卡
 function c52022648.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 处理前安全检查：若魔陷区无空位、辛德瑞拉变成里侧表示或与发动效果失去关联，则中止效果处理。
+	-- 处理时复检：若自己魔陷区无空位、自身为里侧表示或与本效果失去联系，则不进行后续处理
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 or c:IsFacedown() or not c:IsRelateToEffect(e) then return end
-	-- 向玩家显示选择装备卡片的提示，提示内容为“请选择要装备的卡”。
+	-- 向发动玩家提示选择要装备的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 从自己的手卡·卡组·墓地中选择1张不受王家长眠之谷影响且可装备给辛德瑞拉的装备魔法卡。
+	-- 从自己的手卡·卡组·墓地选择1张满足装备条件且不受王家长眠之谷影响的装备魔法卡
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c52022648.eqfilter),tp,LOCATION_HAND+LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil,c)
 	local tc=g:GetFirst()
 	if tc then
-		-- 将选中的装备魔法卡装备给辛德瑞拉。
+		-- 【真实脚本缺陷 YGO382】将选中的装备魔法卡装备给自身。缺陷：ocgcore 的 field::equip 与 CheckEquipTarget 均不检查 STATUS_FORBIDDEN，且 eqfilter 与本处均缺少 not c:IsForbidden() 校验，违背「禁止令」裁定（fid=14185/14310），受禁止的场外装备魔法卡仍可能被强行装备到场上；应在 eqfilter 中补充 and not c:IsForbidden()
 		Duel.Equip(tp,tc,c)
 		-- 那张装备魔法卡在结束阶段回到手卡。
 		local e1=Effect.CreateEffect(c)
@@ -78,8 +78,8 @@ function c52022648.eqop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e1)
 	end
 end
--- 结束阶段时的处理：将该装备卡送回其持有者的手卡。
+-- 延迟回手处理函数：将那张装备魔法卡返回持有者手卡
 function c52022648.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 将装备魔法卡以效果原因送回持有者的手卡。
+	-- 将挂有此效果的装备魔法卡因效果送回持有者手卡
 	Duel.SendtoHand(e:GetHandler(),nil,REASON_EFFECT)
 end

@@ -4,7 +4,7 @@
 -- ①：自己因战斗·效果受到1000以上的伤害时才能发动。这张卡从手卡特殊召唤。
 -- ②：以对方墓地1只攻击力是?以外的怪兽为对象才能发动。对方可以从卡组选1只攻击力是?以外的怪兽。没选的场合或者作为对象的怪兽攻击力更高的场合，作为对象的怪兽在自己场上特殊召唤。选的怪兽回到卡组。那以外的场合，对方把选的怪兽加入手卡。
 function c5130393.initial_effect(c)
-	-- 初始化卡片效果
+	-- ①：自己因战斗·效果受到1000以上的伤害时才能发动。这张卡从手卡特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(5130393,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -17,7 +17,7 @@ function c5130393.initial_effect(c)
 	e1:SetTarget(c5130393.sptg)
 	e1:SetOperation(c5130393.spop)
 	c:RegisterEffect(e1)
-	-- 这个卡名的①②的效果1回合各能使用1次。②：这张卡在主要阶段反转的场合发动。以下效果各适用。●对方可以从自身卡组把1只怪兽加入手卡。●这张卡的控制权移给对方。
+	-- ②：以对方墓地1只攻击力是?以外的怪兽为对象才能发动。对方可以从卡组选1只攻击力是?以外的怪兽。没选的场合或者作为对象的怪兽攻击力更高的场合，作为对象的怪兽在自己场上特殊召唤。选的怪兽回到卡组。那以外的场合，对方把选的怪兽加入手卡。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(5130393,1))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_SEARCH)
@@ -29,86 +29,87 @@ function c5130393.initial_effect(c)
 	e2:SetOperation(c5130393.tdop)
 	c:RegisterEffect(e2)
 end
--- 反转效果发动条件：主要阶段反转
+-- ①效果的发动条件检查：确认受到伤害的玩家是自己、伤害值在1000以上，且伤害原因是战斗或效果。
 function c5130393.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return ep==tp and ev>=1000 and bit.band(r,REASON_BATTLE+REASON_EFFECT)~=0
 end
--- ①：自己主要阶段才能发动。这张卡从手卡往对方场上里侧守备表示特殊召唤。场上有里侧表示怪兽存在的场合，也能作为代替在自己场上表侧表示特殊召唤。
+-- ①效果的发动检查：确认自己怪兽区有空位且手卡的这张卡可以被特殊召唤。
 function c5130393.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 反转效果目标检查与操作信息
+	-- 检查自己怪兽区是否至少有1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置操作信息：转移自身控制权
+	-- 向引擎登记本效果包含将手卡的这张卡特殊召唤的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- 过滤条件：怪兽卡且可以加入手卡
+-- 定义①效果的处理：若这张卡仍与效果保持联系，则将其从手卡表侧表示特殊召唤。
 function c5130393.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 反转效果处理函数
+		-- 将这张卡表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 获取对方卡组中的怪兽
+-- 过滤②效果的墓地取对象目标：攻击力不是「?」（即卡面攻击力>=0）且可被己方特殊召唤的怪兽。
 function c5130393.filter(c,e,tp)
 	return c:GetTextAttack()>=0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 对方选择是否将怪兽加入手卡
+-- 过滤②效果对方可从卡组选择的怪兽：攻击力不是「?」、为怪兽卡且可被对方加入手卡的卡。
 function c5130393.thfilter(c,p)
 	return c:GetTextAttack()>=0 and c:IsType(TYPE_MONSTER) and c:IsAbleToHand(p)
 end
--- 提示对方选择要加入手卡的怪兽
+-- ②效果的对象检查与选择：确认自己怪兽区有空位且对方墓地存在合法对象，选择1只对方墓地怪兽作为对象并登记特殊召唤操作信息。
 function c5130393.tdtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 对象转移校验：当发生变更效果对象的场合，校验新对象是否在墓地且符合过滤条件。注：静态分析提示(YGO304)此处缺少 chkc:IsControler(1-tp) 单侧控制者限定，与同函数 chk==0 中限定对方墓地不一致；目前 OCG 暂无将非场上对象转移至自己墓地的卡，属低风险防御性建议，补充 chkc:IsControler(1-tp) 可保持逻辑严密。
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and c5130393.filter(chkc,e,tp) end
-	-- 对方从卡组选择1只怪兽
+	-- 检查自己怪兽区是否至少有1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 将选中的怪兽加入对方手卡
+		-- 确认对方墓地至少存在1只满足条件的可作为对象的怪兽。
 		and Duel.IsExistingTarget(c5130393.filter,tp,0,LOCATION_GRAVE,1,nil,e,tp) end
-	-- 向自己确认对方加入手卡的怪兽
+	-- 向己方玩家发送选择要特殊召唤的卡的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 中断效果处理
+	-- 让己方玩家选择对方墓地1只满足条件的怪兽作为本效果的对象。
 	local g=Duel.SelectTarget(tp,c5130393.filter,tp,0,LOCATION_GRAVE,1,1,nil,e,tp)
-	-- 这张卡的控制权移给对方
+	-- 向引擎登记本效果包含将目标怪兽特殊召唤的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 过滤条件：场上有里侧怪兽时可表侧特殊召唤到自己场上
+-- 定义②效果的处理：对方决定是否从卡组选1只攻击力非「?」的怪兽并展示；若未选或卡组所选怪兽攻击力低于对象怪兽，则洗回卡组并在自己场上特召对象怪兽，否则对方将所选怪兽加入手卡。
 function c5130393.tdop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查场上是否存在里侧表示怪兽
+	-- 获取本效果发动时指定的墓地目标怪兽。
 	local tc=Duel.GetFirstTarget()
 	if not tc:IsRelateToEffect(e) then return end
 	local vc=tc:GetTextAttack()
 	local sel=1
-	-- 过滤条件：可里侧守备特殊召唤到对方场上
+	-- 获取对方卡组中所有可被选择并加入手卡的攻击力非「?」的怪兽卡片组。
 	local g=Duel.GetMatchingGroup(c5130393.thfilter,tp,0,LOCATION_DECK,nil,1-tp)
-	-- 特殊召唤效果目标检查
+	-- 向对方玩家发送是否从卡组选1只怪兽的提示信息。
 	Duel.Hint(HINT_SELECTMSG,1-tp,aux.Stringid(5130393,2))  --"是否从卡组选1只怪兽？"
 	if g:GetCount()>0 then
-		-- 检查是否能特殊召唤到自己场上
+		-- 当对方卡组有可选怪兽时，让对方选择“是”或“否”。
 		sel=Duel.SelectOption(1-tp,1213,1214)
 	else
-		-- 或是否能特殊召唤到对方场上
+		-- 当对方卡组没有可选怪兽时，只提供“否”选项供对方确认。
 		sel=Duel.SelectOption(1-tp,1214)+1
 	end
 	if sel==0 then
-		-- 设置操作信息：特殊召唤自身
+		-- 向对方玩家发送选择给己方确认的卡的提示信息。
 		Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_CONFIRM)  --"请选择给对方确认的卡"
-		-- 特殊召唤效果处理函数
+		-- 让对方从自己卡组选择1只满足条件的怪兽。
 		local sg=Duel.SelectMatchingCard(1-tp,c5130393.thfilter,tp,0,LOCATION_DECK,1,1,nil,1-tp)
-		-- 判断是否可以表侧特殊召唤到自己场上
+		-- 将对方选出的怪兽展示给己方玩家确认。
 		Duel.ConfirmCards(tp,sg)
 		if sg:GetFirst():GetTextAttack()<vc then
-			-- 判断是否可以里侧守备特殊召唤到对方场上
+			-- 将对方卡组洗切（对应所选怪兽留在/回到卡组的处理）。
 			Duel.ShuffleDeck(1-tp)
-			-- 让玩家选择特殊召唤到哪一方场上
+			-- 将作为对象的对方墓地怪兽表侧表示特殊召唤到自己场上。
 			Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 		else
-			-- 表侧表示特殊召唤到自己场上
+			-- 对方将选出的怪兽以效果原因加入自己手卡。
 			Duel.SendtoHand(sg,nil,REASON_EFFECT,1-tp)
-			-- 里侧守备表示特殊召唤到对方场上
+			-- 将加入手卡的怪兽再次给对方（即获得方）确认。
 			Duel.ConfirmCards(1-tp,sg)
 		end
 	else
-		-- 自己确认该里侧表示怪兽
+		-- 在对方未从卡组选择怪兽的场合，将作为对象的对方墓地怪兽表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
