@@ -7,9 +7,9 @@
 -- 这个卡名的怪兽效果1回合只能使用1次。
 -- ①：这张卡已在怪兽区域存在的状态，自己场上有其他怪兽特殊召唤的场合才能发动。和这张卡相同等级的1只怪兽从手卡特殊召唤。
 function c46999905.initial_effect(c)
-	-- 为这张卡添加灵摆怪兽属性，使其能够在灵摆区域放置、进行灵摆召唤以及发动灵摆效果。
+	-- 注册灵摆怪兽属性（灵摆召唤及作为魔法卡发动至灵摆区）
 	aux.EnablePendulumAttribute(c)
-	-- 对应灵摆效果原文：①：另一边的自己的灵摆区域有和这张卡相同等级的灵摆怪兽卡存在的场合才能发动。另一边的自己的灵摆区域的卡破坏，这张卡特殊召唤。
+	-- ①（灵摆效果）：另一边的自己的灵摆区域有和这张卡相同等级的灵摆怪兽卡存在的场合才能发动。另一边的自己的灵摆区域的卡破坏，这张卡特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(46999905,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_DESTROY)
@@ -20,7 +20,7 @@ function c46999905.initial_effect(c)
 	e1:SetTarget(c46999905.sptg)
 	e1:SetOperation(c46999905.spop)
 	c:RegisterEffect(e1)
-	-- 对应怪兽效果原文：①：这张卡已在怪兽区域存在的状态，自己场上有其他怪兽特殊召唤的场合才能发动。和这张卡相同等级的1只怪兽从手卡特殊召唤。
+	-- ①（怪兽效果）：这张卡已在怪兽区域存在的状态，自己场上有其他怪兽特殊召唤的场合才能发动。和这张卡相同等级的1只怪兽从手卡特殊召唤。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(46999905,1))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -34,72 +34,72 @@ function c46999905.initial_effect(c)
 	e2:SetOperation(c46999905.spop2)
 	c:RegisterEffect(e2)
 end
--- 定义筛选函数：判断用于比较的卡是否与指定怪兽等级相同。
+-- 灵摆效果条件过滤函数：判断另一侧灵摆区卡片等级是否与本卡相同
 function c46999905.filter(c,mc)
 	return c:IsLevel(mc:GetLevel())
 end
--- 灵摆效果的发动条件判定：检查己方灵摆区域是否存在另一张等级与此卡相同的灵摆怪兽卡。
+-- 灵摆效果发动条件函数：检查自己另一边的灵摆区是否存在与本卡等级相同的灵摆怪兽卡
 function c46999905.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 从己方灵摆区域检查是否存在至少1张满足c46999905.filter条件且不是此卡自身的灵摆怪兽卡。
+	-- 检查自己灵摆区（排除本卡）是否存在至少1张等级与本卡相同的卡
 	return Duel.IsExistingMatchingCard(c46999905.filter,tp,LOCATION_PZONE,0,1,e:GetHandler(),e:GetHandler())
 end
--- 灵摆效果的发动目标与操作信息设定：确认此卡可以特殊召唤且主怪兽区有空位，并预先记录要破坏的另一侧灵摆卡和特殊召唤此卡。
+-- 灵摆效果发动目标检查函数：检查主要怪兽区有空格且本卡可被特召，并设置破坏另一侧灵摆区卡与特召本卡的操作信息
 function c46999905.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 发动时检查：己方主怪兽区是否有可用空格，且此卡是否能够被特殊召唤。
+	-- 发动前检查自己主要怪兽区有空位且本卡可被特殊召唤
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 获取己方灵摆区域中除自身外的另一张卡（即另一边的灵摆区域的卡），作为要破坏的对象。
+	-- 获取自己另一边的灵摆区域中的卡tc（排除本卡c）
 	local tc=Duel.GetFirstMatchingCard(nil,tp,LOCATION_PZONE,0,c)
-	-- 设定操作信息：登记要破坏的对象tc，数量为1，用于后续连锁检测。
+	-- 设置破坏操作信息（预计破坏另一侧灵摆区的卡tc，数量1）
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,tc,1,0,0)
-	-- 设定操作信息：登记要特殊召唤的对象为此卡c，数量为1。
+	-- 设置特殊召唤操作信息（预计特殊召唤本卡c，数量1）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
--- 灵摆效果的处理：先取另一边的灵摆区域的卡，若存在则将其破坏，破坏成功后再将此卡特殊召唤。
+-- 灵摆效果处理函数：获取另一侧灵摆区卡并破坏，成功后将本卡特殊召唤；【注意】存在YGO345问题且未检查c:IsRelateToEffect(e)
 function c46999905.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 再次获取另一边的灵摆区域的卡作为破坏对象。
+	-- 【真缺陷-YGO345】在非发动类连锁效果处理中扫描己方灵摆区时直接传入c作为排除卡且未校验c:IsRelateToEffect(e)；若连锁中本卡曾离场又回到灵摆区，规则上应视为不同卡片，应改用aux.ExceptThisCard(e)并在特召前确认本卡仍与效果关联
 	local tc=Duel.GetFirstMatchingCard(nil,tp,LOCATION_PZONE,0,c)
-	-- 若存在该卡且被效果成功破坏（Duel.Destroy返回值不为0），则执行后续特殊召唤。
+	-- 若找到另一侧灵摆区卡tc且成功破坏tc，则继续执行特殊召唤（未检查c是否仍与效果关联）
 	if tc and Duel.Destroy(tc,REASON_EFFECT)~=0 then
-		-- 将此卡以表侧表示特殊召唤到己方主要怪兽区。
+		-- 将本卡c以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 定义筛选函数：判断怪兽控制者是否为tp。
+-- 怪兽效果条件辅助函数：检查被特召怪兽的控制者是否为自己tp
 function c46999905.cfilter(c,tp)
 	return c:IsControler(tp)
 end
--- 怪兽效果的发动条件判定：特殊召唤的怪兽集合中不含此卡自身，且存在至少1只为己方控制的其他怪兽。
+-- 怪兽效果发动条件函数：事件组eg不包含本卡自身，且存在自己控制被特召的怪兽
 function c46999905.spcon2(e,tp,eg,ep,ev,re,r,rp)
 	return not eg:IsContains(e:GetHandler()) and eg:IsExists(c46999905.cfilter,1,nil,tp)
 end
--- 定义手卡筛选函数：选择等级与此卡相同且可以被特殊召唤的怪兽。
+-- 怪兽效果手卡过滤函数：检查手卡怪兽是否与本卡等级相同且可被特殊召唤
 function c46999905.spfilter2(c,e,tp,tc)
 	return c:IsLevel(tc:GetLevel()) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 怪兽效果的发动目标与操作信息设定：确认主怪兽区有空位，且手牌中存在可特殊召唤的同等级怪兽。
+-- 怪兽效果发动目标检查函数：检查自己主要怪兽区有空位且手卡存在可特召的同等级怪兽
 function c46999905.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 发动时检查：己方主要怪兽区是否有可用空格。
+	-- 发动前检查自己主要怪兽区是否有可用空格
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查手牌中是否存在至少1只满足等级相同且可特殊召唤条件的怪兽。
+		-- 并检查自己手卡是否存在至少1只与本卡同等级且可特召的怪兽
 		and Duel.IsExistingMatchingCard(c46999905.spfilter2,tp,LOCATION_HAND,0,1,nil,e,tp,c) end
-	-- 设定操作信息：登记特殊召唤操作（处理时再从手卡选择1只）数量为1。
+	-- 设置特殊召唤操作信息（预计从手卡特召1只怪兽）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,0,0)
 end
--- 怪兽效果的处理：确认此卡仍在场且表侧表示，主怪兽区有空位后，从手卡选择1只同等级怪兽特殊召唤。
+-- 怪兽效果处理函数：确认本卡仍表侧且与效果关联、己方有空格后，从手卡选1只同等级怪兽表侧特殊召唤
 function c46999905.spop2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not (c:IsRelateToEffect(e) and c:IsFaceup()) then return end
-	-- 若主怪兽区没有空位，则终止效果处理。
+	-- 处理时再次检查己方主要怪兽区是否仍有空位，没有则中止处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 向玩家弹出选择要特殊召唤的怪兽的提示消息。
+	-- 向玩家tp发送选择要特殊召唤的卡的提示信息（"请选择要特殊召唤的卡"）
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从手卡中选择1只满足spfilter2条件的怪兽（等级相同且可特殊召唤）作为特殊召唤对象。
+	-- 让玩家tp从手卡选择1只符合c46999905.spfilter2（同等级可特召）的怪兽
 	local sg=Duel.SelectMatchingCard(tp,c46999905.spfilter2,tp,LOCATION_HAND,0,1,1,nil,e,tp,c)
 	if sg:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到己方主要怪兽区。
+		-- 将选中的手卡怪兽组sg以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

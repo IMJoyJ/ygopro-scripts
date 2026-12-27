@@ -13,7 +13,7 @@ function c46169154.initial_effect(c)
 	e1:SetCondition(c46169154.ntcon)
 	e1:SetValue(1)
 	c:RegisterEffect(e1)
-	-- 这个卡名的②的效果1回合只能使用1次。②：自己的战士族·地属性怪兽进行战斗的伤害计算后才能发动。从卡组把「战吼斗士·奥菲斯」以外的1只战士族·地属性怪兽送去墓地。那之后，自己场上的全部「战吼」怪兽的攻击力直到对方回合结束时上升200。
+	-- ②：自己的战士族·地属性怪兽进行战斗的伤害计算后才能发动。从卡组把「战吼斗士·奥菲斯」以外的1只战士族·地属性怪兽送去墓地。那之后，自己场上的全部「战吼」怪兽的攻击力直到对方回合结束时上升200。（真实缺陷：e1:SetCategory 误写为 CATEGORY_ATKCHANGE+CATEGORY_TOHAND，漏掉了 CATEGORY_TOGRAVE 且多写了不存在的 CATEGORY_TOHAND）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(46169154,1))
 	e1:SetCategory(CATEGORY_ATKCHANGE+CATEGORY_TOHAND)
@@ -25,56 +25,56 @@ function c46169154.initial_effect(c)
 	e1:SetOperation(c46169154.tgop)
 	c:RegisterEffect(e1)
 end
--- 用于①的召唤条件判定：若场上存在里侧表示或非战士族怪兽，则返回true，说明不满足“只有战士族怪兽”的条件。
+-- 过滤条件：检查怪兽是否为里侧表示或非战士族怪兽，用于判断己方场上是否全为表侧战士族怪兽
 function c46169154.cfilter(c)
 	return c:IsFacedown() or not c:IsRace(RACE_WARRIOR)
 end
--- ①的召唤规则效果条件：仅在按不解放方式通常召唤（minc==0）、该卡等级5以上且主怪兽区有空位，并且自己场上没有怪兽或只有表侧表示战士族怪兽时，允许不用解放作召唤。
+-- 效果①的召唤条件函数：确认这张卡等级5以上、己方怪兽区有空位，且己方场上无怪兽或仅存在表侧表示的战士族怪兽时可不用解放进行召唤
 function c46169154.ntcon(e,c,minc)
 	if c==nil then return true end
 	local tp=c:GetControler()
-	-- 确认本次召唤为不解放召唤（minc==0）、这张卡等级为5以上（原本需要解放）且自己主怪兽区有空位。
+	-- 检查免解放召唤标志 minc==0、这张卡等级在5星以上，且己方怪兽区有可用空格
 	return minc==0 and c:IsLevelAbove(5) and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 确认自己场上没有怪兽，或不存在里侧表示/非战士族怪兽，即满足“自己场上的怪兽不存在或者只有战士族怪兽”的条件。
+		-- 检查己方场上怪兽数为 0，或者场上不存在里侧表示及非战士族的怪兽
 		and (Duel.GetFieldGroupCount(tp,LOCATION_MZONE,0)==0 or not Duel.IsExistingMatchingCard(c46169154.cfilter,tp,LOCATION_MZONE,0,1,nil))
 end
--- 筛选可送去墓地的对象：地属性、战士族、能被送去墓地，且卡名不是「战吼斗士·奥菲斯」本身。
+-- 墓地送去目标过滤条件：要求为地属性、战士族、可以送去墓地且不是「战吼斗士·奥菲斯」(46169154)的卡组怪兽
 function c46169154.tgfilter(c)
 	return c:IsAttribute(ATTRIBUTE_EARTH) and c:IsRace(RACE_WARRIOR) and c:IsAbleToGrave() and not c:IsCode(46169154)
 end
--- 判断传入的怪兽是否为玩家控制的地属性战士族怪兽，用于确认“自己的战士族·地属性怪兽”参与了战斗。
+-- 战斗怪兽检查函数：确认参与战斗的怪兽存在、属于己方控制，且为地属性战士族怪兽
 function c46169154.check(c,tp)
 	return c and c:IsControler(tp) and c:IsAttribute(ATTRIBUTE_EARTH) and c:IsRace(RACE_WARRIOR)
 end
--- ②效果的发动时点判定：我方地属性战士族怪兽进行了战斗，且卡组存在符合条件的送墓对象，场上存在可上升攻击力的「战吼」怪兽；发动后将本次操作信息设为从卡组送墓。
+-- 效果②的目标函数：检查本次战斗有己方地属性战士族怪兽参与、卡组存在可送墓的目标、且己方场上有可加攻的「战吼」怪兽
 function c46169154.tgtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 确认进行战斗的攻击者或攻击目标中，至少有一个是我方控制的地属性战士族怪兽，满足“自己的战士族·地属性怪兽进行战斗”。
+	-- 确认本次战斗的攻击怪兽或被攻击怪兽中至少有1只是己方的地属性战士族怪兽
 	if chk==0 then return (c46169154.check(Duel.GetAttacker(),tp) or c46169154.check(Duel.GetAttackTarget(),tp))
-		-- 确认卡组中存在至少1张符合条件的「战吼斗士·奥菲斯」以外的战士族·地属性怪兽，保证送墓处理可以执行。
+		-- 确认己方卡组存在至少1只满足 tgfilter 条件的怪兽可送去墓地
 		and Duel.IsExistingMatchingCard(c46169154.tgfilter,tp,LOCATION_DECK,0,1,nil)
-		-- 确认自己场上存在至少1只表侧表示且未被战斗破坏确定的「战吼」怪兽，作为攻击力上升的对象。
+		-- 确认己方场上存在至少1只可获得攻击力提升的「战吼」怪兽（未确定战斗破坏）
 		and Duel.IsExistingMatchingCard(c46169154.atkfilter,tp,LOCATION_MZONE,0,1,nil) end
-	-- 设置当前效果的操作信息：将从卡组把1张卡送去墓地（CATEGORY_TOGRAVE），供其他效果的时点判定使用。
+	-- 设置操作信息：预计从己方卡组把1只怪兽送去墓地（CATEGORY_TOGRAVE）
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,tp,LOCATION_DECK)
 end
--- 筛选攻击力上升对象：自己场上表侧表示的「战吼」怪兽，且没有被战斗破坏确定（尚未移离场地）的卡。
+-- 加攻目标过滤条件：要求为己方场上表侧表示、属于「战吼」(0x15f)字段且未被确定战斗破坏的怪兽
 function c46169154.atkfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x15f) and not c:IsStatus(STATUS_BATTLE_DESTROYED)
 end
--- ②效果处理：先从卡组选择1张符合条件的战士族·地属性怪兽送去墓地；若送墓成功，则另起处理使我方场上所有符合条件的「战吼」怪兽攻击力上升200直到对方回合结束。
+-- 效果②的处理函数：从卡组选择1只满足条件的战士族·地属性怪兽送去墓地；那之后，使己方场上全部「战吼」怪兽攻击力直到对方回合结束时上升200
 function c46169154.tgop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 向玩家显示“请选择要送去墓地的卡”的选择提示。
+	-- 向己方玩家发送选择要送去墓地的卡的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 让玩家从自己卡组选择1张满足tgfilter条件的战士族·地属性怪兽（非「战吼斗士·奥菲斯」），作为送去墓地的对象。
+	-- 从己方卡组选择1只除「战吼斗士·奥菲斯」以外的战士族·地属性怪兽
 	local g=Duel.SelectMatchingCard(tp,c46169154.tgfilter,tp,LOCATION_DECK,0,1,1,nil)
-	-- 若成功选择了卡并实际将其送入墓地，则继续执行后续的攻击力上升处理；否则不处理。
+	-- 【真实缺陷 / YGO402】Operation 调用 Duel.SendtoGrave 将卡组怪兽送去墓地（且第45行正确设置了 SetOperationInfo(0,CATEGORY_TOGRAVE,...)），但效果 e1 的 SetCategory（第17行）却误写成了 CATEGORY_ATKCHANGE+CATEGORY_TOHAND，不仅漏写了 CATEGORY_TOGRAVE，还错写了根本不存在的 CATEGORY_TOHAND，会导致依赖 e:GetCategory() 判断的效果分类检测出错。应改为：e1:SetCategory(CATEGORY_ATKCHANGE+CATEGORY_TOGRAVE)
 	if #g>0 and Duel.SendtoGrave(g,REASON_EFFECT)>0 then
-		-- 中断当前效果链，使之后的攻击力上升处理作为独立效果处理，避免错过时点（对应“那之后”的另起处理）。
+		-- 插入处理断点，使送去墓地与后续攻击力上升视为先后不同时处理（对应卡文「那之后」）
 		Duel.BreakEffect()
-		-- 收集当前自己场上所有满足atkfilter条件的表侧表示「战吼」怪兽，准备对其赋予攻击力上升效果。
+		-- 获取己方场上全部表侧表示且未被战斗破坏的「战吼」怪兽组
 		local sg=Duel.GetMatchingGroup(c46169154.atkfilter,tp,LOCATION_MZONE,0,nil)
-		-- 遍历刚才收集到的每一只「战吼」怪兽，逐只施加攻击力变化效果。
+		-- 遍历己方场上满足条件的每一只「战吼」怪兽
 		for tc in aux.Next(sg) do
 			-- 那之后，自己场上的全部「战吼」怪兽的攻击力直到对方回合结束时上升200。
 			local e1=Effect.CreateEffect(c)

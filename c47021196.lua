@@ -32,42 +32,42 @@ function c47021196.initial_effect(c)
 	e3:SetOperation(c47021196.operation)
 	c:RegisterEffect(e3)
 end
--- ①效果的触发条件过滤器：确认被召唤/特殊召唤成功的怪兽是表侧表示、属于「超级运动员」字段，且召唤玩家为自己。
+-- 定义触发过滤函数：判定卡片是否为表侧表示、属于「超级运动员」字段（0xb2）且由玩家tp召唤或特殊召唤
 function c47021196.cfilter(c,tp)
 	return c:IsFaceup() and c:IsSetCard(0xb2) and c:IsSummonPlayer(tp)
 end
--- ①效果的触发条件：本次召唤/特殊召唤成功的事件中存在至少1只满足cfilter条件的「超级运动员」怪兽。
+-- ①效果的发动条件：检查触发事件卡片组eg中是否存在满足cfilter条件的「超级运动员」怪兽
 function c47021196.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(c47021196.cfilter,1,nil,tp)
 end
--- ①效果的发动处理：在检查发动合法性时，确认自己主要怪兽区有空位且手卡的这张卡能够被特殊召唤；合法后设置特殊召唤的操作信息。
+-- ①效果的对象判定与信息登记：空选时检查自己怪兽区是否有空位且自身能否特殊召唤，并登记特殊召唤操作信息
 function c47021196.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- ①效果发动合法性检查：自己主要怪兽区存在可用空格，且这张卡满足特殊召唤条件。
+	-- 检查自己主要怪兽区是否存在可用空位，且这张卡是否可以由自己以该效果正常特殊召唤
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- ①效果的操作信息：将该效果登记为特殊召唤1只怪兽（即手卡中的这张卡）的操作。
+	-- 登记连锁操作信息：预计特殊召唤自身1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ①效果处理：若自己主要怪兽区仍有空位且这张卡仍与此效果关联，则将其表侧攻击表示特殊召唤。
+-- ①效果的处理函数：若自己怪兽区仍有空位且这张卡仍与效果保持联系，则将其表侧表示特殊召唤到自己场上
 function c47021196.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- ①效果处理前确认：如果自己主要怪兽区没有可用空格，则终止处理。
+	-- 再次检查自己主要怪兽区是否还有空位，若无空位则中止处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- ①效果处理：将这张卡从手卡以表侧表示特殊召唤到自己的主要怪兽区。
+		-- 将这张卡以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- ②效果中“效果无效”选项的怪物过滤器：选择可被无效且未被无效的表侧效果怪兽，并且该怪兽不是「超级运动员」字段怪兽。
+-- 定义无效化过滤函数：判定卡片是否为表侧表示且未被无效的效果怪兽，同时不属于「超级运动员」字段（0xb2）
 function c47021196.negfilter(c)
-	-- ②效果无效选项的筛选条件：怪兽必须是表侧表示的效果怪兽（可被无效），且不属于「超级运动员」字段。
+	-- 结合aux.NegateMonsterFilter筛选可被无效效果的怪兽，并排除「超级运动员」怪兽（0xb2）
 	return aux.NegateMonsterFilter(c) and not c:IsSetCard(0xb2)
 end
--- ②效果的目标/选择处理：根据场上是否有可破坏的卡或可无效的怪兽来决定显示哪些选项，让玩家选择“破坏”或“无效”；选择破坏时指定取对象破坏，选择无效时设置无效分类。
+-- ②效果的发动选择与目标设定：统计场上可破坏的卡组b1与可无效的非「超级运动员」怪兽组b2，允许玩家二选一；选0时设为取对象破坏效果，选1时设为不取对象全体无效效果
 function c47021196.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsOnField() end
-	-- ②效果中“破坏”选项的可用性判断：获取场上所有卡的集合，用于确认是否存在可以选择的破坏对象。
+	-- 获取双方场上全部卡片，作为破坏选项（●以场上1张卡为对象才能发动。那张卡破坏。）的候选组
 	local b1=Duel.GetMatchingGroup(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil)
-	-- ②效果中“无效”选项的可用性判断：获取双方怪兽区中满足negfilter的怪兽，用于确认是否存在可以无效的怪兽。
+	-- 获取双方怪兽区域满足negfilter条件的怪兽，作为无效选项的候选组
 	local b2=Duel.GetMatchingGroup(c47021196.negfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
 	if chk==0 then return #b1>0 or #b2>0 end
 	local off=1
@@ -83,48 +83,49 @@ function c47021196.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 		opval[off]=1
 		off=off+1
 	end
-	-- ②效果发动时让玩家选择要适用的效果分支（0或1），加1转为Lua数组下标，得到实际选择值。
+	-- 弹出选项菜单让玩家从可用选项中选择1个，并将返回值加1以对应opval索引表
 	local op=Duel.SelectOption(tp,table.unpack(ops))+1
 	local sel=opval[op]
 	e:SetLabel(sel)
 	if sel==0 then
 		e:SetCategory(CATEGORY_DESTROY)
 		e:SetProperty(EFFECT_FLAG_DELAY+EFFECT_FLAG_CARD_TARGET)
-		-- ②效果选择破坏分支时，向玩家显示“请选择要破坏的卡”的提示。
+		-- 向玩家发送选择提示，提示选择要破坏的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-		-- ②效果破坏分支：选择场上1张卡作为效果对象。
+		-- 让玩家从双方场上选择1张卡作为本效果的破坏对象
 		local g=Duel.SelectTarget(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
-		-- ②效果破坏分支的操作信息：登记将破坏选中的对象。
+		-- 登记连锁操作信息：预计破坏所选的1张对象卡
 		Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 	else
 		e:SetCategory(CATEGORY_DISABLE)
 		e:SetProperty(EFFECT_FLAG_DELAY)
 	end
 end
--- ②效果处理：根据发动时选择的分支执行。若选择破坏，则破坏所选对象；若选择无效，则对场上所有非「超级运动员」表侧效果怪兽无效化其效果直到回合结束。
+-- ②效果的处理函数：根据e:GetLabel()记录的选项，分别执行破坏对象卡或将双方场上满足negfilter条件的表侧表示怪兽效果直到回合结束时无效
 function c47021196.operation(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetLabel()==0 then
-		-- ②效果破坏分支：取得发动时选择的对象卡。
+		-- 获取发动时指定的破坏对象卡
 		local tc=Duel.GetFirstTarget()
 		if tc:IsRelateToEffect(e) then
-			-- ②效果破坏分支：因效果破坏该对象卡。
+			-- 以效果原因破坏该对象卡
 			Duel.Destroy(tc,REASON_EFFECT)
 		end
 	else
 		local c=e:GetHandler()
-		-- ②效果无效分支：重新获取当前场上非「超级运动员」且可被无效的表侧效果怪兽，用于逐个无效化。
+		-- 效果处理时重新获取双方怪兽区域满足negfilter条件的非「超级运动员」怪兽组
 		local b2=Duel.GetMatchingGroup(c47021196.negfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
 		local nc=b2:GetFirst()
 		while nc do
-			-- 「超级运动员」怪兽以外的场上的全部表侧表示怪兽的效果直到回合结束时无效。
+			-- 赋予目标怪兽EFFECT_DISABLE效果，直到回合结束时或离场/变里侧时无效其场上效果（对应「效果直到回合结束时无效。」）
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_DISABLE)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 			nc:RegisterEffect(e1)
-			-- 「超级运动员」怪兽以外的场上的全部表侧表示怪兽的效果直到回合结束时无效。
+			-- 赋予目标怪兽EFFECT_DISABLE_EFFECT效果，直到回合结束时无效其发动的效果（【真缺陷/YGO307】此处缺少e2:SetValue(RESET_TURN_SET)，见id=26说明）
 			local e2=Effect.CreateEffect(c)
 			e2:SetType(EFFECT_TYPE_SINGLE)
+			-- 【真缺陷/YGO307】e2未设置e2:SetValue(RESET_TURN_SET)。经核查ocgcore processor.cpp，怪兽发动效果时会生成EFFECT_DISABLE_CHAIN并把reset_flag设为RESET_CHAIN|RESET_EVENT|deffect->get_value()；缺少RESET_TURN_SET会导致该怪兽在连锁自身效果时被变为里侧表示（如月之书）后，已发动的效果仍被错误无效。应在e2:SetCode(EFFECT_DISABLE_EFFECT)后补充e2:SetValue(RESET_TURN_SET)。
 			e2:SetCode(EFFECT_DISABLE_EFFECT)
 			e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 			nc:RegisterEffect(e2)

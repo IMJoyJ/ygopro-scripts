@@ -7,7 +7,7 @@
 -- ③：这张卡战斗破坏的怪兽不去墓地而除外。
 function c45655875.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 为这张卡添加融合召唤手续：融合素材为1只「魔键」怪兽（卡名含有0x165）和1只衍生物以外的通常怪兽（ffilter），以此作为融合素材进行融合召唤。
+	-- 设置融合召唤手续：「魔键」怪兽(0x165)＋衍生物以外的通常怪兽各1只，允许替代融合素材
 	aux.AddFusionProcFun2(c,aux.FilterBoolFunction(Card.IsFusionSetCard,0x165),c45655875.ffilter,true)
 	-- 这个卡名的①的效果1回合只能使用1次。①：这张卡融合召唤成功的场合才能发动。从自己墓地选1张「魔键-马夫提亚」加入手卡。
 	local e1=Effect.CreateEffect(c)
@@ -36,70 +36,71 @@ function c45655875.initial_effect(c)
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_SINGLE)
 	e3:SetCode(EFFECT_BATTLE_DESTROY_REDIRECT)
+	-- 【缺陷/YGO302】单卡永续效果缺少 EFFECT_FLAG_SINGLE_RANGE 标志：e3 设置了 EFFECT_TYPE_SINGLE 和 SetRange(LOCATION_MZONE)，但未设置 e3:SetProperty(EFFECT_FLAG_SINGLE_RANGE)。核查 ocgcore effect.cpp 可知，引擎仅在存在 EFFECT_FLAG_SINGLE_RANGE 时才会检查 in_range(phandler)、STATUS_EFFECT_ENABLED 及 POS_FACEUP，因此当前 SetRange(LOCATION_MZONE) 完全不生效。实际影响：范围限制与表侧表示/效果启用校验被绕过。正确做法应补充 e3:SetProperty(EFFECT_FLAG_SINGLE_RANGE)。
 	e3:SetRange(LOCATION_MZONE)
 	e3:SetValue(LOCATION_REMOVED)
 	c:RegisterEffect(e3)
 end
--- 定义融合素材过滤器：素材怪兽必须是通常怪兽且不是衍生物（即衍生物以外的通常怪兽）。
+-- 定义第2个融合素材的过滤函数：作为融合素材时为通常怪兽且不是衍生物
 function c45655875.ffilter(c)
 	return c:IsFusionType(TYPE_NORMAL) and not c:IsType(TYPE_TOKEN)
 end
--- ①效果发动条件：这张卡是以融合召唤方式特殊召唤成功（召唤类型为融合召唤）。
+-- 定义①效果的发动条件函数：仅在这张卡以融合召唤方式特殊召唤成功时满足
 function c45655875.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_FUSION)
 end
--- 检索过滤器：选择墓地里卡名为「魔键-马夫提亚」（99426088）且可以加入手卡的卡。
+-- 定义①效果的回收过滤函数：卡号为「魔键-马夫提亚」(99426088)且可以加入手卡
 function c45655875.thfilter(c)
 	return c:IsCode(99426088) and c:IsAbleToHand()
 end
--- ①效果的发动目标判定：己方墓地存在符合条件的「魔键-马夫提亚」时，效果可以发动；并设置操作信息为把墓地的卡加入手卡。
+-- 定义①效果的发动检查与操作信息函数：检查墓地存在可回收的「魔键-马夫提亚」并登记加入手卡的操作信息
 function c45655875.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动合法性检查：检查己方墓地是否存在至少1张满足thfilter的「魔键-马夫提亚」卡。
+	-- 检查发动合法性（chk==0）：确认自己墓地至少存在1张满足 thfilter 的「魔键-马夫提亚」
 	if chk==0 then return Duel.IsExistingMatchingCard(c45655875.thfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 设置操作信息：本效果处理后要从墓地取1张卡加入手卡（CATEGORY_TOHAND），位置为己方墓地。
+	-- 设置从自己墓地将1张卡加入手卡的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_GRAVE)
 end
--- 效果处理：从自己墓地选择1张符合条件的「魔键-马夫提亚」（过滤王家长眠之谷影响），将其加入持有者手卡。
+-- 定义①效果的处理函数：从自己墓地选择1张「魔键-马夫提亚」加入手卡
 function c45655875.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 显示选择提示：请选择要加入手牌的卡。
+	-- 向己方发送选择提示：请选择要加入手牌的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 执行选择：从己方墓地选择1张满足条件且不受王家长眠之谷影响的「魔键-马夫提亚」。
+	-- 从自己墓地选择1张满足 thfilter 且不受王家长眠之谷影响的「魔键-马夫提亚」
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c45655875.thfilter),tp,LOCATION_GRAVE,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 把选择的卡送去其持有者的手卡，操作原因为效果。
+		-- 将选中的「魔键-马夫提亚」加入手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 	end
 end
--- 定义墓地卡过滤器：用于判断墓地中的卡是否为通常怪兽或「魔键」怪兽，且属性与指定属性相同；用于②效果中对照对象属性。
+-- 定义②效果的墓地参照过滤函数：与指定属性相同，且为通常怪兽或「魔键」(0x165)怪兽
 function c45655875.gfilter(c,att)
 	return c:IsAttribute(att) and (c:IsType(TYPE_NORMAL) or c:IsSetCard(0x165))
 end
--- 定义②效果可选择的对象怪兽条件：对方场上的表侧攻击表示怪兽，可以变更表示形式，且自己墓地存在至少1只与之属性相同的通常怪兽或「魔键」怪兽。
+-- 定义②效果的对象过滤函数：表侧攻击表示、可改变表示形式，且自己墓地存在与其属性相同的通常怪兽或「魔键」怪兽
 function c45655875.filter(c,tp)
 	return c:IsPosition(POS_FACEUP_ATTACK) and c:IsCanChangePosition()
-		-- 追加条件：自己墓地存在与对象怪兽属性相同的通常怪兽或「魔键」怪兽。
+		-- 检查自己墓地是否存在至少1只与目标怪兽属性相同的通常怪兽或「魔键」怪兽
 		and Duel.IsExistingMatchingCard(c45655875.gfilter,tp,LOCATION_GRAVE,0,1,nil,c:GetAttribute())
 end
--- ②效果的发动阶段：选择对方场上1只满足filter的表侧攻击表示怪兽作为对象；并设置操作信息为改变表示形式。
+-- 定义②效果的发动检查与取对象函数：同时处理转对象校验（已限定对方LOCATION_MZONE）及发动前合法性检查
 function c45655875.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(1-tp) and chkc:IsLocation(LOCATION_MZONE) and c45655875.filter(chkc,tp) end
-	-- 发动合法性检查：对方场上是否存在满足filter的表侧攻击表示怪兽可以作为效果对象。
+	-- 检查发动合法性（chk==0）：确认对方怪兽区至少存在1只满足 filter 且可成为对象的怪兽
 	if chk==0 then return Duel.IsExistingTarget(c45655875.filter,tp,0,LOCATION_MZONE,1,nil,tp) end
-	-- 显示选择提示：请选择表侧攻击表示的怪兽。
+	-- 向己方发送选择提示：请选择表侧攻击表示的怪兽
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUPATTACK)  --"请选择表侧攻击表示的怪兽"
-	-- 执行选择：从对方怪兽区域选择1只满足条件的攻击表示怪兽作为对象，并建立效果关联。
+	-- 从对方怪兽区选择1只满足 filter 的表侧攻击表示怪兽作为对象
 	local g=Duel.SelectTarget(tp,c45655875.filter,tp,0,LOCATION_MZONE,1,1,nil,tp)
-	-- 设置操作信息：本效果将变更对象怪兽的表示形式（CATEGORY_POSITION）。
+	-- 设置改变对象怪兽表示形式的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_POSITION,g,1,0,0)
 end
--- 效果处理：将对象怪兽变成表侧守备表示；如果变更成功，则给对象怪兽附加守备力下降1000的效果。
+-- 定义②效果的处理函数：将仍为表侧攻击表示的对象怪兽变为表侧守备表示，并令其守备力永久下降1000
 function c45655875.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时关联的对象怪兽。
+	-- 获取②效果的唯一对象怪兽
 	local tc=Duel.GetFirstTarget()
-	-- 确认对象仍与效果关联且仍为表侧攻击表示，然后将其变为表侧守备表示；变更成功（返回非0）才继续执行后续守备力下降处理。
+	-- 确认对象仍与效果有联系、处于表侧攻击表示，且成功将其变更为表侧守备表示
 	if tc:IsRelateToEffect(e) and tc:IsPosition(POS_FACEUP_ATTACK) and Duel.ChangePosition(tc,POS_FACEUP_DEFENSE)~=0 then
-		-- 那个守备力下降1000。
+		-- 那只怪兽变成守备表示，那个守备力下降1000。
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_UPDATE_DEFENSE)
