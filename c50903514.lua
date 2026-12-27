@@ -104,7 +104,7 @@ function c50903514.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取②效果选择的那只墓地中的战士族·炎属性怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) and tc:IsRace(RACE_WARRIOR) and tc:IsAttribute(ATTRIBUTE_FIRE) then
-		-- 将对象怪兽以表侧攻击表示特殊召唤到自己的场上（不检查召唤条件、不限制苏生限制，因为已在选择时验证过）。
+		-- 将对象怪兽以表侧攻击表示特殊召唤到自己的场上（正常检查召唤条件与苏生限制，且已在选择时验证过）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

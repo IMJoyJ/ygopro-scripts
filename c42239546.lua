@@ -51,7 +51,7 @@ function c42239546.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 玩家从手卡·卡组中选择1张符合条件的「新空间侠·大地鼹鼠」。
 	local g=Duel.SelectMatchingCard(tp,c42239546.spfilter,tp,LOCATION_HAND+LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的卡正面表示特殊召唤到自己场上，不检查召唤条件与苏生限制（已在筛选时确认）。
+		-- 将选中的卡正面表示特殊召唤到自己场上，正常检查召唤条件与苏生限制（已在筛选时确认）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

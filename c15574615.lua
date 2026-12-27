@@ -100,6 +100,6 @@ function c15574615.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取自己当前可用的主要怪兽区空格数，用于判断能否容纳4只怪兽。
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 	if g:GetCount()>ft then return end
-	-- 将选中的对象卡全部以表侧攻击表示特殊召唤到自己场上，无视召唤条件并解除苏生限制。
+	-- 将选中的对象卡全部以表侧攻击表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 end

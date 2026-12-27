@@ -70,7 +70,7 @@ function c46037213.spop(e,tp,eg,ep,ev,re,r,rp)
 	if ct>1 and Duel.IsPlayerAffectedByEffect(tp,59822133) then return end
 	-- 判定自己场上的主要怪兽区空位数量是否不少于要特殊召唤的怪兽数量，空位不足则无法进行特殊召唤。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)>=ct then
-		-- 将祭品怪兽组 g 以表侧表示特殊召唤到自己场上（sumtype=0，不检查召唤条件和苏生限制）。
+		-- 将祭品怪兽组 g 以表侧表示特殊召唤到自己场上（sumtype=0，正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

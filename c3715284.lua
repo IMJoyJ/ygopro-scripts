@@ -53,7 +53,7 @@ function c3715284.spop(e,tp,eg,ep,ev,re,r,rp)
 		-- 从己方卡组选择2只满足spfilter的「机皇兵」怪兽（不取对象，在效果处理时选择）。
 		local g=Duel.SelectMatchingCard(tp,c3715284.spfilter,tp,LOCATION_DECK,0,2,2,nil,e,tp)
 		if g:GetCount()>0 then
-			-- 将选择的2只「机皇兵」怪兽以表侧守备表示特殊召唤到己方场上（不检查召唤条件、不限制苏生限制）。
+			-- 将选择的2只「机皇兵」怪兽以表侧守备表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 		end
 	end

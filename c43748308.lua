@@ -102,7 +102,7 @@ function c43748308.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从当前连锁中取得被选择为对象的怪兽卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到己方场上，不检查召唤条件，也不检查苏生限制。
+		-- 将对象怪兽以表侧表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

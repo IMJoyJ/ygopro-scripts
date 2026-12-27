@@ -34,7 +34,7 @@ function c36045450.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：选中的对象怪兽若仍表侧且与效果关联，则其攻击力变成3000直到回合结束；之后给自己场上该对象以外的魔法师族怪兽附加不能攻击的限制。
 function c36045450.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的1只对象怪兽。
+	-- 取得效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- 那只怪兽的攻击力直到回合结束时变成3000。

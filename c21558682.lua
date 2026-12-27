@@ -44,7 +44,7 @@ function c21558682.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：若选择的「再生史莱姆」仍合法且攻击怪兽不免疫此效果，则将攻击对象转移为这张「再生史莱姆」。
 function c21558682.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取出效果处理时选择的「再生史莱姆」。
+	-- 取出效果发动时选择的「再生史莱姆」。
 	local tc=Duel.GetFirstTarget()
 	-- 确认所选对象仍然表侧表示、与本效果仍有联系，且攻击怪兽不免疫此效果，满足条件才执行转移。
 	if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) and not Duel.GetAttacker():IsImmuneToEffect(e) then

@@ -127,7 +127,7 @@ function c61257789.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 定义特殊召唤「星尘龙」效果的效果处理（Operation）函数。
 function c61257789.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将选择的对象怪兽表侧表示特殊召唤。

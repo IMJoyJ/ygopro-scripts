@@ -74,7 +74,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 从自己手卡·卡组·墓地选择1只满足s.spfilter且不受王家长眠之谷影响的怪兽（使用aux.NecroValleyFilter过滤掉墓地受王谷限制不能特召的卡）。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter),tp,LOCATION_DECK+LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧攻击表示特殊召唤到自己场上（不检查召唤条件和苏生限制，因为s.spfilter已判定）。
+		-- 将选择的怪兽以表侧攻击表示特殊召唤到自己场上（正常检查召唤条件与苏生限制，且s.spfilter已判定）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

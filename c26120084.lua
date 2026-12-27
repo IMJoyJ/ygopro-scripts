@@ -28,7 +28,7 @@ function c26120084.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：使对象变为再度召唤状态，并给对象注册结束阶段返回手卡的效果。
 function c26120084.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的那只对象怪兽。
+	-- 取得效果发动时选择的那只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) and c26120084.filter(tc) then
 		tc:EnableDualState()

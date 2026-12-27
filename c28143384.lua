@@ -97,7 +97,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	-- 特殊召唤前的验证：确认这张卡仍与当前效果关联（未被移动/离场重置联系），并且通过王家长眠之谷过滤（在墓地能被特殊召唤）。
 	if c:IsRelateToEffect(e) and aux.NecroValleyFilter()(c) then
-		-- 将大气吸收者以表侧表示特殊召唤到其持有者tp的场上，不检查召唤条件与苏生限制。
+		-- 将大气吸收者以表侧表示特殊召唤到其持有者tp的场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

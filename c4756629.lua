@@ -70,7 +70,7 @@ end
 -- ①效果处理：将对象怪兽加入持有者手牌并给对方确认；若本卡仍在场上且与效果关联，则给自己本卡标记（记录①已适用，供②使用）。
 function c4756629.thop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的对象怪兽。
+	-- 取得效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将该对象怪兽加入其持有者的手牌。

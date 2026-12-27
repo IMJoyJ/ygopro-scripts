@@ -28,7 +28,7 @@ function c26701483.rmtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：取得已选择的目标，确认其仍与效果关联后将其除外。
 function c26701483.rmop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得本次效果处理时选择的目标卡。
+	-- 取得本次效果发动时选择的目标卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将该卡以表侧表示从游戏中除外，除外原因记为效果。

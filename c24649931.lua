@@ -66,7 +66,7 @@ function s.activate1(e,tp,eg,ep,ev,re,r,rp)
 	local tgp=tc:GetOwner()
 	-- 确认对象卡仍与效果关联（没有中途离场等），且原本持有者场上还有可用的怪兽区。
 	if tc:IsRelateToEffect(e) and Duel.GetLocationCount(tgp,LOCATION_MZONE)>0 then
-		-- 将对象卡以表侧表示特殊召唤到其原本持有者的场上（召唤玩家为tp，sumtype=0，不检查召唤条件与苏生限制）。
+		-- 将对象卡以表侧表示特殊召唤到其原本持有者的场上（召唤玩家为tp，sumtype=0，正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc,0,tp,tgp,false,false,POS_FACEUP)
 	end
 end

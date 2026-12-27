@@ -31,7 +31,7 @@ function c13611090.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：对选择的怪兽赋予攻击力·守备力翻倍以及给与对方战斗伤害减半的效果。
 function c13611090.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽。
+	-- 取得效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 那只怪兽直到回合结束时攻击力·守备力变成2倍（此为攻击力部分）。

@@ -47,7 +47,7 @@ function c40975574.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从自己的手卡中选择1只满足spfilter条件的怪兽。
 	local g=Duel.SelectMatchingCard(tp,c40975574.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件、不检查苏生限制）。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
@@ -69,7 +69,7 @@ function c40975574.rectg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 执行②效果的回复处理：取回对象怪兽，若其仍然与效果关联且为表侧表示、攻击力大于0，则回复相应数值的基本分。
 function c40975574.recop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象怪兽。
+	-- 取得效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() and tc:GetAttack()>0 then
 		-- 以效果原因回复自己等于对象怪兽当前攻击力数值的基本分。

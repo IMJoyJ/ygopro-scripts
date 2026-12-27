@@ -4,9 +4,9 @@
 -- ●自己场上有1～6星的怪兽全部存在的场合才能发动。选对方场上1只表侧表示怪兽，等级·阶级·连接的数值和那个等级相同的除选的怪兽以外的对方场上的怪兽全部破坏。
 -- ●选自己场上1只表侧表示怪兽，等级·阶级·连接的数值和那个等级相同的位于选的怪兽的正对面的对方怪兽全部破坏。
 local s,id,o=GetID()
--- 注册卡片效果的初始化函数
+-- 初始化炸弹数独家的效果：注册二速的①破坏效果，同一连锁上最多发动1次。
 function s.initial_effect(c)
-	-- ①：自己·对方回合，可以支付600基本分，从以下选择1个发动（同一连锁上最多1次）。
+	-- 「①：自己·对方回合，可以支付600基本分，从以下选择1个发动（同一连锁上最多1次）。●自己场上有1～6星的怪兽全部存在的场合才能发动。选对方场上1只表侧表示怪兽，等级·阶级·连接的数值和那个等级相同的除选的怪兽以外的对方场上的怪兽全部破坏。●选自己场上1只表侧表示怪兽，等级·阶级·连接的数值和那个等级相同的位于选的怪兽的正对面的对方怪兽全部破坏。」
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"选对方怪兽"
 	e1:SetCategory(CATEGORY_DESTROY)
@@ -20,87 +20,87 @@ function s.initial_effect(c)
 	e1:SetOperation(s.desop)
 	c:RegisterEffect(e1)
 end
--- 效果发动Cost：检查并支付600基本分
+-- ①效果的代价处理：检查并支付600基本分。
 function s.descost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查玩家是否能支付600基本分
+	-- 检查自己是否能够支付600基本分。
 	if chk==0 then return Duel.CheckLPCost(tp,600) end
-	-- 扣除玩家600基本分
+	-- 自己支付600基本分。
 	Duel.PayLPCost(tp,600)
 end
--- 检查自己场上是否全部存在1～6星的怪兽
+-- 选项1的发动条件检测：检查自己怪兽区表侧表示怪兽是否集齐1～6星的全部等级。
 function s.descon1(tp)
-	-- 获取自己场上所有表侧表示且等级在6以下的怪兽
+	-- 获取自己场上所有表侧表示且等级6以下的怪兽组。
 	local g=Duel.GetMatchingGroup(aux.AND(Card.IsFaceup,Card.IsLevelBelow),tp,LOCATION_MZONE,0,nil,6)
 	local lvc=0
-	-- 遍历这些怪兽，用二进制位记录它们各自的等级
+	-- 遍历自己符合条件的怪兽，用位掩码记录各自等级（bit0～bit5对应1～6星），最终判断lvc==0x3f。
 	for tc in aux.Next(g) do
 		lvc=lvc|(1<<(tc:GetLevel()-1))
 	end
 	return lvc==0x3f
 end
--- 效果1的过滤条件：对方场上表侧表示、有等级，且存在其他等级/阶级/连接数值与该等级相同的怪兽
+-- 选项1的基准怪兽过滤函数：对方场上表侧表示有等级怪兽，且对方场上存在至少1只除它以外等级/阶级/连接值等于其等级的表侧表示怪兽。
 function s.tgfilter1(c,tp)
 	return c:IsFaceup() and c:IsLevelAbove(1)
-		-- 检查对方场上是否存在除该怪兽以外，等级/阶级/连接数值与该怪兽等级相同的怪兽
+		-- 检查对方怪兽区除当前基准怪兽c外，是否还存在至少1只等级/阶级/连接值与c等级相同的表侧表示怪兽。
 		and Duel.IsExistingMatchingCard(s.desfilter1,tp,0,LOCATION_MZONE,1,c,c:GetLevel())
 end
--- 效果1的破坏目标过滤条件：表侧表示，且等级、阶级或连接数值与指定数值相同
+-- 选项1的破坏对象过滤函数：判定对方表侧表示怪兽的等级、阶级或连接值是否等于指定数值lv。
 function s.desfilter1(c,lv)
 	return c:IsFaceup() and (c:IsLevel(lv) or c:IsRank(lv) or c:IsLink(lv))
 end
--- 效果2的过滤条件：自己场上表侧表示、有等级，且其正对面存在等级/阶级/连接数值与该等级相同的对方怪兽
+-- 选项2的基准怪兽过滤函数：自己场上表侧表示有等级怪兽，且同纵列存在至少1只等级/阶级/连接值等于其等级的对方表侧表示怪兽。
 function s.tgfilter2(c,tp)
 	return c:IsFaceup() and c:IsLevelAbove(1)
 		and c:GetColumnGroup():FilterCount(s.desfilter2,nil,tp,c:GetLevel())>0
 end
--- 效果2的破坏目标过滤条件：对方场上表侧表示的怪兽，且等级、阶级或连接数值与指定数值相同
+-- 选项2的破坏对象过滤函数：判定是否为同纵列中控制者为对方、表侧表示且等级/阶级/连接值等于lv的怪兽。
 function s.desfilter2(c,tp,lv)
 	return c:IsFaceup() and c:IsType(TYPE_MONSTER) and c:IsControler(1-tp) and (c:IsLevel(lv) or c:IsRank(lv) or c:IsLink(lv))
 end
--- 效果发动时的Target处理：检查可发动的效果分支，让玩家选择其中一个发动，并设置破坏的操作信息
+-- ①效果的目标处理：判定两个选项各自是否可用，让控制者选择其一并记录至label，然后登记破坏操作信息。
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查是否满足效果1的发动条件（自己场上有1~6星怪兽全部存在，且对方场上有可选择的怪兽）
+	-- 判定选项1是否满足条件（自己场上有1～6星怪兽且对方场上存在可选基准怪兽）。
 	local b1=s.descon1(tp) and Duel.IsExistingMatchingCard(s.tgfilter1,tp,0,LOCATION_MZONE,1,nil,tp)
-	-- 检查是否满足效果2的发动条件（自己场上有可选择的怪兽，且其正对面有可破坏的对方怪兽）
+	-- 判定选项2是否满足条件（自己场上存在可选基准怪兽且正对面纵列有可破坏的对方怪兽）。
 	local b2=Duel.IsExistingMatchingCard(s.tgfilter2,tp,LOCATION_MZONE,0,1,nil,tp)
 	if chk==0 then return b1 or b2 end
-	-- 让玩家从满足条件的选项中选择一个效果分支发动
+	-- 弹出选项让控制者选择要发动的分支（1为选对方怪兽，2为选自己怪兽）。
 	local label=aux.SelectFromOptions(tp,
 		{b1,aux.Stringid(id,0),1},  --"选对方怪兽"
 		{b2,aux.Stringid(id,1),2})  --"选自己怪兽"
 	e:SetLabel(label)
-	-- 获取对方场上所有的怪兽，用于设置操作信息
+	-- 获取对方怪兽区所有卡片作为预期操作对象组。
 	local g=Duel.GetMatchingGroup(aux.TRUE,tp,0,LOCATION_MZONE,nil)
-	-- 设置破坏操作的信息，预估破坏对方场上的怪兽
+	-- 向引擎登记破坏操作信息（CATEGORY_DESTROY），预计至少破坏1只对方怪兽。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
--- 效果处理的Operation函数：根据玩家选择的分支，执行对应的破坏效果
+-- ①效果的处理函数：按所选分支选定基准怪兽后破坏对应怪兽。（严重缺陷：第66行与第75行Duel.Destroy误传POS_FACEUP,REASON_EFFECT，详见id 25与id 29）
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	local label=e:GetLabel()
 	if label==1 then
-		-- 提示玩家选择一张卡（效果1：选对方场上1只表侧表示怪兽）
+		-- 设置选择提示信息为「请选择」。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SELECT)  --"请选择"
-		-- 让玩家选择对方场上1只表侧表示怪兽
+		-- 从对方怪兽区选择1只满足选项1条件的基准怪兽（不取对象）。
 		local g=Duel.SelectMatchingCard(tp,s.tgfilter1,tp,0,LOCATION_MZONE,1,1,nil,tp)
 		if g:GetCount()>0 then
-			-- 为选择的怪兽显示被选为对象的动画效果
+			-- 为选定的基准怪兽播放被选中的提示动画。
 			Duel.HintSelection(g)
-			-- 获取对方场上除被选怪兽以外，等级/阶级/连接数值与被选怪兽等级相同的全部怪兽
+			-- 获取对方怪兽区中除基准怪兽外、等级/阶级/连接值与其等级相同的全部表侧表示怪兽。
 			local sg=Duel.GetMatchingGroup(s.desfilter1,tp,0,LOCATION_MZONE,g,g:GetFirst():GetLevel())
-			-- 将这些怪兽全部破坏
+			-- 【严重真实缺陷/YGO101】此处误照搬了Duel.Remove的参数顺序。ocgcore/libduel.cpp中Duel.Destroy(targets,reason[,dest=LOCATION_GRAVE])第2参为reason、第3参为dest：POS_FACEUP(0x5)等于REASON_DESTROY|REASON_TEMPORARY，REASON_EFFECT(0x40)等于LOCATION_EXTRA。在ocgcore/operations.cpp:200-225中，dest=0x40虽会回退为LOCATION_GRAVE，但reason会原样记为0x5（丢失REASON_EFFECT且误含REASON_TEMPORARY），会导致所有效果破坏判定/抗性/诱发触发全部出错！应改为Duel.Destroy(sg,REASON_EFFECT)。
 			Duel.Destroy(sg,POS_FACEUP,REASON_EFFECT)
 		end
 	elseif label==2 then
-		-- 提示玩家选择一张卡（效果2：选自己场上1只表侧表示怪兽）
+		-- 设置选择提示信息为「请选择」。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SELECT)  --"请选择"
-		-- 让玩家选择自己场上1只表侧表示怪兽
+		-- 从自己怪兽区选择1只满足选项2条件的基准怪兽（不取对象）。
 		local g=Duel.SelectMatchingCard(tp,s.tgfilter2,tp,LOCATION_MZONE,0,1,1,nil,tp)
 		if g:GetCount()>0 then
 			local tc=g:GetFirst()
-			-- 为选择的自己怪兽显示被选为对象的动画效果
+			-- 为选定的基准怪兽播放被选中的提示动画。
 			Duel.HintSelection(g)
 			local dg=tc:GetColumnGroup():Filter(s.desfilter2,nil,tp,tc:GetLevel())
-			-- 将位于选的怪兽的正对面的、等级/阶级/连接数值与那个等级相同的对方怪兽全部破坏
+			-- 【严重真实缺陷/YGO101】同第66行，误将Duel.Destroy(dg,reason[,dest])写成POS_FACEUP,REASON_EFFECT：第2参POS_FACEUP(0x5=REASON_DESTROY|REASON_TEMPORARY)丢失了REASON_EFFECT且误带REASON_TEMPORARY，第3参REASON_EFFECT(0x40=LOCATION_EXTRA)在operations.cpp中虽回退至LOCATION_GRAVE，但破坏原因字段严重错误，会影响效果破坏抗性与相关触发判定！应改为Duel.Destroy(dg,REASON_EFFECT)。
 			Duel.Destroy(dg,POS_FACEUP,REASON_EFFECT)
 		end
 	end

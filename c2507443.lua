@@ -109,7 +109,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			-- 从tp手卡·卡组中选择1张符合条件的战士族·光属性怪兽，并设为对象。
 			local sg=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_HAND+LOCATION_DECK,0,1,1,nil,e,tp)
 			if sg:GetCount()>0 then
-				-- 将选择的怪兽以表侧表示特殊召唤到tp场上（不检查召唤条件与苏生限制）。
+				-- 将选择的怪兽以表侧表示特殊召唤到tp场上（正常检查召唤条件与苏生限制）。
 				Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 			end
 		end

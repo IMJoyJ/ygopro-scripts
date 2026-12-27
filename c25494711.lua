@@ -4,7 +4,7 @@
 -- ②：这张卡进行战斗的场合，对方直到伤害步骤结束时魔法·陷阱·怪兽的效果不能发动。
 -- ③：这张卡被战斗·效果破坏的场合，可以作为代替把自己场上1张「文具电子人」卡破坏。
 function c25494711.initial_effect(c)
-	-- ①：1回合1次，自己主要阶段1才能发动。这张卡的攻击力直到对方回合结束时上升「文具电子人009」以外的自己场上的「文具电子人」怪兽的攻击力的合计数值。这个效果发动的回合，不用这张卡不能攻击。
+	-- ①：1回合1次，自己主要阶段1才能发动。这张卡的攻击力直到对方回合结束时上升「文具电子人009」以外的自己场上的「文具电子人」怪兽的攻击力的合计数值。这个效果发动的回合，不用这张卡不能攻击。（注：自身加攻效果e1缺少RESET_DISABLE，存在YGO401裁定缺陷，见id=14。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_ATKCHANGE)
 	e1:SetType(EFFECT_TYPE_IGNITION)
@@ -34,20 +34,20 @@ function c25494711.initial_effect(c)
 	e3:SetOperation(c25494711.repop)
 	c:RegisterEffect(e3)
 end
--- 效果①的发动条件：必须在自己的主要阶段1（PHASE_MAIN1）且当前阶段为主要阶段1时才能发动。
+-- ①效果的发动条件atkcon：仅在主要阶段1期间允许发动。
 function c25494711.atkcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断当前是否为主要阶段1，是则返回真，作为效果①的发动条件。
+	-- 判断当前游戏阶段是否为主要阶段1（PHASE_MAIN1）。
 	return Duel.GetCurrentPhase()==PHASE_MAIN1
 end
--- 定义效果①要统计攻击力的对象：己方场上表侧表示、属于「文具电子人」系列且卡名不是「文具电子人009」的怪兽。
+-- 定义①效果的加攻参考过滤函数atkfilter：筛选表侧表示、「文具电子人」(0xab)字段且卡名不是「文具电子人009」(25494711)的怪兽。
 function c25494711.atkfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0xab) and not c:IsCode(25494711)
 end
--- 效果①发动时的处理：确认存在满足条件的「文具电子人」怪兽后，在发动同时给自己场上除这张卡以外的怪兽赋予“本回合不能攻击”的誓约限制。
+-- ①效果的target函数atktg：检查自己怪兽区存在至少1只符合atkfilter条件的怪兽，并在发动时对玩家注册本回合仅允许这张卡攻击的誓约限制效果。
 function c25494711.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 效果①的发动条件判定：自己场上存在「文具电子人009」以外的表侧表示「文具电子人」怪兽时才能发动。
+	-- 发动检测时，确认自己怪兽区存在至少1只「文具电子人009」以外的表侧「文具电子人」怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(c25494711.atkfilter,tp,LOCATION_MZONE,0,1,nil) end
-	-- ①：1回合1次，自己主要阶段1才能发动。这张卡的攻击力直到对方回合结束时上升「文具电子人009」以外的自己场上的「文具电子人」怪兽的攻击力的合计数值。这个效果发动的回合，不用这张卡不能攻击。
+	-- 这个效果发动的回合，不用这张卡不能攻击。这张卡的攻击力直到对方回合结束时上升「文具电子人009」以外的自己场上的「文具电子人」怪兽的攻击力的合计数值。（注：atkop内的单卡加攻效果缺少RESET_DISABLE，见id=14。）
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_CANNOT_ATTACK)
@@ -56,62 +56,63 @@ function c25494711.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	e1:SetTarget(c25494711.ftarget)
 	e1:SetLabel(e:GetHandler():GetFieldID())
 	e1:SetReset(RESET_PHASE+PHASE_END)
-	-- 将“本回合除这张卡以外的己方怪兽不能攻击”的誓约效果注册到当前玩家场上，并在结束阶段自动失效。
+	-- 将上述「其他怪兽不能攻击」的誓约限制效果注册到发动玩家tp上，持续到回合结束。
 	Duel.RegisterEffect(e1,tp)
 end
--- 效果①处理：统计当前己方场上其他「文具电子人」怪兽的攻击力合计，并将这张卡的攻击力上升该数值，持续到对方回合结束。
+-- ①效果的operation函数atkop：确认自身表侧且关联后，合计自己场上符合atkfilter条件的怪兽的当前攻击力，并给自身注册直到对方回合结束时上升该数值的单卡效果（注：缺少RESET_DISABLE，见id=14）。
 function c25494711.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetHandler()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
-		-- 获取当前己方场上所有满足条件的「文具电子人」怪兽（表侧表示、不属于009、属于字段）组成集合。
+		-- 获取自己怪兽区所有符合atkfilter条件的「文具电子人009」以外的表侧「文具电子人」怪兽。
 		local g=Duel.GetMatchingGroup(c25494711.atkfilter,tp,LOCATION_MZONE,0,nil)
 		local atk=g:GetSum(Card.GetAttack)
-		-- 这张卡的攻击力直到对方回合结束时上升「文具电子人009」以外的自己场上的「文具电子人」怪兽的攻击力的合计数值。
+		-- 这张卡的攻击力直到对方回合结束时上升「文具电子人009」以外的自己场上的「文具电子人」怪兽的攻击力的合计数值。（注：SetReset缺少RESET_DISABLE，存在YGO401裁定缺陷，见id=14。）
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
+		-- 【真实缺陷 / YGO401】该效果是由①起动效果赋予且仅作用于自身的攻击力上升效果（EFFECT_TYPE_SINGLE + EFFECT_UPDATE_ATTACK），SetReset 却未包含 RESET_DISABLE。查阅官方「文具电子人009」(cid=12314) 补充裁定与 FAQ 18191 可知：自身效果被无效化时上升的攻击力不再适用（恢复原值），且在无限泡影/效果遮蒙者等临时无效结束后也不会回弹；当前缺少 RESET_DISABLE 会导致自身被无效时攻击力仍错误维持上升（临时无效结束后同样残留）。应在 SetReset 中补充 +RESET_DISABLE：RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END+RESET_OPPO_TURN。
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END+RESET_OPPO_TURN)
 		e1:SetValue(atk)
 		tc:RegisterEffect(e1)
 	end
 end
--- 筛选不能攻击的对象：只限制除这张卡（即「文具电子人009」）以外的己方怪兽，保证这张卡自身仍可攻击。
+-- 誓约限制的目标过滤函数ftarget：返回所有FieldID与这张卡不同的自己怪兽，使这些怪兽本回合不能攻击。
 function c25494711.ftarget(e,c)
 	return e:GetLabel()~=c:GetFieldID()
 end
--- 效果②的适用条件：这张卡进行战斗时（作为攻击者或攻击目标）才能封锁对方的效果发动。
+-- ②效果的适用条件actcon：确认当前攻击怪兽或攻击对象怪兽是这张卡。
 function c25494711.actcon(e)
-	-- 当前战斗的攻击者或攻击目标是否为这张卡，若是则条件成立。
+	-- 判断此次战斗中攻击者（Duel.GetAttacker）或被攻击目标（Duel.GetAttackTarget）是否为这张卡。
 	return Duel.GetAttacker()==e:GetHandler() or Duel.GetAttackTarget()==e:GetHandler()
 end
--- 定义可代替破坏的卡的条件：己方场上表侧表示的「文具电子人」卡，可被效果破坏且未处于预定破坏状态。
+-- 定义③效果的代破过滤函数repfilter：筛选表侧表示、「文具电子人」(0xab)字段、可以被当前破坏原因破坏且尚未被标记为确定破坏（STATUS_DESTROY_CONFIRMED）的卡。
 function c25494711.repfilter(c,e)
 	return c:IsFaceup() and c:IsSetCard(0xab)
 		and c:IsDestructable(e) and not c:IsStatus(STATUS_DESTROY_CONFIRMED)
 end
--- 效果③的触发条件：这张卡要被战斗或效果破坏（且不是由代替破坏引起），并且自己场上存在可代替破坏的「文具电子人」卡时，可以选择发动代替破坏。
+-- ③效果的代破判断函数reptg（检测分支）：确认这张卡是因战斗或效果破坏（且非代替破坏），并确认自己场上存在除自身外满足repfilter条件的「文具电子人」卡。
 function c25494711.reptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return c:IsReason(REASON_BATTLE+REASON_EFFECT) and not c:IsReason(REASON_REPLACE)
-		-- 检查自己场上是否存在至少1张满足代替破坏条件的「文具电子人」卡。
+		-- 确认自己场上（怪兽区+魔陷区）除这张卡自身以外，至少存在1张满足repfilter条件的卡可用于代替破坏。
 		and Duel.IsExistingMatchingCard(c25494711.repfilter,tp,LOCATION_ONFIELD,0,1,c,e) end
-	-- 让玩家选择是否发动代替破坏效果，若选择是则进入下一步处理。
+	-- 询问玩家是否发动这张卡的代替破坏效果（提示文ID 96）。
 	if Duel.SelectEffectYesNo(tp,c,96) then
-		-- 显示“请选择要代替破坏的卡”的选择提示，将选择信息写入缓存。
+		-- 向自己发送选择要代替破坏的卡片的提示信息。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESREPLACE)  --"请选择要代替破坏的卡"
-		-- 让玩家从自己场上选择1张满足条件的「文具电子人」卡作为代替破坏对象。
+		-- 让玩家从自己场上除自身以外选择1张满足repfilter条件的「文具电子人」卡。
 		local g=Duel.SelectMatchingCard(tp,c25494711.repfilter,tp,LOCATION_ONFIELD,0,1,1,c,e)
-		-- 将选择的代替破坏对象设为当前连锁的对象卡，使后续Duel.GetChainInfo能取到它。
+		-- 将选出的代替破坏卡片设置为当前处理的广义对象卡片组（供repop读取）。
 		Duel.SetTargetCard(g)
 		g:GetFirst():SetStatus(STATUS_DESTROY_CONFIRMED,true)
 		return true
 	else return false end
 end
--- 代替破坏处理：清除对象卡的“预定破坏”状态，并将其作为代替破坏的卡破坏（送去墓地）。
+-- ③效果的代破执行函数repop：读取选定的代替破坏卡，取消其确定破坏状态标记后，以效果代替破坏将其破坏。
 function c25494711.repop(e,tp,eg,ep,ev,re,r,rp)
-	-- 从当前连锁信息中取得发动代替破坏时选择的那张卡（对象卡组）。
+	-- 通过Duel.GetChainInfo获取reptg阶段设置的代替破坏卡片组。
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	g:GetFirst():SetStatus(STATUS_DESTROY_CONFIRMED,false)
-	-- 将选择的卡以“效果+代替”的原因破坏，完成代替破坏。
+	-- 以效果加代替破坏原因（REASON_EFFECT+REASON_REPLACE）将所选「文具电子人」卡破坏。
 	Duel.Destroy(g,REASON_EFFECT+REASON_REPLACE)
 end

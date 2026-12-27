@@ -49,7 +49,7 @@ function c58116537.actcon(e,tp,eg,ep,ev,re,r,rp)
 	local sg=g:Filter(c58116537.cfilter,nil)
 	return sg and sg:GetClassCount(Card.GetAttribute)>=2
 end
--- 效果①的靶向/宣言处理：检查对方场上表侧表示怪兽的属性，并让玩家宣言其中1个属性
+-- 效果①的发动准备与属性宣言（不取对象）：检查对方场上是否存在表侧表示怪兽，并让玩家宣言其中1个属性
 function c58116537.acttg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 获取对方场上所有表侧表示的怪兽
 	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
@@ -67,7 +67,7 @@ function c58116537.acttg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local ac=Duel.AnnounceAttribute(tp,1,att)
 	e:SetLabel(ac)
 end
--- 效果①的运行空间：使对方场上所有持有宣言属性的怪兽直到回合结束时不能发动效果
+-- 效果①的效果处理：使对方场上所有持有宣言属性的怪兽直到回合结束时不能发动效果
 function c58116537.actop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取对方场上所有表侧表示的怪兽
 	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
@@ -75,7 +75,7 @@ function c58116537.actop(e,tp,eg,ep,ev,re,r,rp)
 	if sg:GetCount()<=0 then return end
 	local tc=sg:GetFirst()
 	while tc do
-		-- ②：对方对怪兽的特殊召唤成功的场合或者自己把「战华」怪兽的效果发动的场合才能发动。自己场上的全部「战华」怪兽的攻击力直到回合结束时上升自己场上的「战华」怪兽数量×300。
+		-- 持有宣言属性的对方场上怪兽直到回合结束时不能把效果发动
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_CANNOT_TRIGGER)
@@ -92,12 +92,12 @@ end
 function c58116537.atkcon(e,tp,eg,ep,ev,re,r,rp)
 	return rp==1-tp
 end
--- 效果②的靶向处理：检查自己场上是否存在表侧表示的「战华」怪兽
+-- 效果②的发动准备（不取对象）：检查自己场上是否存在表侧表示的「战华」怪兽
 function c58116537.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 若为检查可行性阶段，则需自己场上存在至少1只表侧表示的「战华」怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c58116537.atkfilter,tp,LOCATION_MZONE,0,1,nil) end
 end
--- 效果②的运行空间：使自己场上全部「战华」怪兽的攻击力直到回合结束时上升自己场上的「战华」怪兽数量×300
+-- 效果②的效果处理：使自己场上全部「战华」怪兽的攻击力直到回合结束时上升自己场上的「战华」怪兽数量×300
 function c58116537.atkop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取自己场上所有表侧表示的「战华」怪兽
 	local g=Duel.GetMatchingGroup(c58116537.atkfilter,tp,LOCATION_MZONE,0,nil)

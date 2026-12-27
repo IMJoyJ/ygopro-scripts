@@ -3,7 +3,7 @@
 -- 从额外卡组特殊召唤的自己场上的怪兽才能装备。
 -- ①：比装备怪兽攻击力高的怪兽由对方从额外卡组特殊召唤的场合，以那之内的1只为对象才能发动。那只怪兽以及装备怪兽破坏，自己受到破坏的怪兽的原本攻击力合计数值的伤害。那之后，给与对方为和自己受到的伤害相同数值的伤害。
 local s,id,o=GetID()
--- 初始化函数，注册装备魔法卡的发动、装备限制以及被特殊召唤时的诱发效果
+-- 初始化卡片效果：注册装备魔法发动效果（e1）、装备对象限制（e2）、合并延迟特殊召唤事件监听（custom_code）以及诱发破坏并造成伤害的效果（e3）。
 function s.initial_effect(c)
 	-- 从额外卡组特殊召唤的自己场上的怪兽才能装备。
 	local e1=Effect.CreateEffect(c)
@@ -21,7 +21,7 @@ function s.initial_effect(c)
 	e2:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e2:SetValue(s.eqlimit)
 	c:RegisterEffect(e2)
-	-- 注册合并的特殊召唤成功延迟事件，用于检测对方从额外卡组特殊召唤怪兽的时点
+	-- 为这张卡自身注册合并延迟事件监听，把同一连锁内多次发生的EVENT_SPSUMMON_SUCCESS合并为自定义事件custom_code，防止①效果在单次连锁中重复触发。
 	local custom_code=aux.RegisterMergedDelayedEvent_ToSingleCard(c,id,EVENT_SPSUMMON_SUCCESS)
 	-- ①：比装备怪兽攻击力高的怪兽由对方从额外卡组特殊召唤的场合，以那之内的1只为对象才能发动。那只怪兽以及装备怪兽破坏，自己受到破坏的怪兽的原本攻击力合计数值的伤害。那之后，给与对方为和自己受到的伤害相同数值的伤害。
 	local e3=Effect.CreateEffect(c)
@@ -36,48 +36,48 @@ function s.initial_effect(c)
 	e3:SetOperation(s.desop)
 	c:RegisterEffect(e3)
 end
--- 装备限制判定，限制只能装备给从额外卡组特殊召唤的自己场上的怪兽
+-- 定义装备限制函数：仅允许装备到从额外卡组特殊召唤且控制者为自己（装备魔法持有操作者）的怪兽上。
 function s.eqlimit(e,c)
 	return c:IsSummonLocation(LOCATION_EXTRA) and c:IsControler(e:GetHandlerPlayer())
 end
--- 过滤自己场上表侧表示且从额外卡组特殊召唤的怪兽
+-- 定义装备对象过滤函数：表侧表示、从额外卡组特殊召唤且由自己控制的怪兽。
 function s.eqfilter(c,tp)
 	return c:IsFaceup() and c:IsSummonLocation(LOCATION_EXTRA)
 		and c:IsControler(tp)
 end
--- 装备卡发动时的目标选择与合法性检测
+-- 定义发动时的取对象与信息设置函数：检查并选择自己场上1只符合条件的怪兽作为装备对象，并登记装备操作信息。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and s.eqfilter(chkc,tp) end
-	-- 检查场上是否存在可以作为装备对象的合法怪兽
+	-- 发动前校验：场上是否存在可作为装备对象的满足条件的怪兽。
 	if chk==0 then return Duel.IsExistingTarget(s.eqfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil,tp) end
-	-- 提示玩家选择要装备的怪兽
+	-- 向自己发送选择提示：请选择要装备的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选择1只满足装备条件的怪兽作为效果的对象
+	-- 让自己在场上选择1只符合条件的怪兽作为本次发动的取对象目标。
 	Duel.SelectTarget(tp,s.eqfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil,tp)
-	-- 设置当前连锁的操作信息为装备此卡
+	-- 登记本效果将把这张装备魔法卡自身装备的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,e:GetHandler(),1,0,0)
 end
--- 装备卡发动处理的执行函数，将此卡装备给选择的对象
+-- 定义发动处理函数：确认装备卡与目标怪兽均与当前连锁相关、目标仍为自己控制的表侧怪兽后执行装备。
 function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取发动时选择的装备对象怪兽
+	-- 获取发动时指定的装备对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToChain() and tc:IsRelateToChain() and tc:IsControler(tp) and tc:IsFaceup() then
-		-- 将此卡装备给目标怪兽
+		-- 将这张卡作为装备卡装备给目标怪兽。
 		Duel.Equip(tp,c,tc)
 	end
 end
--- 过滤满足破坏条件的对象（对方从额外卡组特殊召唤的、表侧表示且攻击力比装备怪兽高的怪兽）
+-- 定义①效果的破坏对象过滤函数：由对方从额外卡组特殊召唤至怪兽区、表侧表示、可成为效果对象且攻击力严格高于装备怪兽当前攻击力。
 function s.desfilter(c,tp,e,ec)
 	return c:IsSummonLocation(LOCATION_EXTRA) and c:IsLocation(LOCATION_MZONE) and c:IsSummonPlayer(1-tp) and c:IsCanBeEffectTarget(e) and c:IsFaceup()
 		and c:IsAttackAbove(ec:GetAttack()+1)
 end
--- ①效果的发动条件判定，检查是否有满足条件的对方怪兽被特殊召唤
+-- 定义①效果的发动条件函数：这张卡处于装备状态，且本次合并事件组eg中至少存在1只满足过滤条件的对方怪兽。
 function s.descon(e,tp,eg,ep,ev,re,r,rp)
 	local ec=e:GetHandler():GetEquipTarget()
 	return ec and eg:IsExists(s.desfilter,1,nil,tp,e,ec)
 end
--- ①效果的发动准备与目标选择
+-- 定义①效果的取对象与信息设置函数：筛选符合条件的特殊召唤怪兽，仅1只时直接设为对象，多只时由玩家选1只设为对象，并设置破坏及伤害操作信息。
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	local ec=c:GetEquipTarget()
@@ -87,47 +87,47 @@ function s.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local sg
 	if g:GetCount()==1 then
 		sg=g:Clone()
-		-- 当只有1只满足条件的怪兽被特殊召唤时，直接将其设为效果的对象
+		-- 当本次符合条件的对方怪兽仅有1只时，直接将其设为当前连锁的对象。
 		Duel.SetTargetCard(sg)
 	else
-		-- 提示玩家选择要破坏的卡片
+		-- 【真实缺陷/YGO101】Duel.Hint第1参数错用了HintMsg域常量HINTMSG_DESTROY(502)而非Hint域常量HINT_SELECTMSG(3)。核对ocgcore/libduel.cpp(3763-3779)与gframe/single_duel.cpp(600-625)：引擎仅在htype==HINT_SELECTMSG时更新last_select_hint，且服务端MSG_HINT分支只转发合法HINT_*类型，传入HINTMSG_DESTROY(截断为uint8_t=246)会导致消息被静默丢弃、玩家在多只候选怪兽时看不到「请选择要破坏的卡」提示。应改为Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)。
 		Duel.Hint(HINTMSG_DESTROY,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-		-- 从特殊召唤的怪兽中选择1只作为破坏的对象
+		-- 当本次符合条件的对方怪兽有多只时，让玩家从候选组g中选择1只作为效果对象。
 		sg=Duel.SelectTarget(tp,aux.IsInGroup,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil,g)
 	end
 	local dg=sg:Clone()
 	dg:AddCard(ec)
-	-- 设置当前连锁的操作信息为破坏这2张卡（目标怪兽和装备怪兽）
+	-- 登记本次效果预计破坏dg（所选对方怪兽与装备怪兽共2只）的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,dg,2,0,0)
 	if sg:GetFirst():IsFaceup() and math.max(0,sg:GetFirst():GetTextAttack())>0 then
-		-- 设置当前连锁的操作信息为双方受到伤害
+		-- 登记可能对双方玩家造成伤害的操作信息（注：此处仅判断对方怪兽原本攻击力大于0，未兼顾对方怪兽原本攻击力为0或?而装备怪兽原本攻击力大于0的情况，属轻微遗漏）。
 		Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,PLAYER_ALL,0)
 	end
 end
--- ①效果的实际处理函数，执行破坏、计算原本攻击力、对自己造成伤害以及对对方造成伤害
+-- 定义①效果的处理函数：破坏目标怪兽与装备怪兽，按实际被破坏怪兽的原本攻击力合计对自己造成伤害，若自己实际受到伤害且LP大于0，则另行给予对方相同数值的伤害。
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local ec=c:GetEquipTarget()
-	-- 获取作为效果对象的对方怪兽
+	-- 获取发动时选定的对方怪兽对象。
 	local tc=Duel.GetFirstTarget()
 	local g=Group.FromCards(ec,tc)
-	-- 判定对象怪兽是否仍存在，并尝试破坏目标怪兽以及装备怪兽
+	-- 确认目标怪兽仍与当前连锁相关且为怪兽，并尝试同时破坏装备怪兽与目标怪兽，若至少破坏1只则继续结算伤害。
 	if tc:IsRelateToChain() and tc:IsType(TYPE_MONSTER) and Duel.Destroy(g,REASON_EFFECT)~=0 then
-		-- 获取本次操作中实际被破坏的卡片组
+		-- 获取Duel.Destroy实际成功破坏的卡片组。
 		local sg=Duel.GetOperatedGroup()
 		local atk=0
-		-- 遍历实际被破坏的卡片，用于累加它们的原本攻击力
+		-- 遍历实际被破坏的每张怪兽卡，累加其不小于0的原本攻击力（GetTextAttack）。
 		for dc in aux.Next(sg) do
 			atk=atk+math.max(0,dc:GetTextAttack())
 		end
 		if atk>0 then
-			-- 给与自己被破坏怪兽的原本攻击力合计数值的伤害，并获取实际受到的伤害值
+			-- 对效果发动者自己造成等于破坏怪兽原本攻击力合计值的效果伤害，并记录实际受到的伤害值val。
 			local val=Duel.Damage(tp,atk,REASON_EFFECT)
-			-- 检查自己是否实际受到了伤害，且自己的生命值仍大于0
+			-- 仅当自己实际受到伤害（val大于0）且当前LP仍大于0时，继续执行对对方的伤害处理。
 			if val>0 and Duel.GetLP(tp)>0 then
-				-- 中断当前效果处理，使后续的伤害处理与之前的伤害处理不视为同时进行
+				-- 调用BreakEffect将后续对对方的伤害处理与自身受伤视为非同时处理（严格对应「那之后」）。
 				Duel.BreakEffect()
-				-- 给与对方和自己受到的伤害相同数值的伤害
+				-- 给与对方与自己实际受到的伤害相同数值（val）的效果伤害。
 				Duel.Damage(1-tp,val,REASON_EFFECT)
 			end
 		end

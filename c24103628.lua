@@ -39,7 +39,7 @@ function c24103628.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从自己卡组选择1张满足条件的「英雄」怪兽（攻击力1000以下、可表侧守备特殊召唤）。
 	local g=Duel.SelectMatchingCard(tp,c24103628.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧守备表示特殊召唤到自己场上，不检查召唤条件和苏生限制（因为已经通过filter确认可特殊召唤）。
+		-- 将选择的怪兽以表侧守备表示特殊召唤到自己场上，正常检查召唤条件与苏生限制（此前已通过filter确认可特殊召唤）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 	end
 end

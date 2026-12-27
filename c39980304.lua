@@ -64,7 +64,7 @@ function c39980304.chain_operation(e,te,tp,tc,mat,sumtype)
 	Duel.Remove(mat,POS_FACEUP,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
 	-- 中断当前效果处理，使后续的特殊召唤被视为不同时处理，以避免错过时点。
 	Duel.BreakEffect()
-	-- 将融合怪兽以融合召唤的方式特殊召唤到己方场上（表侧表示），不检查召唤条件与苏生限制。
+	-- 将融合怪兽以融合召唤的方式特殊召唤到己方场上（表侧表示），正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(tc,sumtype,tp,tp,false,false,POS_FACEUP)
 	tc:RegisterFlagEffect(39980304,RESET_EVENT+RESETS_STANDARD-RESET_TURN_SET,0,1)
 	-- 这个效果融合召唤的怪兽在结束阶段时破坏。

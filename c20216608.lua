@@ -33,92 +33,94 @@ function c20216608.initial_effect(c)
 	e3:SetOperation(c20216608.drop2)
 	c:RegisterEffect(e3)
 end
--- ①效果的发动条件：检测是否为自己在抽卡阶段的通常抽卡（ep==tp且r==REASON_RULE），即仅规则抽卡时触发。
+-- ①效果的发动条件：检查抽卡玩家（ep）是否为自己（tp），且抽卡原因为规则抽卡（REASON_RULE，即抽卡阶段的通常抽卡）。
 function c20216608.drcon(e,tp,eg,ep,ev,re,r,rp)
 	return ep==tp and r==REASON_RULE
 end
--- ①效果的发动代价：将效果Label设为100作为已支付代价标记，返回true表示可以发动（实际无消耗）。
+-- ①②效果共用的伪代价函数：将效果标签设为100并始终返回true，用于标记已进入发动流程，把“给对方观看”的操作延后至Target函数内处理。
 function c20216608.drcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e:SetLabel(100)
 	return true
 end
--- 过滤函数：筛选出非公开状态且可以返回卡组的卡（即刚抽到的那1张未公开手卡）。
+-- 筛选函数：判定卡片当前未处于公开状态，且可以返回卡组。
 function c20216608.tdfilter(c)
 	return not c:IsPublic() and c:IsAbleToDeck()
 end
--- ①效果的发动时选发处理：从抽到的卡中筛选可回卡组的非公开卡；满足条件时，若多于1张则选择1张给对方确认，随后洗切手卡、将选择的卡设为对象，并登记回卡组底和抽1张的操作信息。
+-- ①效果的目标处理函数：从抽到的卡片组eg中筛选未公开且可回卡组的卡（此处第45行误传数字1作排除参数，详见诊断注释），检查标签与能否抽卡，选择1张给对方观看后洗切手卡并设为连锁对象与登记操作信息。
 function c20216608.drtg(e,tp,eg,ep,ev,re,r,rp,chk)
+	-- [脚本小瑕疵/LUA106] 实为真实参数误用（无运行时功能错误）：Group.Filter 的第2个参数（ocgcore libgroup.cpp 中栈索引3）应为排除对象 Card|Group|nil 而非数值占位符 1（作者疑与 IsExists 的数量参数混淆），且 tdfilter 仅接受 1 个参数故末尾 nil 亦被忽略；因 libgroup.cpp 对非 Card/Group 参数会静默忽略，目前不影响实际筛选，但建议清理为 eg:Filter(c20216608.tdfilter,nil)。
 	local tg=eg:Filter(c20216608.tdfilter,1,nil)
-	-- 发动时点合法性检查：确认已支付代价（Label==100）、存在可回卡组的非公开手卡，且自己可以抽1张卡。
+	-- 发动时（chk==0）检查效果标签为100、筛选出的候选卡至少有1张，且自己能够效果抽1张卡。
 	if chk==0 then return e:GetLabel()==100 and #tg>0 and Duel.IsPlayerCanDraw(tp,1) end
 	e:SetLabel(0)
 	local tc=tg:GetFirst()
 	if #tg>1 then
-		-- 显示选择提示，让玩家选择要展示给对方确认的那1张卡。
+		-- 向自己发送选择提示：请选择给对方确认的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONFIRM)  --"请选择给对方确认的卡"
 		tc=tg:Select(tp,1,1,nil):GetFirst()
 	end
-	-- 将选择的卡展示给对方玩家确认。
+	-- 向对方（1-tp）公开确认选中的卡tc。
 	Duel.ConfirmCards(1-tp,tc)
-	-- 洗切自己的手卡，避免因展示卡而暴露手牌顺序。
+	-- 洗切自己的手卡（同时重置手卡公开检测状态，符合观看手卡后的规则流程）。
 	Duel.ShuffleHand(tp)
-	-- 将选择的卡设为当前连锁的（广义）对象，供效果处理时关联。
+	-- 将公开确认的卡tc设为当前连锁的处理对象（不取对象的广义关联，供效果处理时判定是否仍在手卡且未离场）。
 	Duel.SetTargetCard(tc)
-	-- 登记操作信息：对象卡将被返回卡组（实际为卡组最底端）。
+	-- 登记回卡组操作信息：预计将tc（1张）送回卡组。
 	Duel.SetOperationInfo(0,CATEGORY_TODECK,tc,1,0,0)
-	-- 登记操作信息：自己将抽1张卡。
+	-- 登记抽卡操作信息：预计由自己从卡组抽1张卡。
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- ①效果处理：获取目标卡，若目标卡仍与效果关联且成功返回卡组最底端并位于卡组中，则自己抽1张卡。
+-- ①效果的结算函数：取得关联对象tc，若其仍与效果关联且成功返回卡组最下面，则自己从卡组抽1张卡。
 function c20216608.drop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中已关联的目标卡（即被确认并选择的那张手卡）。
+	-- 获取当前连锁保存的对象卡tc（即先前给对方观看的那1张卡）。
 	local tc=Duel.GetFirstTarget()
-	-- 条件判断：目标卡仍与效果关联、成功送入卡组最底端（返回值>0）且目标卡仍在卡组中，才继续执行抽卡。
+	-- 确认tc仍与当前效果关联，将其以效果原因放回持有者卡组最下面（SEQ_DECKBOTTOM），并确认实际移动数量大于0且目前确实位于卡组中。
 	if tc and tc:IsRelateToEffect(e) and Duel.SendtoDeck(tc,nil,SEQ_DECKBOTTOM,REASON_EFFECT)>0 and tc:IsLocation(LOCATION_DECK) then
-		-- 自己抽1张卡（作为效果处理的结果）。
+		-- 满足上述前提后，自己因效果从卡组抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)
 	end
 end
--- ②效果的发动条件：检测是否为自己因效果抽卡（ep==tp且r==REASON_EFFECT）。
+-- ②效果的发动条件：检查抽卡玩家（ep）是否为自己（tp），且抽卡原因为效果抽卡（REASON_EFFECT）。
 function c20216608.drcon2(e,tp,eg,ep,ev,re,r,rp)
 	return ep==tp and r==REASON_EFFECT
 end
--- ②效果的发动时选发处理：从抽到的卡中筛选可回卡组的非公开卡；满足条件时，选择1张给对方确认，洗切手卡、将该卡设为对象，并登记本卡送墓、目标卡回卡组底、自己抽1张的操作信息。
+-- ②效果的目标处理函数：除与①相同的观看筛选（第70行同样误传数字1作排除参数，详见诊断注释）外，发动时额外检查自身能否以效果送去墓地，并多登记一项自身送去墓地的操作信息。
 function c20216608.drtg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
+	-- [脚本小瑕疵/LUA106] 实为真实参数误用（无运行时功能错误）：Group.Filter 的第2个参数（ocgcore libgroup.cpp 中栈索引3）应为排除对象 Card|Group|nil 而非数值占位符 1（作者疑与 IsExists 的数量参数混淆），且 tdfilter 仅接受 1 个参数故末尾 nil 亦被忽略；因 libgroup.cpp 对非 Card/Group 参数会静默忽略，目前不影响实际筛选，但建议清理为 eg:Filter(c20216608.tdfilter,nil)。
 	local tg=eg:Filter(c20216608.tdfilter,1,nil)
-	-- 发动时点合法性检查：确认已支付代价（Label==100）、本卡可送墓地、存在可回卡组的非公开手卡，且自己可以抽1张卡。
+	-- 发动时（chk==0）检查效果标签为100、这张卡自身能否送去墓地、筛选出的候选卡至少有1张，且自己能够效果抽1张卡。
 	if chk==0 then return e:GetLabel()==100 and c:IsAbleToGrave() and #tg>0 and Duel.IsPlayerCanDraw(tp,1) end
 	e:SetLabel(0)
 	local tc=tg:GetFirst()
 	if #tg>1 then
-		-- 显示选择提示，让玩家选择要展示给对方确认的那1张卡。
+		-- 向自己发送选择提示：请选择给对方确认的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONFIRM)  --"请选择给对方确认的卡"
 		tc=tg:Select(tp,1,1,nil):GetFirst()
 	end
-	-- 将选择的卡展示给对方玩家确认。
+	-- 向对方（1-tp）公开确认选中的卡tc。
 	Duel.ConfirmCards(1-tp,tc)
-	-- 洗切自己的手卡，避免因展示卡而暴露手牌顺序。
+	-- 洗切自己的手卡（同时重置手卡公开检测状态）。
 	Duel.ShuffleHand(tp)
-	-- 将选择的卡设为当前连锁的（广义）对象，供效果处理时关联。
+	-- 将公开确认的卡tc设为当前连锁的处理对象（不取对象的广义关联）。
 	Duel.SetTargetCard(tc)
-	-- 登记操作信息：本卡（这张卡）将被送去墓地。
+	-- 登记送墓操作信息：预计将这张卡自身（1张）送去墓地。
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,c,1,0,0)
-	-- 登记操作信息：对象卡将被返回卡组（实际为卡组最底端）。
+	-- 登记回卡组操作信息：预计将tc（1张）送回卡组。
 	Duel.SetOperationInfo(0,CATEGORY_TODECK,tc,1,0,0)
-	-- 登记操作信息：自己将抽1张卡。
+	-- 登记抽卡操作信息：预计由自己从卡组抽1张卡。
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- ②效果处理：先将本卡送去墓地，若本卡仍与效果关联且送墓成功并在墓地，则获取目标卡，若目标卡仍与效果关联且成功返回卡组最底端并位于卡组中，则自己抽1张卡。
+-- ②效果的结算函数：先确认自身仍与效果关联并成功送入墓地，随后将关联对象tc返回卡组最下面，成功后再抽1张卡。
 function c20216608.drop2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 若本卡已与效果失去联系、送墓失败或不在墓地，则中止本次处理。
+	-- 若这张卡不再与效果关联、送去墓地失败（数量<=0）或最终未进入墓地，则中断后续处理（不回卡组也不抽卡）。
 	if not c:IsRelateToEffect(e) or Duel.SendtoGrave(c,REASON_EFFECT)<=0 or not c:IsLocation(LOCATION_GRAVE) then return end
-	-- 获取当前连锁中已关联的目标卡（即被确认并选择的那张手卡）。
+	-- 获取当前连锁保存的对象卡tc（即先前给对方观看的那1张卡）。
 	local tc=Duel.GetFirstTarget()
-	-- 条件判断：目标卡仍与效果关联、成功送入卡组最底端（返回值>0）且目标卡仍在卡组中，才继续执行抽卡。
+	-- 确认tc仍与当前效果关联，将其以效果原因放回持有者卡组最下面（SEQ_DECKBOTTOM），并确认实际移动数量大于0且目前确实位于卡组中。
 	if tc and tc:IsRelateToEffect(e) and Duel.SendtoDeck(tc,nil,SEQ_DECKBOTTOM,REASON_EFFECT)>0 and tc:IsLocation(LOCATION_DECK) then
-		-- 自己抽1张卡（作为效果处理的结果）。
+		-- 满足上述前提后，自己因效果从卡组抽1张卡。
 		Duel.Draw(tp,1,REASON_EFFECT)
 	end
 end

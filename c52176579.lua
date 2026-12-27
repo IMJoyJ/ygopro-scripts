@@ -64,7 +64,7 @@ function c52176579.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 	local sg2=g2:Select(tp,1,1,nil)
 	sg1:Merge(sg2)
-	-- 将选出的2只「水晶机巧」调整怪兽以表侧表示同时特殊召唤到我方场上（不检查召唤条件与苏生限制）。
+	-- 将选出的2只「水晶机巧」调整怪兽以表侧表示同时特殊召唤到我方场上（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(sg1,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 定义②效果可选择为对象的怪兽条件：自己场上的表侧表示「水晶机巧」怪兽，且其等级大于0，并且卡组中存在1只等级与该怪兽不同的「水晶机巧」怪兽可送去墓地。

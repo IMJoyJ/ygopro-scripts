@@ -85,7 +85,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and tc:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP)
 			-- 若对象不能加入手卡则无条件选择特召；否则弹出选项让玩家选择：0为加入手卡，1为特殊召唤；仅当选择特殊召唤时进入特召分支。
 			and (not tc:IsAbleToHand() or Duel.SelectOption(tp,1190,1152)==1) then
-			-- 将对象怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件、苏生限制）。
+			-- 将对象怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 		else
 			-- 将对象怪兽加入其持有者的手卡（效果处理）。

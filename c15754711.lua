@@ -52,7 +52,7 @@ function c15754711.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从手牌中选择1只满足spfilter条件（与对象怪兽卡名不同的「半龙女仆」怪兽）作为特殊召唤对象。
 	local g=Duel.SelectMatchingCard(tp,c15754711.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp,tc:GetCode())
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧守备表示特殊召唤到操作玩家场上（不检查召唤条件与苏生限制）。
+		-- 将选择的怪兽以表侧守备表示特殊召唤到操作玩家场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 		-- 将作为对象的怪兽返回其持有者手卡（处理回手效果）。
 		Duel.SendtoHand(tc,nil,REASON_EFFECT)

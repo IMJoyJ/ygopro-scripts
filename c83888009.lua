@@ -1,6 +1,7 @@
 --七皇再生
 -- 效果：
 -- ①：把自己场上的超量怪兽全部解放，以除外的1只自己的超量怪兽为对象才能发动。那只怪兽特殊召唤。那之后，可以从自己墓地的怪兽以及除外的自己怪兽之中选最多有解放的怪兽数量＋1只的「No.101」～「No.107」其中任意种的「No.」超量怪兽在那只特殊召唤的怪兽下面重叠作为超量素材。这张卡发动的回合的结束阶段，双方各自受到自身手卡数量×300伤害。
+-- 初始化「七皇再生」的卡片效果。静态诊断 YGO259 为误报：本卡未直接写 0x48（「No.」），但在 c83888009.ovfilter 中通过 aux.GetXyzNumber(c) 封装了「No.」字段判定并筛选 101～107 的编号，逻辑正确。
 function c83888009.initial_effect(c)
 	-- ①：把自己场上的超量怪兽全部解放，以除外的1只自己的超量怪兽为对象才能发动。那只怪兽特殊召唤。那之后，可以从自己墓地的怪兽以及除外的自己怪兽之中选最多有解放的怪兽数量＋1只的「No.101」～「No.107」其中任意种的「No.」超量怪兽在那只特殊召唤的怪兽下面重叠作为超量素材。
 	local e1=Effect.CreateEffect(c)
@@ -14,66 +15,66 @@ function c83888009.initial_effect(c)
 	e1:SetOperation(c83888009.activate)
 	c:RegisterEffect(e1)
 end
--- 过滤自己场上表侧表示的超量怪兽（用于解放代价）
+-- 筛选发动代价所需的表侧表示超量怪兽。
 function c83888009.costfilter(c)
 	return c:IsType(TYPE_XYZ) and c:IsFaceup()
 end
--- 过滤可以被解放且未确定被战斗破坏的怪兽
+-- 检查怪兽是否可被解放且未处于战斗破坏确定的待离场状态。
 function c83888009.filter(c)
 	return c:IsReleasable() and not c:IsStatus(STATUS_BATTLE_DESTROYED)
 end
--- 发动代价：解放自己场上所有的超量怪兽，并记录解放的数量
+-- 发动代价函数：检查自己场上所有表侧表示超量怪兽是否均可解放且解放后有空位，满足时记录数量并全部解放。
 function c83888009.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e:SetLabel(100)
-	-- 获取自己场上所有表侧表示的超量怪兽
+	-- 获取自己怪兽区所有表侧表示的超量怪兽。
 	local g=Duel.GetMatchingGroup(c83888009.costfilter,tp,LOCATION_MZONE,0,nil)
-	-- 检查是否至少有1只超量怪兽，且全部可以被解放，并且解放后有可用的怪兽区域
+	-- 发动合法性检查：确认自己场上存在至少1只表侧表示超量怪兽、这些怪兽全部可解放，且全部解放后怪兽区至少有1个空位。
 	if chk==0 then return g:GetCount()>0 and g:FilterCount(c83888009.filter,nil)==g:GetCount() and Duel.GetMZoneCount(tp,g)>0 end
 	e:SetLabel(g:GetCount())
-	-- 解放选定的怪兽作为发动代价
+	-- 将自己场上的表侧表示超量怪兽全部作为代价解放。
 	Duel.Release(g,REASON_COST)
 end
--- 过滤除外状态的、可以特殊召唤的表侧表示超量怪兽
+-- 筛选除外区可作为对象特殊召唤的自己表侧表示超量怪兽。
 function c83888009.spfilter(c,e,tp)
 	return c:IsType(TYPE_XYZ) and c:IsFaceup() and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果发动时的目标选择与效果分类声明（选择除外的1只超量怪兽为对象）
+-- 发动目标函数：验证 cost 已通过标签置位后，选择除外区1只自己的表侧表示超量怪兽为对象并登记特殊召唤操作信息。
 function c83888009.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_REMOVED) and chkc:IsControler(tp) and c83888009.spfilter(chkc,e,tp) end
 	if chk==0 then
 		if e:GetLabel()==100 then
 			e:SetLabel(0)
-			-- 检查除外区是否存在可以特殊召唤的超量怪兽作为对象
+			-- 检查自己除外区是否存在至少1只可作为对象的表侧表示超量怪兽。
 			return Duel.IsExistingTarget(c83888009.spfilter,tp,LOCATION_REMOVED,0,1,nil,e,tp)
 		else
 			return false
 		end
 	end
-	-- 提示玩家选择要特殊召唤的卡
+	-- 向己方发送提示信息：请选择要特殊召唤的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 玩家选择除外的1只超量怪兽作为效果的对象
+	-- 从自己除外区选择1只表侧表示超量怪兽作为本效果的对象。
 	local g=Duel.SelectTarget(tp,c83888009.spfilter,tp,LOCATION_REMOVED,0,1,1,nil,e,tp)
-	-- 声明该效果包含特殊召唤的操作信息
+	-- 登记本次效果将对所选对象执行特殊召唤的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 效果处理：特殊召唤对象怪兽，并可选择将特定「No.」超量怪兽重叠作为其超量素材，同时注册回合结束阶段的伤害效果
+-- 效果处理函数：特殊召唤对象超量怪兽，若成功且墓地或除外区有符合条件的「No.101」～「No.107」超量怪兽，可选择最多解放数量＋1只重叠在其下方作为超量素材。
 function c83888009.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上是否有可用的怪兽区域，若无则直接返回
+	-- 检查自己怪兽区是否还有空位，若无空位则中止处理。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 获取发动时选择的对象怪兽
+	-- 获取发动时指定的对象怪兽。
 	local tc=Duel.GetFirstTarget()
-	-- 获取自己墓地及除外区中满足重叠素材条件的「No.」超量怪兽（受王家之谷影响）
+	-- 收集自己墓地与除外区中（排除对象自身）不受王家长眠之谷影响且满足条件的「No.101」～「No.107」超量怪兽。
 	local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(c83888009.ovfilter),tp,LOCATION_GRAVE+LOCATION_REMOVED,0,tc)
-	-- 检查对象怪兽是否仍与效果相关，并将其以表侧表示特殊召唤
+	-- 若对象仍与本效果保持关联，则将其以表侧表示特殊召唤到自己场上。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)>0
-		-- 检查是否存在可重叠的素材，并询问玩家是否选择重叠超量素材
+		-- 若特殊召唤成功且存在可重叠的候选怪兽，则询问玩家是否将其重叠为超量素材。
 		and g:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(83888009,0)) then  --"是否重叠超量素材？"
-		-- 中断当前效果处理，使后续的重叠素材处理与特殊召唤不视为同时进行
+		-- 插入中断点，使后续重叠超量素材的处理视为与特殊召唤不同时进行。
 		Duel.BreakEffect()
-		-- 提示玩家选择要作为超量素材的卡
+		-- 向己方发送提示信息：请选择要作为超量素材的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_XMATERIAL)  --"请选择要作为超量素材的卡"
 		local sg=g:Select(tp,1,e:GetLabel()+1,nil)
-		-- 将选定的卡重叠在特殊召唤的怪兽下面作为超量素材
+		-- 将选中的「No.101」～「No.107」超量怪兽重叠在特殊召唤的怪兽下方作为超量素材。
 		Duel.Overlay(tc,sg)
 	end
 	if e:IsHasType(EFFECT_TYPE_ACTIVATE) then
@@ -84,22 +85,22 @@ function c83888009.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCountLimit(1)
 		e1:SetReset(RESET_PHASE+PHASE_END)
 		e1:SetOperation(c83888009.damop)
-		-- 注册在回合结束阶段触发的延迟效果
+		-- 为发动者注册持续至本回合结束阶段的场地永续触发效果，在结束阶段执行双方伤害处理。
 		Duel.RegisterEffect(e1,tp)
 	end
 end
--- 过滤可以作为超量素材重叠的「No.101」～「No.107」超量怪兽
+-- 筛选可作为超量素材的自己墓地或表侧表示除外区的「No.101」～「No.107」超量怪兽。
 function c83888009.ovfilter(c)
-	-- 获取卡片的「No.」编号
+	-- 调用 aux.GetXyzNumber(c) 获取卡片的「No.」编号（非「No.」卡返回 nil，内部已包含 0x48 字段判定）。
 	local no=aux.GetXyzNumber(c)
 	return no and no>=101 and no<=107 and c:IsType(TYPE_XYZ) and (c:IsLocation(LOCATION_GRAVE) or c:IsFaceup()) and c:IsCanOverlay()
 end
--- 结束阶段伤害效果的具体处理：双方根据各自手卡数量受到伤害
+-- 结束阶段伤害处理函数：提示卡片效果后，双方各自受到自身手卡数量×300的效果伤害。
 function c83888009.damop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示发动该效果的卡片（显示卡片发动动画）
+	-- 播放「七皇再生」的效果发动提示动画（不入连锁）。
 	Duel.Hint(HINT_CARD,0,83888009)
-	-- 给予回合玩家自身手卡数量×300的伤害
+	-- 给予自己自身手卡数量×300的效果伤害。
 	Duel.Damage(tp,Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)*300,REASON_EFFECT)
-	-- 给予对手玩家自身手卡数量×300的伤害
+	-- 给予对方对方手卡数量×300的效果伤害。
 	Duel.Damage(1-tp,Duel.GetFieldGroupCount(1-tp,LOCATION_HAND,0)*300,REASON_EFFECT)
 end

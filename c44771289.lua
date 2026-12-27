@@ -121,7 +121,7 @@ function c44771289.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果②的处理：将对象怪兽的攻击力·守备力直到下次对方回合结束时各上升800。
 function c44771289.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象的怪兽。
+	-- 取得效果发动时选择的对象的怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 那只怪兽的攻击力·守备力直到下次的对方回合结束时上升800。

@@ -53,7 +53,7 @@ function c46924949.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 玩家从自己的卡组中筛选并选择1张满足spfilter的「领地恐龙」（效果处理时选择，不取对象）。
 	local g=Duel.SelectMatchingCard(tp,c46924949.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择成功的那张「领地恐龙」以表侧表示由tp特殊召唤到tp场上（不检查召唤条件、不检查苏生限制）。
+		-- 将选择成功的那张「领地恐龙」以表侧表示由tp特殊召唤到tp场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

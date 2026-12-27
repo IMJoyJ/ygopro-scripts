@@ -6,9 +6,9 @@
 -- ②：把这张卡解放，以融合怪兽以外的自己墓地2只「调皮宝贝」怪兽为对象才能发动（同名卡最多1张）。那些怪兽特殊召唤。这个效果特殊召唤的怪兽在这个回合不能攻击。
 function c18514525.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 为这张卡添加融合召唤手续：以2只「调皮宝贝」怪兽作为融合素材。
+	-- 定义融合召唤手续：「调皮宝贝」怪兽×2（辅助函数允许使用融合替代素材特性）
 	aux.AddFusionProcFunRep(c,aux.FilterBoolFunction(Card.IsFusionSetCard,0x120),2,true)
-	-- 这个卡名的①②的效果1回合各能使用1次。①：这张卡融合召唤成功的场合才能发动。这个回合这张卡攻击力下降1000，并且也能直接攻击。
+	-- 效果①：这个卡名的①②的效果1回合各能使用1次。①：这张卡融合召唤成功的场合才能发动。这个回合这张卡攻击力下降1000，并且也能直接攻击。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(18514525,0))
 	e1:SetCategory(CATEGORY_ATKCHANGE)
@@ -19,7 +19,7 @@ function c18514525.initial_effect(c)
 	e1:SetCondition(c18514525.atkcon)
 	e1:SetOperation(c18514525.atkop)
 	c:RegisterEffect(e1)
-	-- 这个卡名的①②的效果1回合各能使用1次。②：把这张卡解放，以融合怪兽以外的自己墓地2只「调皮宝贝」怪兽为对象才能发动（同名卡最多1张）。那些怪兽特殊召唤。这个效果特殊召唤的怪兽在这个回合不能攻击。
+	-- 效果②：这个卡名的①②的效果1回合各能使用1次。②：把这张卡解放，以融合怪兽以外的自己墓地2只「调皮宝贝」怪兽为对象才能发动（同名卡最多1张）。那些怪兽特殊召唤。这个效果特殊召唤的怪兽在这个回合不能攻击。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(18514525,1))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -32,24 +32,25 @@ function c18514525.initial_effect(c)
 	e2:SetOperation(c18514525.spop)
 	c:RegisterEffect(e2)
 end
--- 效果①的发动条件：这张卡以融合召唤方式成功召唤（判定召唤类型为融合召唤）。
+-- 判断①效果的发动条件：自身必须是通过融合召唤出场的
 function c18514525.atkcon(e)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_FUSION)
 end
--- 效果①处理：若这张卡仍表侧且在场上且攻击力不低于1000，则使其攻击力下降1000直到回合结束，并在没有攻击力反转效果影响时赋予其直接攻击能力。
+-- 执行①效果处理：若自身仍表侧表示且与效果有关联，则令攻击力下降1000并在未受攻守倒置（如天邪鬼的诅咒）影响时赋予本回合直接攻击能力。【真缺陷】第38行多写了 or atk<1000 then return end，违背官方补充裁定（处理时攻击力低于1000仍应适用降攻与直接攻击）；且第43行降攻效果缺失 RESET_DISABLE（详见第43行诊断）。
 function c18514525.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local atk=c:GetAttack()
 	if c:IsFacedown() or not c:IsRelateToEffect(e) or atk<1000 then return end
-	-- 这个回合这张卡攻击力下降1000。
+	-- 这个回合这张卡攻击力下降1000
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_UPDATE_ATTACK)
 	e1:SetValue(-1000)
+	-- 【真缺陷/YGO401】e1为仅作用于自身的攻击力变化效果（EFFECT_TYPE_SINGLE且owner==handler），缺少+RESET_DISABLE。按官方FAQ 18191及本卡专属FAQ fid=162，本卡被技能抽取/无限泡影/效果遮蒙者等无效后下降的1000攻击力会恢复，且临时无效结束后不应回弹下降；缺少RESET_DISABLE会导致临时无效结束（或技能抽取离场）时攻击力错误地再次下降1000。应改为RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END。
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	c:RegisterEffect(e1)
 	if not c:IsHasEffect(EFFECT_REVERSE_UPDATE) then
-		-- 并且也能直接攻击。
+		-- 并且也能直接攻击。（若未受攻守倒置效果影响，则赋予EFFECT_FLAG_CANNOT_DISABLE，使被技能抽取等无效后仍保留本回合直接攻击能力，符合官方FAQ fid=162。）
 		local e2=Effect.CreateEffect(c)
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_DIRECT_ATTACK)
@@ -58,23 +59,23 @@ function c18514525.atkop(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e2)
 	end
 end
--- 筛选可作为代替解放除外的代价卡：该卡须为表侧表示或在墓地、能够作为代价除外，并且持有相应代替解放效果。
+-- 过滤器：筛选我方场上表侧表示或墓地内、可作为代价除外且带有卡号25725326提供的替代解放效果的卡
 function c18514525.excostfilter(c,tp)
 	return (c:IsFaceup() or c:IsLocation(LOCATION_GRAVE)) and c:IsAbleToRemoveAsCost() and c:IsHasEffect(25725326,tp)
 end
--- 判断某个候选代价卡是否可行：若将其移除后我方怪兽区空格数大于1（足以特殊召唤2只怪兽），且墓地中可特殊召唤的「调皮宝贝」怪兽卡名种类不少于2（满足同名最多1张）。
+-- 代价合法性检查：假设该卡被解放/除外后，我方怪兽区域可用格子需大于1，且移除该卡后墓地可选的不重复卡名目标怪兽数量至少为2
 function c18514525.costfilter(c,tp,g)
 	local tg=g:Clone()
 	tg:RemoveCard(c)
-	-- 代价可行性条件：解放候选卡后怪兽区空格数>1，且目标「调皮宝贝」怪兽卡名种类≥2。
+	-- 检查腾出该卡位置后是否有超过1个怪兽区空位，且剩余苏生候选的卡名种类不少于2种
 	return Duel.GetMZoneCount(tp,c)>1 and tg:GetClassCount(Card.GetCode)>=2
 end
--- 效果②的代价处理：从可代替解放的候选卡和这张卡自身中选择1张作为代价（带有代替解放效果的除外，否则解放）；需在无青眼精灵龙等禁止同时特殊召唤2只以上怪兽的效果适用时才能发动，且解放后空位足够、墓地有至少2个不同名的可特殊召唤「调皮宝贝」怪兽；若候选不止1张则提示玩家选择。
+-- 执行②效果的代价支付：收集自身与可代替解放除外的候选卡，校验未受青眼精灵龙限制且满足苏生条件；若候选多于1张则供玩家选择，随后除外代替卡（消耗其次数）或解放目标卡作为代价
 function c18514525.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e:SetLabel(0)
-	-- 获取可作为解放/代替解放除外的候选卡组：自己场上表侧表示或墓地的、可除外作为代价且具有代替解放效果的卡。
+	-- 获取我方场上与墓地中可用来代替解放除外的「卡号25725326」相关卡片组
 	local g=Duel.GetMatchingGroup(c18514525.excostfilter,tp,LOCATION_MZONE+LOCATION_GRAVE,0,nil,tp)
-	-- 获取墓地中可作为特殊召唤对象的「调皮宝贝」怪兽组，供后续选择。
+	-- 获取我方墓地中所有符合②效果苏生与取对象条件的怪兽组
 	local tg=Duel.GetMatchingGroup(c18514525.spfilter,tp,LOCATION_GRAVE,0,nil,e,tp)
 	if e:GetHandler():IsReleasable() then g:AddCard(e:GetHandler()) end
 	if chk==0 then
@@ -85,7 +86,7 @@ function c18514525.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local cg=g:Filter(c18514525.costfilter,nil,tp,tg)
 	local tc
 	if #cg>1 then
-		-- 当存在多个可选的解放/代替解放卡时，显示“请选择要解放或代替解放除外的卡”的选择提示，等待玩家选择。
+		-- 向我方提示选择要解放或代替解放除外的卡（引用卡号25725326的第0号提示文本）
 		Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(25725326,0))  --"请选择要解放或代替解放除外的卡"
 		tc=cg:Select(tp,1,1,nil):GetFirst()
 	else
@@ -94,51 +95,51 @@ function c18514525.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local te=tc:IsHasEffect(25725326,tp)
 	if te then
 		te:UseCountLimit(tp)
-		-- 将选中的卡表侧除外，作为发动代价并视为代替解放（REASON_COST+REASON_REPLACE）。
+		-- 以替代解放为理由将所选卡表侧表示除外作为代价
 		Duel.Remove(tc,POS_FACEUP,REASON_COST+REASON_REPLACE)
 	else
-		-- 将选中的卡（通常为这张卡自身）解放，作为发动效果的代价。
+		-- 将所选卡（通常为自身）解放作为发动代价
 		Duel.Release(tc,REASON_COST)
 	end
 end
--- 特殊召唤对象过滤：必须是「调皮宝贝」怪兽、不是融合怪兽、能成为效果对象，且能被这个效果特殊召唤。
+-- 苏生目标过滤器：融合怪兽以外的「调皮宝贝」怪兽，且能成为该效果的对象并可被特殊召唤
 function c18514525.spfilter(c,e,tp)
 	return c:IsSetCard(0x120) and not c:IsType(TYPE_FUSION)
 		and c:IsCanBeEffectTarget(e) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果②的目标选择：确认代价已支付后，从墓地选择2张卡名互不相同的「调皮宝贝」非融合怪兽作为对象，设为效果对象并登记操作信息。
+-- ②效果的Target处理：通过e:GetLabel()==100承接spcost的合法性校验，在墓地选取2只卡名不同的合格怪兽作为对象并登记特殊召唤操作信息
 function c18514525.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return false end
 	if chk==0 then return e:GetLabel()==100 end
 	e:SetLabel(0)
-	-- 获取墓地中所有可作为特殊召唤对象的「调皮宝贝」怪兽。
+	-- 获取我方墓地中符合②效果苏生条件的全部怪兽
 	local g=Duel.GetMatchingGroup(c18514525.spfilter,tp,LOCATION_GRAVE,0,nil,e,tp)
-	-- 显示“请选择要特殊召唤的卡”的选择提示。
+	-- 向我方提示选择要特殊召唤的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从候选组中选择正好2张卡，并保证2张卡卡名互不相同（同名卡最多1张）。
+	-- 从合格怪兽组中强制选取2只卡名互不相同的怪兽
 	local g1=g:SelectSubGroup(tp,aux.dncheck,false,2,2)
-	-- 将选中的2张怪兽卡设为当前效果的取对象目标。
+	-- 将选出的2只怪兽设为本连锁的对象
 	Duel.SetTargetCard(g1)
-	-- 设置操作信息：本次效果将特殊召唤这2张目标怪兽（数量为2），供相关卡片响应。
+	-- 登记本次连锁涉及特殊召唤2只对象怪兽的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g1,2,0,0)
 end
--- 效果②处理：取得仍与效果关联的对象卡；若对象不存在、没有空位，或青眼精灵龙效果适用且需特殊召唤2只时，效果不处理；若空位不足则让玩家选择实际特殊召唤的卡；逐只特殊召唤成功时赋予“不能攻击”效果，最后完成特殊召唤。
+-- 执行②效果处理：筛选仍与效果关联的对象怪兽，结合怪兽区空位与青眼精灵龙限制（若空位小于数量则供玩家任选）分步表侧表示特殊召唤，并给每只赋予本回合不能攻击的限制
 function c18514525.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取我方主要怪兽区的可用空格数。
+	-- 获取我方怪兽区域当前的可用空位数
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
-	-- 获取当前连锁的对象卡组（即发动时选择的2只墓地怪兽）。
+	-- 读取本连锁中登记的对象卡片组
 	local tg=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	local g=tg:Filter(Card.IsRelateToEffect,nil,e)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if g:GetCount()==0 or ft<=0 or (g:GetCount()>1 and Duel.IsPlayerAffectedByEffect(tp,59822133)) then return end
 	if ft<g:GetCount() then
-		-- 当可用怪兽区数量不足时，显示选择提示，让玩家选择实际要特殊召唤的卡。
+		-- 当可用怪兽区空位少于待苏生对象数时，向我方提示选择要特殊召唤的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		g=g:Select(tp,ft,ft,nil)
 	end
 	local tc=g:GetFirst()
 	while tc do
-		-- 使用SpecialSummonStep逐只特殊召唤目标怪兽，若特殊召唤成功，则赋予其不能攻击的效果，等待后续完成特殊召唤。
+		-- 分步将当前怪兽表侧表示特殊召唤至我方场上，成功则为其注册不能攻击效果
 		if Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP) then
 			-- 这个效果特殊召唤的怪兽在这个回合不能攻击。
 			local e1=Effect.CreateEffect(e:GetHandler())
@@ -149,6 +150,6 @@ function c18514525.spop(e,tp,eg,ep,ev,re,r,rp)
 		end
 		tc=g:GetNext()
 	end
-	-- 完成多只怪兽的特殊召唤流程，触发特殊召唤成功时点。
+	-- 完成分步特殊召唤流程并触发相关召唤成功时点
 	Duel.SpecialSummonComplete()
 end

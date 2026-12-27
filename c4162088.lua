@@ -40,7 +40,7 @@ end
 -- 效果处理时：若这张卡仍表侧表示且与效果关联、对象卡仍与效果关联且仍满足条件（攻击力或守备力不低于这张卡当前攻击力），则破坏对象怪兽。
 function c4162088.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得效果处理时选择的1只对象怪兽。
+	-- 取得效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if c:IsFaceup() and c:IsRelateToEffect(e) and tc:IsRelateToEffect(e) and c4162088.filter(tc,c:GetAttack()) then
 		-- 以效果原因将选中的怪兽破坏。

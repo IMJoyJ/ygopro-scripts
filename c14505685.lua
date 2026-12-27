@@ -54,7 +54,7 @@ function c14505685.rctg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ②效果处理：取得对象卡，若对象仍表侧且与效果关联，则对其赋予“种族变成电子界族”的效果，持续到回合结束。
 function c14505685.rcop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得该效果处理时选择的对象卡。
+	-- 取得该效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- 那只怪兽的种族直到回合结束时变成电子界族。

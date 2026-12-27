@@ -67,7 +67,7 @@ function c16366810.rettg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：若对象卡仍与效果关联，将该卡送回持有者卡组并洗牌。
 function c16366810.retop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得本次效果处理时选择的对象卡。
+	-- 取得本次效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
 		-- 将对象卡以效果原因送回其持有者卡组，并执行洗牌。

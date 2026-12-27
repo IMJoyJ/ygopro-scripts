@@ -72,7 +72,7 @@ function c12652643.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：将选中的「古代的机械巨人」无视召唤条件地特殊召唤到自己场上。
 function c12652643.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的墓地对象卡。
+	-- 取得效果发动时选择的墓地对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 以表侧表示将那只对象怪兽特殊召唤到自己场上（无视召唤条件）。

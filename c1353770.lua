@@ -48,7 +48,7 @@ function c1353770.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 从己方手牌中选择1只满足条件的（天使族且可特殊召唤）怪兽作为特殊召唤对象。
 	local g=Duel.SelectMatchingCard(tp,c1353770.filter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的那只怪兽以表侧表示形式特殊召唤到己方场上（不改变控制者，不检查召唤条件和苏生限制）。
+		-- 将选择的那只怪兽以表侧表示形式特殊召唤到己方场上（不改变控制者，正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

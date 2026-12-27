@@ -50,7 +50,7 @@ function c44584775.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 从己方卡组中筛选并选择 1 张满足攻击力和种族条件的爬虫类族怪兽。
 	local g=Duel.SelectMatchingCard(tp,c44584775.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp,ev)
 	if g:GetCount()>0 then
-		-- 把选择的怪兽以表侧表示特殊召唤到己方场上；不检查召唤条件、不进行苏生限制。
+		-- 把选择的怪兽以表侧表示特殊召唤到己方场上；正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

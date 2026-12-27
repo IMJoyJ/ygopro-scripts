@@ -76,6 +76,6 @@ function c176392.spop(e,tp,eg,ep,ev,re,r,rp)
 	if not Duel.IsPlayerCanSpecialSummonMonster(tp,176393,0x1d,TYPES_TOKEN_MONSTER,1800,1800,4,RACE_ROCK,ATTRIBUTE_EARTH) then return end
 	-- 创建1只「核成衍生物」（卡号176393）的衍生物，控制者为当前玩家tp。
 	local token=Duel.CreateToken(tp,176393)
-	-- 将生成的「核成衍生物」以表侧攻击表示特殊召唤到当前玩家tp的场上（不检查召唤条件、不限制苏生限制）。
+	-- 将生成的「核成衍生物」以表侧攻击表示特殊召唤到当前玩家tp的场上（正常检查召唤条件与苏生限制）。
 	Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 end

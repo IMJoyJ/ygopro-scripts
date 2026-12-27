@@ -48,7 +48,7 @@ function c47482043.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- ②效果实际处理：将对象怪兽特殊召唤，并让其攻击力上升200，最后完成特殊召唤流程。
 function c47482043.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的1只对象怪兽。
+	-- 获取效果发动时选择的1只对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	-- 确认对象怪兽仍与效果关联后，以表侧攻击表示将其特殊召唤（特殊召唤步骤）；若特殊召唤成功则继续附加攻击力上升效果。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP) then

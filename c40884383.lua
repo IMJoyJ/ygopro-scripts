@@ -33,7 +33,7 @@ end
 -- 效果处理：若对象仍与效果相关，则将选中的装备魔法卡装备给这张怪兽。
 function c40884383.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时选择的装备魔法卡。
+	-- 获取效果发动时选择的装备魔法卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 将这张装备魔法卡装备给这张怪兽。

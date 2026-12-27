@@ -77,7 +77,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			local tc=g:GetFirst()
 			if tc then
 				tc:SetMaterial(nil)
-				-- 以同调召唤方式将选择的怪兽特殊召唤到场上，若成功则继续；这里不检查召唤条件并保留苏生限制的判定。
+				-- 以同调召唤方式将选择的怪兽特殊召唤到场上，若成功则继续；这里正常检查召唤条件与苏生限制。
 				if Duel.SpecialSummon(tc,SUMMON_TYPE_SYNCHRO,tp,tp,false,false,POS_FACEUP)>0 then
 					tc:CompleteProcedure()
 				end

@@ -84,7 +84,7 @@ end
 function c33776734.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 执行特殊召唤：由tp将这张卡以表侧表示特殊召唤到己方场上，不检查召唤条件/苏生限制。
+	-- 执行特殊召唤：由tp将这张卡以表侧表示特殊召唤到己方场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 除外替代效果的筛选函数：只有表侧表示且带有33776734标记的卡（即发动过且未被无效的魔法卡）才会被改为除外。

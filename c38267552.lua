@@ -95,7 +95,7 @@ function c38267552.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让当前玩家从卡组选择1张满足spfilter条件的卡（即「梦魔镜的白骑士-卢甫斯」）。
 	local g=Duel.SelectMatchingCard(tp,c38267552.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到我方场上，无视召唤条件限制但保留苏生限制检查。
+		-- 将选择的怪兽以表侧表示特殊召唤到我方场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

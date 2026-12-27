@@ -48,7 +48,7 @@ end
 function c19771459.spop1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧表示形式特殊召唤到自己场上，不检查召唤条件与苏生限制。
+	-- 将这张卡以表侧表示形式特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- ②效果发动条件：这张卡是被对方玩家的效果从怪兽区域送去墓地，且原本控制者为自己、之前位于怪兽区域、送去墓地的原因为效果。
@@ -78,7 +78,7 @@ function c19771459.spop2(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从自己的手卡·卡组中选出1张满足 spfilter2 条件的「战吼」怪兽。
 	local g=Duel.SelectMatchingCard(tp,c19771459.spfilter2,tp,LOCATION_DECK+LOCATION_HAND,0,1,1,nil,e,tp)
 	if #g>0 then
-		-- 将选中的怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件与苏生限制。
+		-- 将选中的怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

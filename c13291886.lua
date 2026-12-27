@@ -66,7 +66,7 @@ function c13291886.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local zone=1<<c:GetSequence()
 	if c:IsRelateToEffect(e) then
-		-- 执行特殊召唤：将这张卡以表侧表示特殊召唤到指定主要怪兽区域，不检查召唤条件且不检查苏生限制。
+		-- 执行特殊召唤：将这张卡以表侧表示特殊召唤到指定主要怪兽区域，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP,zone)
 	end
 end

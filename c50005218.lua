@@ -112,7 +112,7 @@ function c50005218.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从自己卡组选择1张满足条件的「闪刀姬」怪兽。
 	local g=Duel.SelectMatchingCard(tp,c50005218.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件、无视苏生限制）。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

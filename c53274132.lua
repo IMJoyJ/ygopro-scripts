@@ -85,7 +85,7 @@ function c53274132.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取当前连锁的第一个（也是唯一一个）效果对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到自己场上，不检查召唤条件，不检查苏生限制。
+		-- 将对象怪兽以表侧表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

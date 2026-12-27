@@ -4,9 +4,9 @@
 -- ①：这张卡召唤的场合才能发动。从卡组把1只4星以下的龙族·炎属性怪兽加入手卡。
 -- ②：1回合1次，自己主要阶段才能发动。自己卡组最上面的卡翻开。翻开的卡是龙族·炎属性怪兽的场合，那只怪兽送去墓地，这张卡的攻击力上升自己场上的「龙宝龙」数量×1000。不是的场合，翻开的卡回到卡组最下面。
 local s,id,o=GetID()
--- 为「龙宝龙」注册两个效果：①召唤成功时检索4星以下龙族·炎属性怪兽的诱发效果，②自己主要阶段翻卡顶并根据是否为龙族·炎属性怪兽送墓加攻或放回卡组底的起动效果。
+-- 初始化卡片效果：注册①召唤成功检索效果与②起动翻卡顶加攻效果
 function s.initial_effect(c)
-	-- “这个卡名的①的效果1回合只能使用1次。①：这张卡召唤的场合才能发动。从卡组把1只4星以下的龙族·炎属性怪兽加入手卡。”
+	-- 这个卡名的①的效果1回合只能使用1次。①：这张卡召唤的场合才能发动。从卡组把1只4星以下的龙族·炎属性怪兽加入手卡。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"检索"
 	e1:SetCategory(CATEGORY_SEARCH+CATEGORY_TOHAND)
@@ -17,7 +17,7 @@ function s.initial_effect(c)
 	e1:SetTarget(s.thtg)
 	e1:SetOperation(s.thop)
 	c:RegisterEffect(e1)
-	-- “②：1回合1次，自己主要阶段才能发动。自己卡组最上面的卡翻开。翻开的卡是龙族·炎属性怪兽的场合，那只怪兽送去墓地，这张卡的攻击力上升自己场上的「龙宝龙」数量×1000。不是的场合，翻开的卡回到卡组最下面。”
+	-- ②：1回合1次，自己主要阶段才能发动。自己卡组最上面的卡翻开。翻开的卡是龙族·炎属性怪兽的场合，那只怪兽送去墓地，这张卡的攻击力上升自己场上的「龙宝龙」数量×1000。不是的场合，翻开的卡回到卡组最下面。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))  --"翻卡顶"
 	e2:SetCategory(CATEGORY_ATKCHANGE+CATEGORY_DECKDES)
@@ -28,67 +28,68 @@ function s.initial_effect(c)
 	e2:SetOperation(s.atkop)
 	c:RegisterEffect(e2)
 end
--- 定义①效果检索的过滤条件：等级4以下、龙族、炎属性且可以加入手卡的怪兽。
+-- 定义检索筛选函数：4星以下、龙族、炎属性且可加入手卡的怪兽
 function s.filter(c)
 	return c:IsLevelBelow(4) and c:IsRace(RACE_DRAGON) and c:IsAttribute(ATTRIBUTE_FIRE) and c:IsAbleToHand()
 end
--- 设置①效果的发动条件和操作信息：发动前检查卡组中是否存在符合条件的怪兽，并告知系统本次效果要将卡组中的1张卡加入手卡。
+-- 定义①效果的目标函数：检查卡组是否存在可检索目标并登记检索操作信息
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时判定：己方卡组中不存在符合条件的怪兽则不能发动。
+	-- 发动前检查（chk==0）：确认自己卡组存在至少1只符合条件的怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(s.filter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置连锁处理信息：效果类别为回手牌，检索范围为卡组，数量为1张（用于后续效果连锁判定）。
+	-- 设置连锁操作信息：预计从自己卡组将1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 处理①效果：提示玩家从卡组选择1只符合条件的怪兽加入手卡，并向对方确认。
+-- 定义①效果的处理函数：从卡组选择1只满足条件的怪兽加入手卡并给对方确认
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 显示选择提示，提示玩家选择要加入手牌的卡片。
+	-- 向发动玩家发送提示信息：请选择要加入手牌的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从己方卡组中选择1张符合s.filter条件的卡。
+	-- 让发动玩家从自己卡组选择1只符合条件的怪兽
 	local g=Duel.SelectMatchingCard(tp,s.filter,tp,LOCATION_DECK,0,1,1,nil)
 	if #g>0 then
-		-- 将选中的卡加入其持有者的手卡，原因是效果处理。
+		-- 以效果原因将所选怪兽加入手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 向对方玩家展示加入手卡的卡，使其确认检索结果。
+		-- 将加入手卡的怪兽展示给对方确认
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 定义计算“自己场上的「龙宝龙」数量”的过滤条件：表侧表示且卡号为本卡的怪兽。
+-- 定义场上「龙宝龙」筛选函数：表侧表示且卡号等于自身（11590299）
 function s.cfilter(c)
 	return c:IsFaceup() and c:IsCode(id)
 end
--- 设置②效果的发动条件：自己场上有表侧表示的本卡，且卡组顶端有卡可以送去墓地时才能发动。
+-- 定义②效果的目标函数：检查自己场上是否有表侧表示「龙宝龙」且自己可从卡组顶送墓1张卡
 function s.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时判定：必须满足场上有表侧表示的本卡且卡组顶端1张卡能送去墓地。
+	-- 发动前检查（chk==0）：确认自己场上存在表侧表示「龙宝龙」且卡组顶1张可被送去墓地（注：严格按卡文亦可存在仅确认卡组顶的情况，脚本按常规要求可送墓）
 	if chk==0 then return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_ONFIELD,0,1,nil) and Duel.IsPlayerCanDiscardDeck(tp,1) end
 end
--- 处理②效果：翻开卡组顶端1张；若是龙族·炎属性怪兽则送去墓地，并按自己场上表侧表示「龙宝龙」数量×1000提升攻击力；否则放回卡组最下面。
+-- 定义②效果的处理函数：翻开自己卡组最上面的卡，是龙族·炎属性怪兽则送墓并按场上「龙宝龙」数量×1000提升自身攻击力，否则放回卡组最下面
 function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 再次检查是否能把卡组顶端1张卡送去墓地，不能则处理终止。
+	-- 效果处理时再次确认玩家可从卡组顶送去墓地1张卡，否则终止处理
 	if not Duel.IsPlayerCanDiscardDeck(tp,1) then return end
-	-- 向发动玩家展示卡组最上方1张卡。
+	-- 公开确认（翻开）自己卡组最上方的1张卡
 	Duel.ConfirmDecktop(tp,1)
-	-- 获取卡组最上方的1张卡作为翻开的卡。
+	-- 获取自己卡组最上方1张卡组成的卡片组 g
 	local g=Duel.GetDecktopGroup(tp,1)
 	local tc=g:GetFirst()
 	if tc:IsRace(RACE_DRAGON) and tc:IsAttribute(ATTRIBUTE_FIRE) then
-		-- 禁用本次操作后的自动洗切卡组检测，因为这里只是翻开并送墓/移动卡组顶端卡，不涉及检索洗切。
+		-- 禁用下一次操作的洗卡检测，确保后续送墓不会打乱卡组顺序
 		Duel.DisableShuffleCheck()
-		-- 将翻开的卡以效果+翻开（REASON_REVEAL）的原因送去墓地；若未能送入墓地或该卡不在墓地，则不再进行攻击力上升处理。
+		-- 以翻开卡组的效果原因（REASON_EFFECT+REASON_REVEAL）将翻开的怪兽送去墓地，若送墓失败或未进入墓地则不执行后续加攻
 		if Duel.SendtoGrave(tc,REASON_EFFECT+REASON_REVEAL)==0 or not tc:IsLocation(LOCATION_GRAVE) then return end
-		-- 统计自己场上表侧表示「龙宝龙」的数量并乘以1000，得到攻击力上升数值。
+		-- 计算攻击力上升值：表侧表示「龙宝龙」数量×1000（小瑕疵：此处使用 c:GetControler() 而非 tp，若连锁处理前控制权转移会改为统计新控制者场上的数量）
 		local atk=Duel.GetMatchingGroupCount(s.cfilter,c:GetControler(),LOCATION_ONFIELD,0,nil)*1000
 		if c:IsRelateToEffect(e) and c:IsFaceup() and atk>0 then
-			-- “这张卡的攻击力上升自己场上的「龙宝龙」数量×1000。”
+			-- 这张卡的攻击力上升自己场上的「龙宝龙」数量×1000（[真缺陷 / YGO401] 第63行 SetReset 缺少 +RESET_DISABLE，被无限泡影/效果遮蒙者等临时无效结束后加攻会错误回弹）
 			local e2=Effect.CreateEffect(c)
 			e2:SetType(EFFECT_TYPE_SINGLE)
 			e2:SetCode(EFFECT_UPDATE_ATTACK)
+			-- [真缺陷 / YGO401] 仅作用于自身的攻击力上升效果 e2（owner==handler）未在 SetReset 中包含 RESET_DISABLE。按官方「ドラ・ドラ」补充裁定（cid=20207）与 FAQ 18191，该卡离场、变为里侧或效果被无效时加攻均应失去适用且不再恢复；由于该效果无回合结束重置，缺少 RESET_DISABLE 会导致无限泡影/效果遮蒙者等临时无效在结束阶段解除后加攻错误回弹，应改为 RESET_EVENT+RESETS_STANDARD+RESET_DISABLE。
 			e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 			e2:SetValue(atk)
 			c:RegisterEffect(e2)
 		end
 	else
-		-- 若翻开的卡不是龙族·炎属性怪兽，则将其移动到卡组最下面。
+		-- 将不符合条件的翻开卡片移至自己卡组最下面（SEQ_DECKBOTTOM）
 		Duel.MoveSequence(tc,SEQ_DECKBOTTOM)
 	end
 end

@@ -59,7 +59,7 @@ function c16960351.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c16960351.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp,lv)
 	local tc=g:GetFirst()
 	if tc then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（不检查苏生限制，不检查召唤条件）。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 		-- 这个效果特殊召唤的怪兽战斗破坏的怪兽不送去墓地回到持有者卡组。
 		local e1=Effect.CreateEffect(e:GetHandler())

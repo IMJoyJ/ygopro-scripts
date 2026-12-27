@@ -47,7 +47,7 @@ function c17548456.desop(e,tp,eg,ep,ev,re,r,rp)
 			-- 向玩家显示选择消息提示，请选择要特殊召唤的卡。
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 			local sp=sg:Select(tp,1,1,nil)
-			-- 将选择的调整怪兽以表侧表示特殊召唤到自己场上（不检查召唤条件、不检查苏生限制）。
+			-- 将选择的调整怪兽以表侧表示特殊召唤到自己场上（正常检查召唤条件与苏生限制）。
 			Duel.SpecialSummon(sp,0,tp,tp,false,false,POS_FACEUP)
 		end
 	end

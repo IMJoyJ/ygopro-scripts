@@ -14,34 +14,35 @@ function c46572756.initial_effect(c)
 	e1:SetOperation(c46572756.operation)
 	c:RegisterEffect(e1)
 end
--- 检查这张卡被破坏送去墓地前是否位于场上且表侧表示，且破坏原因为破坏，以此作为效果触发条件。
+-- 发动条件：这张卡从场上送去墓地、送墓原因包含破坏，且离场前为表侧表示
 function c46572756.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousLocation(LOCATION_ONFIELD) and c:IsReason(REASON_DESTROY) and c:IsPreviousPosition(POS_FACEUP)
 end
--- 筛选自己墓地里持有「次世代」字段且能够返回卡组的怪兽。
+-- 筛选墓地中「次世代」字段且可返回卡组的卡（缺陷：缺少 c:IsType(TYPE_MONSTER) 限定）
 function c46572756.filter(c)
+	-- 【真实潜在缺陷·YGO264】卡文限定对象为「次世代」怪兽，但此处仅判定 c:IsSetCard(0x2) and c:IsAbleToDeck() 而未限定 c:IsType(TYPE_MONSTER)；实际影响是一旦「次世代」(0x2) 字段存在或未来扩充魔法·陷阱卡时，该函数会将墓地中的「次世代」魔陷卡误判为合法对象；正确写法应改为 return c:IsSetCard(0x2) and c:IsType(TYPE_MONSTER) and c:IsAbleToDeck()
 	return c:IsSetCard(0x2) and c:IsAbleToDeck()
 end
--- 效果发动时的对象选择处理：从自己墓地选择2只满足条件的「次世代」怪兽作为对象，并设置返回卡组的操作信息。
+-- 取对象检查与登记：确认自己墓地至少有2张符合条件的「次世代」卡，选择2张作为对象并登记返回卡组的操作信息
 function c46572756.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c46572756.filter(chkc) end
-	-- 发动条件检查：确认自己墓地是否存在至少2只满足条件的「次世代」怪兽，以保证可以选取对象。
+	-- 检查自己墓地是否存在至少2张可作为对象的符合条件卡片
 	if chk==0 then return Duel.IsExistingTarget(c46572756.filter,tp,LOCATION_GRAVE,0,2,nil) end
-	-- 向玩家显示“请选择要返回卡组的卡”的选择提示。
+	-- 提示发动方选择要返回卡组的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
-	-- 选择自己墓地2只满足条件的「次世代」怪兽，并将它们登记为当前连锁的效果对象。
+	-- 让玩家从自己墓地恰好选择2张符合条件的卡作为对象
 	local g=Duel.SelectTarget(tp,c46572756.filter,tp,LOCATION_GRAVE,0,2,2,nil)
-	-- 设置操作信息：本次效果将把2张对象卡返回持有者卡组（CATEGORY_TODECK）。
+	-- 登记将所选的2张卡返回卡组的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_TODECK,g,2,0,0)
 end
--- 效果处理时的执行：取得连锁对象，过滤出仍与效果关联的卡，将它们返回持有者卡组并洗牌。
+-- 效果处理：从所有连锁对象中筛出仍与本效果相关联的卡，若数量大于0则洗回卡组
 function c46572756.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁处理中的效果对象卡组，即发动时选择的2只墓地怪兽。
+	-- 获取当前连锁登记的全部对象卡片组
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	local sg=g:Filter(Card.IsRelateToEffect,nil,e)
 	if sg:GetCount()>0 then
-		-- 以效果原因（REASON_EFFECT）将仍关联的对象卡返回持有者卡组，并执行洗牌（SEQ_DECKSHUFFLE）。
+		-- 将仍与本效果相关联的对象卡返回持有者卡组并洗牌
 		Duel.SendtoDeck(sg,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	end
 end

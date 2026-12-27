@@ -5,7 +5,7 @@
 -- ②：这张卡可以用表侧守备表示的状态作出攻击。那个场合，这张卡用守备力当作攻击力使用进行伤害计算。
 -- ③：自己墓地没有魔法·陷阱卡存在的场合才能发动。自己场上的表侧守备表示的这张卡变成攻击表示，从卡组把1只「超重武者装留」怪兽加入手卡。
 function c34496660.initial_effect(c)
-	-- ①：这张卡召唤·特殊召唤成功时才能发动。这张卡的表示形式变更。
+	-- ①：这张卡召唤·特殊召唤成功时才能发动。这张卡的表示形式变更。（e1处理通常召唤成功，e2克隆自e1处理特殊召唤成功。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(34496660,0))
 	e1:SetCategory(CATEGORY_POSITION)
@@ -17,13 +17,13 @@ function c34496660.initial_effect(c)
 	local e2=e1:Clone()
 	e2:SetCode(EVENT_SPSUMMON_SUCCESS)
 	c:RegisterEffect(e2)
-	-- ②：这张卡可以用表侧守备表示的状态作出攻击。那个场合，这张卡用守备力当作攻击力使用进行伤害计算。
+	-- ②：这张卡可以用表侧守备表示的状态作出攻击。那个场合，这张卡用守备力当作攻击力使用进行伤害计算。（EFFECT_DEFENSE_ATTACK，value=1表示用守备力计算伤害。）
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_SINGLE)
 	e3:SetCode(EFFECT_DEFENSE_ATTACK)
 	e3:SetValue(1)
 	c:RegisterEffect(e3)
-	-- 「超重武者 大八-8」的③的效果1回合只能使用1次。③：自己墓地没有魔法·陷阱卡存在的场合才能发动。自己场上的表侧守备表示的这张卡变成攻击表示，从卡组把1只「超重武者装留」怪兽加入手卡。
+	-- ③：自己墓地没有魔法·陷阱卡存在的场合才能发动。自己场上的表侧守备表示的这张卡变成攻击表示，从卡组把1只「超重武者装留」怪兽加入手卡。（这个卡名的③的效果1回合只能使用1次。）
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(34496660,1))
 	e4:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
@@ -35,50 +35,51 @@ function c34496660.initial_effect(c)
 	e4:SetOperation(c34496660.thop)
 	c:RegisterEffect(e4)
 end
--- ①效果的发动目标判定：在召唤成功的时点，若chk=0则返回true表示允许发动；并登记将这张卡作为改变表示形式的处理对象。
+-- ①效果发动检查与操作信息：作为单卡表示形式变更效果直接返回true，并登记改变自身表示形式的操作信息。
 function c34496660.postg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 登记操作信息：将这张卡登记为效果处理时要变更表示形式的对象（CATEGORY_POSITION），数量为1。
+	-- 设置操作信息：预计改变自身（e:GetHandler()）1只怪兽的表示形式。
 	Duel.SetOperationInfo(0,CATEGORY_POSITION,e:GetHandler(),1,0,0)
 end
--- 处理①效果：取得效果拥有者这张卡c；若c仍与此效果关联（没有离场或失去对象），则变更c的表示形式。
+-- ①效果处理函数：若自身仍与本效果保持联系，则将自身在表侧攻击表示与表侧守备表示之间切换（里侧时也变为表侧攻击表示）。
 function c34496660.posop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 变更表示形式：根据当前表示形式切换——表侧攻击表示变为表侧守备表示，其余表示形式变为表侧攻击表示（即实现“这张卡的表示形式变更”）。
+		-- 改变自身表示形式：若原本是表侧攻击（au）则变为表侧守备，若原本是其他形式（ad/du/dd）则变为表侧攻击。
 		Duel.ChangePosition(c,POS_FACEUP_DEFENSE,POS_FACEUP_ATTACK,POS_FACEUP_ATTACK,POS_FACEUP_ATTACK)
 	end
 end
--- ③效果的发动条件：这张卡存在于我方场上且为表侧守备表示，并且自己墓地没有魔法·陷阱卡。
+-- ③效果发动条件：自身必须处于表侧守备表示，且自己墓地不存在魔法·陷阱卡。
 function c34496660.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPosition(POS_FACEUP_DEFENSE)
-		-- 检查自己墓地不存在魔法·陷阱卡：若自己墓地存在至少1张魔法或陷阱卡则条件不成立（not 不存在）。
+		-- 确认自己墓地没有任何魔法卡或陷阱卡（TYPE_SPELL+TYPE_TRAP）。
 		and not Duel.IsExistingMatchingCard(Card.IsType,tp,LOCATION_GRAVE,0,1,nil,TYPE_SPELL+TYPE_TRAP)
 end
--- 检索过滤函数：选出卡名属于「超重武者装留」字段（0x109a）且能够加入手卡的怪兽，对应“从卡组把1只「超重武者装留」怪兽加入手卡”。
+-- ③效果检索过滤函数：筛选卡名含「超重武者装留」（0x109a）且能加入手卡的卡（【缺陷提示】缺少怪兽类型限制，详见第50行注释）。
 function c34496660.thfilter(c)
+	-- 【真实边界缺陷 / YGO264（低危Info）】卡文明确限定检索「超重武者装留」**怪兽**，但本过滤函数只判断了 `c:IsSetCard(0x109a) and c:IsAbleToHand()`，缺少 `c:IsType(TYPE_MONSTER)`。若当前或后续卡池中出现「超重武者装留」字段的魔法·陷阱卡，将会被误检并错误加入手卡；建议补为 `c:IsSetCard(0x109a) and c:IsType(TYPE_MONSTER) and c:IsAbleToHand()`。
 	return c:IsSetCard(0x109a) and c:IsAbleToHand()
 end
--- ③目标判定与操作登记：发动时先检查卡组是否存在符合条件的「超重武者装留」怪兽；存在则登记从卡组将1张卡加入手卡的操作信息。
+-- ③效果发动检查与操作信息：检查卡组是否存在符合条件的「超重武者装留」怪兽（注：受thfilter缺IsType限制），并登记检索1张卡加入手卡的操作信息。
 function c34496660.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时点检查：卡组中至少存在1张满足thfilter条件的「超重武者装留」怪兽，否则不能发动。
+	-- 发动条件检查：确认自己卡组存在至少1张符合 thfilter 条件的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(c34496660.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 登记操作信息：本效果处理时将进行“从卡组把卡加入手卡”的操作（CATEGORY_TOHAND），对象不取对象，数量1，来源为卡组。
+	-- 设置操作信息：预计从自己卡组将1张卡加入手卡（CATEGORY_TOHAND）。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 处理③效果：先尝试将这张卡从表侧守备表示变为表侧攻击表示；若成功，则从卡组选择1只「超重武者装留」怪兽加入手卡，并给对方确认。
+-- ③效果处理函数：先将表侧守备表示的自身变为表侧攻击表示，成功后再从卡组选择1只「超重武者装留」怪兽加入手卡并展示给对方。
 function c34496660.thop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 处理保护判断：若这张卡与效果无关联、已不是表侧守备表示、或变更成攻击表示的操作失败（返回0），则终止本次效果处理，不进行检索。
+	-- 处理前检查：若自身已失去效果联系、已不是表侧守备表示，或变为表侧攻击表示失败（返回0），则终止后续检索处理。
 	if not c:IsRelateToEffect(e) or not c:IsPosition(POS_FACEUP_DEFENSE) or Duel.ChangePosition(c,POS_FACEUP_ATTACK)==0 then return end
-	-- 弹出选择提示：向玩家显示“请选择要加入手牌的卡”的选择框文字。
+	-- 向发动方提示选择要加入手卡的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家tp从自己卡组选出1张满足thfilter条件的「超重武者装留」怪兽（数量恰好1张）作为加入手卡的对象。
+	-- 让发动方从自己卡组选择1张符合 thfilter 条件的卡。
 	local g=Duel.SelectMatchingCard(tp,c34496660.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选出的卡以效果原因送入其持有者的手卡（nil表示返回持有者手卡，实际就是tp的手卡）。
+		-- 将选中的卡片以效果原因加入发动方手卡。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 将加入手卡的卡展示给对方的玩家（1-tp）确认，确保检索信息公开。
+		-- 将刚加入手卡的卡片展示给对方确认。
 		Duel.ConfirmCards(1-tp,g)
 	end
 end

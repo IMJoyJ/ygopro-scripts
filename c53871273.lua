@@ -64,7 +64,7 @@ end
 function c53871273.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 将混沌女武神以表侧表示特殊召唤到己方场上（不检查召唤条件、不检查苏生限制）。
+		-- 将混沌女武神以表侧表示特殊召唤到己方场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

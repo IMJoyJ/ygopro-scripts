@@ -5,9 +5,9 @@
 -- ②：原本卡名和对方的场上·墓地的怪兽相同的怪兽在自己的场上·墓地其中每种之内都不存在的场合，自己场上的怪兽不会被效果破坏。
 -- ③：把原本卡名和对方的场上·墓地的怪兽相同的1只怪兽从手卡·卡组·额外卡组送去墓地，以对方的场上·墓地1只怪兽为对象才能发动。那只怪兽除外。
 local s,id,o=GetID()
--- 初始化卡片的全部效果：注册融合召唤手续（光属性怪兽＋场上·墓地以外的怪兽×2）、融合召唤苏生限制，并依次注册①不被战斗破坏、②怪兽不被效果破坏、③送墓除外三个效果。
+-- 初始化卡片效果：设置融合召唤手续与苏生限制，并注册①②③三个效果
 function s.initial_effect(c)
-	-- 为这张卡添加融合召唤手续：融合素材为1只光属性怪兽和2只不在场上·墓地区域的怪兽（即场上·墓地以外的怪兽），使这张卡可通过规定的素材进行融合召唤。
+	-- 定义融合召唤手续：光属性怪兽＋场上·墓地以外的怪兽×2（允许代替融合素材）
 	aux.AddFusionProcFunFun(c,aux.FilterBoolFunction(Card.IsFusionAttribute,ATTRIBUTE_LIGHT),aux.FilterBoolFunction(aux.NOT(Card.IsLocation),LOCATION_ONFIELD+LOCATION_GRAVE),2,true)
 	c:EnableReviveLimit()
 	-- ①：融合召唤的这张卡不会被战斗破坏。
@@ -19,7 +19,7 @@ function s.initial_effect(c)
 	e1:SetCondition(s.indcon)
 	e1:SetValue(1)
 	c:RegisterEffect(e1)
-	-- ②：原本卡名和对方的场上·墓地的怪兽相同的怪兽在自己的场上·墓地其中每种之内都不存在的场合，自己场上的怪兽不会被效果破坏。
+	-- ②：原本卡名和对方的场上·墓地的怪兽相同的怪兽在自己的场上·墓地其中每种之内都不存在的场合，自己场上的怪兽不会被效果破坏。（注：绑定的条件函数 s.indcon2 存在 YGO315 缺陷，详见第48-49行）
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD)
 	e2:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
@@ -41,63 +41,63 @@ function s.initial_effect(c)
 	e3:SetOperation(s.rmop)
 	c:RegisterEffect(e3)
 end
--- ①效果的发动条件：判断此卡是否为融合召唤方式出场的融合怪兽；只有融合召唤的这张卡才适用不被战斗破坏。
+-- ①效果的条件函数：检查这张卡是否以融合召唤的方式特殊召唤出场
 function s.indcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_FUSION)
 end
--- 过滤函数：从自己场上·墓地中筛选出“原本卡名与对方场上或墓地存在的某只怪兽相同”的怪兽，用于②效果的条件判断。
+-- ②效果用的自己侧过滤函数：判断自己场上·墓地某张表侧/公开卡的原本卡名是否与对方场上·墓地怪兽相同
 function s.cfilter(c,tp)
-	-- 判断c是否为表侧表示，并检查对方场上·墓地是否存在原本卡名与c相同的怪兽；若存在则该c被筛选出来。
+	-- 要求卡片非里侧（IsFaceupEx），且对方场上·墓地存在原本卡名相同的怪兽
 	return c:IsFaceupEx() and Duel.IsExistingMatchingCard(s.codefilter,tp,0,LOCATION_MZONE+LOCATION_GRAVE,1,nil,c:GetOriginalCode())
 end
--- 过滤函数：判断一张卡是否为表侧表示且为怪兽，并且其原本卡名（以原卡号判断）与指定卡号相同，用于查找同原本卡名的怪兽。
+-- 原本卡名匹配过滤函数：判断对方怪兽区·墓地是否存在公开且原本卡名等于 code 的怪兽
 function s.codefilter(c,code)
 	return c:IsFaceupEx() and c:IsType(TYPE_MONSTER) and c:GetOriginalCode()==code
 end
--- ②效果的适用条件：检查自己场上·墓地中是否存在原本卡名与对方场上·墓地怪兽相同的怪兽；若不存在，则自己场上的怪兽获得不被效果破坏的抗性。
+-- 【脚本缺陷(YGO315)】e2 是永续全场效果（EFFECT_TYPE_FIELD），ocgcore(effect.cpp:126)仅传入1个参数(e)，此处形参 tp 恒为 nil；应去掉多余形参并改用 local tp=e:GetHandlerPlayer()
 function s.indcon2(e,tp,eg,ep,ev,re,r,rp)
-	-- 执行否定判断：在自己场上·墓地中没有找到任何满足s.cfilter的怪兽时返回true，使②效果适用。
+	-- 【脚本缺陷(YGO315)】因形参 tp 恒为 nil，Duel.IsExistingMatchingCard 的 lua_tointeger 会将其转为 0，导致无论哪位玩家控制本卡都会错误检查玩家0的场上·墓地并对比玩家1；应先取得 local tp=e:GetHandlerPlayer() 再判断
 	return not Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE+LOCATION_GRAVE,0,1,nil,tp)
 end
--- ③效果代价的过滤函数：从手卡·卡组·额外卡组中选出“原本卡名与对方场上·墓地怪兽相同”且能作为代价送去墓地的1只怪兽。
+-- ③效果的代价过滤函数：手卡·卡组·额外卡组中原本卡名与对方场上·墓地怪兽相同且可作代价送墓的怪兽
 function s.cfilter1(c,tp)
-	-- 判断该怪兽是怪兽，并且对方场上·墓地存在原本卡名与之相同的怪兽，作为代价送墓的资格条件之一。
+	-- 判定卡片是怪兽且对方怪兽区·墓地存在与其原本卡名相同的公开怪兽
 	return c:IsType(TYPE_MONSTER) and Duel.IsExistingMatchingCard(s.codefilter,tp,0,LOCATION_MZONE+LOCATION_GRAVE,1,nil,c:GetOriginalCode())
 		and c:IsAbleToGraveAsCost()
 end
--- ③效果的代价处理：先确认存在满足条件的代价怪兽，然后提示玩家从手卡·卡组·额外卡组中选择1只同类原卡名怪兽送去墓地作为发动代价。
+-- ③效果的发动代价函数：检查并选择1只符合条件的怪兽从手卡·卡组·额外卡组送去墓地
 function s.rmcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价合法性检查：确认手卡·卡组·额外卡组中是否存在至少1只满足s.cfilter1条件（与对方场上/墓地怪兽同原本卡名且能作代价）的怪兽。
+	-- 发动前检查手卡·卡组·额外卡组是否至少存在1只符合 cfilter1 的怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(s.cfilter1,tp,LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA,0,1,nil,tp) end
-	-- 发送选择卡片提示：弹窗显示‘请选择要送去墓地的卡’，引导玩家选取作为③效果代价的怪兽。
+	-- 向自己发送选择提示信息「请选择要送去墓地的卡」
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 让玩家从自己的手卡·卡组·额外卡组中选择1只满足s.cfilter1条件的怪兽，作为③效果的代价。
+	-- 从手卡·卡组·额外卡组选择1只符合 cfilter1 条件的怪兽
 	local g=Duel.SelectMatchingCard(tp,s.cfilter1,tp,LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA,0,1,1,nil,tp)
-	-- 将选中的怪兽以REASON_COST（代价）形式送去墓地，完成③效果的发动代价。
+	-- 将所选怪兽以代价原因（REASON_COST）送去墓地
 	Duel.SendtoGrave(g,REASON_COST)
 end
--- ③效果取对象的过滤函数：筛选出对方场上·墓地中的怪兽且可以被除外，作为③效果的对象。
+-- ③效果的目标过滤函数：须为可被除外的怪兽
 function s.rmfilter(c)
 	return c:IsType(TYPE_MONSTER) and c:IsAbleToRemove()
 end
--- ③效果的目标选择阶段：确认对方场上·墓地存在合法对象，提示玩家选择，并优先从场上选择1只符合条件的怪兽，同时设置除外操作信息。
+-- ③效果的对象校验与选取函数：优先从对方场上选取可除外的怪兽，不足则取墓地（注：if chkc 校验分支漏写了 chkc:IsType(TYPE_MONSTER)，转移对象时可能放行对方场上·墓地的非怪兽卡）
 function s.rmtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE+LOCATION_GRAVE) and chkc:IsControler(1-tp) and chkc:IsAbleToRemove() end
-	-- 目标合法性检查：确认对方场上·墓地是否存在至少1只可被除外的怪兽，作为③效果的对象。
+	-- 发动前检查对方怪兽区或墓地是否至少存在1只可成为对象且满足 rmfilter 的怪兽
 	if chk==0 then return Duel.IsExistingTarget(s.rmfilter,tp,0,LOCATION_MZONE+LOCATION_GRAVE,1,nil) end
-	-- 发送选择卡片提示：弹窗显示‘请选择要除外的卡’，引导玩家选取③效果的对象。
+	-- 向自己发送选择提示信息「请选择要除外的卡」
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 选择对象：从对方场上·墓地中选择1只满足s.rmfilter条件的怪兽作为效果对象；若场上有合法对象则优先从场上选择，不足时才可从墓地选择。
+	-- 优先从对方怪兽区、否则从对方墓地选择1只符合 rmfilter 的怪兽作为连锁对象
 	local g=aux.SelectTargetFromFieldFirst(tp,s.rmfilter,tp,0,LOCATION_MZONE+LOCATION_GRAVE,1,1,nil)
-	-- 设置本次连锁的操作信息：将对1只对象怪兽进行除外处理，供其他卡（如星尘龙）进行效果检测。
+	-- 申报效果操作信息：预计除外所选的1只对象怪兽
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,0,0)
 end
--- ③效果处理：取得发动时选择的对象，若对象仍与该效果关联，则将其表侧表示除外。
+-- ③效果的处理函数：若对象仍与本效果相关联，则将其表侧除外
 function s.rmop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得③效果发动时选择的对象卡。
+	-- 获取当前连锁指定的第1个对象卡
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示除外，完成③效果的除外处理。
+		-- 将对象怪兽以效果原因表侧表示（POS_FACEUP）除外
 		Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)
 	end
 end

@@ -123,7 +123,7 @@ end
 function c21770839.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 执行特殊召唤：以表侧表示形式将这张卡特殊召唤到我方场上，不检查召唤条件与苏生限制。
+	-- 执行特殊召唤：以表侧表示形式将这张卡特殊召唤到我方场上，正常检查召唤条件与苏生限制。
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 -- 攻击力变化用过滤器：统计表侧表示的灵摆怪兽，用于计算额外卡组中表侧灵摆怪兽数量。

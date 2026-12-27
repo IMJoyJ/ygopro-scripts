@@ -49,7 +49,7 @@ function c43011492.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理：若对象仍与效果关联，则破坏该卡；若自己场上有表侧「太阴之咒眼」，则改为不去墓地直接除外。
 function c43011492.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象卡。
+	-- 获取效果发动时选择的对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 效果处理时再次确认自己魔法与陷阱区域是否存在表侧表示的「太阴之咒眼」，以决定破坏后的去向。

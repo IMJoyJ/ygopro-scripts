@@ -35,7 +35,7 @@ function c5153769.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- 取得效果发动时选择的那张对象卡（本效果只选择1张）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象卡以表侧表示特殊召唤到自己的主要怪兽区，不检查召唤条件与苏生限制。
+		-- 将对象卡以表侧表示特殊召唤到自己的主要怪兽区，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

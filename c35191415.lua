@@ -51,7 +51,7 @@ end
 function c35191415.operation1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 以表侧表示（正面表示）将此卡从手牌特殊召唤到己方场上（sumtype=0表示普通特殊召唤，不检查召唤条件/苏生限制）。
+		-- 以表侧表示（正面表示）将此卡从手牌特殊召唤到己方场上（sumtype=0表示普通特殊召唤，正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

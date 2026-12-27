@@ -32,7 +32,7 @@ function c52497105.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：若对象怪兽仍与效果相关且表侧表示，则赋予其攻击力上升1000、不能直接攻击，并在结束阶段攻击力下降的效果。
 function c52497105.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时选择的对象怪兽。
+	-- 获取效果发动时选择的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 选择的怪兽的攻击力上升1000。

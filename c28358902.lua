@@ -39,7 +39,7 @@ function c28358902.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 定义效果处理函数：效果结算时，若对象卡片仍与该效果存在关联，则将其送回卡组最下面。
 function c28358902.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得当前连锁的效果处理时选择的对象卡片。
+	-- 取得当前连锁的效果发动时选择的对象卡片。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
 		-- 以效果原因（REASON_EFFECT）将该对象卡片送去其持有者卡组的最下面（SEQ_DECKBOTTOM）。

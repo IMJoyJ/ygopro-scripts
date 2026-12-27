@@ -108,7 +108,7 @@ end
 function c33545259.spop1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 将此卡以表侧表示特殊召唤到其控制者的场上（不检查召唤条件、不检查苏生限制）。
+		-- 将此卡以表侧表示特殊召唤到其控制者的场上（正常检查召唤条件与苏生限制）。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
@@ -137,7 +137,7 @@ function c33545259.spop2(e,tp,eg,ep,ev,re,r,rp)
 	-- 获取③效果发动时设置的唯一目标怪兽（战斗破坏送去墓地的对方怪兽）。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将该目标怪兽以表侧守备表示特殊召唤到自己场上，不检查召唤条件、不检查苏生限制。
+		-- 将该目标怪兽以表侧守备表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 	end
 end

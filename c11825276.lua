@@ -93,7 +93,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 让玩家从卡组中选出1张满足s.spfilter条件的「忍者」怪兽。
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if #g>0 then
-		-- 将选择的「忍者」怪兽以守备表示特殊召唤到自己场上，不检查召唤条件/苏生限制。
+		-- 将选择的「忍者」怪兽以守备表示特殊召唤到自己场上，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_DEFENSE)
 		if g:GetFirst():IsFacedown() then
 			-- 将特殊召唤的里侧守备怪兽展示给对方玩家确认。

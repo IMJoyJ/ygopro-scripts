@@ -77,7 +77,7 @@ function c24096228.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 -- 效果处理函数：将选择的对方墓地魔法卡移动到正确区域，并复制其发动所需的目标、代价和操作来实际发动并使用该魔法。
 function c24096228.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时选择的对象卡（对方墓地的魔法卡）。
+	-- 取得效果发动时选择的对象卡（对方墓地的魔法卡）。
 	local tc=Duel.GetFirstTarget()
 	if not tc or not tc:IsRelateToEffect(e) then return end
 	local tpe=tc:GetType()

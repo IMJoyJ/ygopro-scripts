@@ -49,7 +49,7 @@ function c40666140.spop(e,tp,eg,ep,ev,re,r,rp)
 	-- 从手牌中筛选并选择1只名字带有「极星」、等级不高于对象怪兽等级且满足特殊召唤条件的怪兽。
 	local sg=Duel.SelectMatchingCard(tp,c40666140.filter2,tp,LOCATION_HAND,0,1,1,nil,tc:GetLevel(),e,tp)
 	if sg:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己的主要怪兽区，不检查召唤条件与苏生限制（因为是效果处理时的特殊召唤）。
+		-- 将选择的怪兽以表侧表示特殊召唤到自己的主要怪兽区，正常检查召唤条件与苏生限制。
 		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
