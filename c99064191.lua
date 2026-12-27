@@ -20,39 +20,39 @@ function c99064191.initial_effect(c)
 	e2:SetOperation(c99064191.activate)
 	c:RegisterEffect(e2)
 end
--- 过滤条件：自己场上表侧表示的超量怪兽
+-- 定义过滤函数，判断卡c是否为表侧表示的超量怪兽
 function c99064191.cfilter(c)
 	return c:IsFaceup() and c:IsType(TYPE_XYZ)
 end
--- 检查发动条件：自己场上有超量怪兽存在，且发动效果的是5星以上的效果怪兽，并且该效果可以被无效
+-- 效果e2的发动条件检查函数：自己场上有超量怪兽且触发连锁的是5星以上效果怪兽的可被无效效果
 function c99064191.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上是否存在表侧表示的超量怪兽
+	-- 检查自己怪兽区是否存在至少1只表侧表示的超量怪兽
 	return Duel.IsExistingMatchingCard(c99064191.cfilter,tp,LOCATION_MZONE,0,1,nil)
-		-- 检查发动的效果是否为怪兽效果、发动效果的怪兽等级是否在5星以上，以及该连锁效果是否可以被无效
+		-- 检查触发连锁的效果re是否为效果怪兽发动的效果、发动者是否为5星以上且该连锁效果可以被无效
 		and re:IsActiveType(TYPE_EFFECT) and re:GetHandler():IsLevelAbove(5) and Duel.IsChainDisablable(ev)
 end
--- 发动代价：丢弃1张手卡
+-- 效果e2的发动代价函数：检查并丢弃1张手卡
 function c99064191.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查手牌中是否存在可以丢弃的卡
+	-- 检查自己手卡中是否存在至少1张可被丢弃的卡片
 	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsDiscardable,tp,LOCATION_HAND,0,1,nil) end
-	-- 玩家选择并丢弃1张手卡作为发动代价
+	-- 让己方玩家选择并丢弃1张手卡作为发动代价
 	Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_COST+REASON_DISCARD)
 end
--- 效果的目标处理：设置无效与破坏的操作信息
+-- 效果e2的目标判定函数：声明效果无效及（若可破坏且仍关联时）破坏的操作信息
 function c99064191.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：使该连锁效果无效
+	-- [真实缺陷/YGO316] 声明当前连锁将使发动效果的连锁eg无效（CATEGORY_DISABLE）；但效果 e2 注册时完全省略了 SetCategory，未声明 CATEGORY_DISABLE（影响依赖 e:IsHasCategory 的引擎/卡片判定）。正确思路是在 e2 上补充 `e2:SetCategory(CATEGORY_DISABLE+CATEGORY_DESTROY)`。
 	Duel.SetOperationInfo(0,CATEGORY_DISABLE,eg,1,0,0)
 	if re:GetHandler():IsDestructable() and re:GetHandler():IsRelateToEffect(re) then
-		-- 设置操作信息：如果该卡可以被破坏且仍存在于场上，则将其破坏
+		-- 在发动效果的怪兽仍与连锁关联且可被破坏时，声明当前连锁将破坏该怪兽（CATEGORY_DESTROY）
 		Duel.SetOperationInfo(0,CATEGORY_DESTROY,eg,1,0,0)
 	end
 end
--- 效果的实际处理：使效果无效并破坏该卡
+-- 效果e2的处理函数：无效触发连锁的效果并破坏该卡
 function c99064191.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 如果成功使效果无效，且该卡仍与该效果有关联
+	-- 使触发连锁ev的效果无效，若成功且发动该效果的卡仍与该连锁关联则进入破坏处理
 	if Duel.NegateEffect(ev) and re:GetHandler():IsRelateToEffect(re) then
-		-- 破坏该卡
+		-- [真实缺陷/YGO402] 以效果原因破坏触发连锁的怪兽eg；但效果 e2 注册时完全省略了 SetCategory，缺少 CATEGORY_DESTROY（影响依赖 e:IsHasCategory 的引擎/卡片判定）。正确思路是在 e2 上补充 `e2:SetCategory(CATEGORY_DISABLE+CATEGORY_DESTROY)`。
 		Duel.Destroy(eg,REASON_EFFECT)
 	end
 end

@@ -4,7 +4,7 @@
 -- ①：这张卡在手卡存在的场合，以自己的场上·墓地1只同调怪兽为对象才能发动。那只怪兽除外，这张卡特殊召唤。
 -- ②：这张卡在墓地存在的场合，以自己的场上·墓地1只同调怪兽为对象才能发动。那只怪兽除外，这张卡加入手卡。
 function c98806751.initial_effect(c)
-	-- ①：这张卡在手卡存在的场合，以自己的场上·墓地1只同调怪兽为对象才能发动。那只怪兽除外，这张卡特殊召唤。
+	-- ①：这张卡在手卡存在的场合，以自己的场上·墓地1只同调怪兽为对象才能发动。那只怪兽除外，这张卡特殊召唤。（卡文共通前提：这个卡名的①②的效果1回合各能使用1次。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(98806751,0))
 	e1:SetCategory(CATEGORY_REMOVE+CATEGORY_SPECIAL_SUMMON)
@@ -27,66 +27,67 @@ function c98806751.initial_effect(c)
 	e2:SetOperation(c98806751.thop)
 	c:RegisterEffect(e2)
 end
--- 过滤满足特殊召唤效果的对象卡片（自己场上或墓地的同调怪兽，且能被除外，且除外后有可用的怪兽区域）
+-- 定义①效果的对象过滤函数，判断卡c是否为满足条件的自己同调怪兽
 function c98806751.spfilter(c,tp)
-	-- 判定卡片是否为同调怪兽、是否可以除外、是否在墓地或场上表侧表示存在，且该卡离开后能空出可用的怪兽区域
+	-- 要求c是同调怪兽、可被除外、其离场后自己仍有可用怪兽区（腾格子），且位于墓地或场上表侧表示
 	return c:IsType(TYPE_SYNCHRO) and c:IsAbleToRemove() and Duel.GetMZoneCount(tp,c)>0 and (c:IsLocation(LOCATION_GRAVE) or c:IsFaceup())
 end
--- 特殊召唤效果的发动准备与目标选择
+-- ①效果的目标判定函数：处理对象转移校验、发动合法性检查及取对象操作
 function c98806751.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	if chkc then return chkc:IsLocation(LOCATION_MZONE+LOCATION_GRAVE) and chkc:IsControler(tp) and c98806751.spfilter(chkc,tp) end
-	-- 判定自己场上或墓地是否存在可以作为除外对象的同调怪兽，且此卡可以特殊召唤
+	-- 检查自己场上·墓地是否存在至少1只满足spfilter条件、可成为效果对象的同调怪兽
 	if chk==0 then return Duel.IsExistingTarget(c98806751.spfilter,tp,LOCATION_MZONE+LOCATION_GRAVE,0,1,nil,tp)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 提示玩家选择要除外的卡片
+	-- 向己方玩家发送选择提示信息：“请选择要除外的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 选择自己场上或墓地的一只同调怪兽作为效果的对象
+	-- 从自己场上·墓地选择1只满足spfilter条件的同调怪兽作为效果对象
 	local g=Duel.SelectTarget(tp,c98806751.spfilter,tp,LOCATION_MZONE+LOCATION_GRAVE,0,1,1,nil,tp)
-	-- 设置效果处理信息：除外选中的卡片
+	-- 声明当前连锁将要执行1张卡片的除外操作（对象为所选同调怪兽）
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,0,0)
-	-- 设置效果处理信息：特殊召唤此卡
+	-- 声明当前连锁将要执行本卡的特殊召唤操作
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
--- 特殊召唤效果的执行
+-- ①效果的处理函数：将对象怪兽除外后特殊召唤手卡的本卡
 function c98806751.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取作为效果对象的同调怪兽
+	-- 获取发动时指定的目标同调怪兽tc
 	local tc=Duel.GetFirstTarget()
-	-- 判定对象怪兽是否仍适用效果，将其表侧表示除外，并确认其成功除外且此卡仍在手卡中
+	-- 检查目标怪兽仍与本效果关联，将其表侧除外成功且确实进入除外区，同时本卡仍与本效果关联
 	if tc:IsRelateToEffect(e) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and tc:IsLocation(LOCATION_REMOVED) and c:IsRelateToEffect(e) then
-		-- 将此卡表侧表示特殊召唤到自己场上
+		-- 将本卡从手卡表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 过滤满足回收效果的对象卡片（自己场上或墓地的同调怪兽，且能被除外）
+-- 定义②效果的对象过滤函数，要求c是同调怪兽、可被除外，且位于墓地或场上表侧表示
 function c98806751.thfilter(c)
 	return c:IsType(TYPE_SYNCHRO) and c:IsAbleToRemove() and (c:IsLocation(LOCATION_GRAVE) or c:IsFaceup())
 end
--- 回收效果的发动准备与目标选择
+-- ②效果的目标判定函数：处理对象转移校验、发动合法性检查及取对象操作
 function c98806751.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
+	-- [真实缺陷/YGO304] 对象转移校验 `if chkc then` 漏写了自身排除条件 `chkc~=c`；同函数第54/57行的 IsExistingTarget 与 SelectTarget 均排除了自身 c，但 chkc 分支未排除，若受到暗迁士等转移效果对象的影响，可能将对象非法转移到墓地里的本卡自身（导致除外自己再回手）。正确写法应增加 `chkc~=c`。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE+LOCATION_GRAVE) and chkc:IsControler(tp) and c98806751.thfilter(chkc) end
-	-- 判定自己场上或墓地是否存在可以作为除外对象的同调怪兽（排除自身），且此卡可以加入手卡
+	-- 检查自己场上·墓地是否存在至少1只除本卡自身外的、满足thfilter条件的同调怪兽作为对象
 	if chk==0 then return Duel.IsExistingTarget(c98806751.thfilter,tp,LOCATION_MZONE+LOCATION_GRAVE,0,1,c)
 		and c:IsAbleToHand() end
-	-- 提示玩家选择要除外的卡片
+	-- 向己方玩家发送选择提示信息：“请选择要除外的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 选择自己场上或墓地的一只同调怪兽（排除自身）作为效果的对象
+	-- 从自己场上·墓地选择1只除本卡自身外满足thfilter条件的同调怪兽作为效果对象
 	local g=Duel.SelectTarget(tp,c98806751.thfilter,tp,LOCATION_MZONE+LOCATION_GRAVE,0,1,1,c)
-	-- 设置效果处理信息：除外选中的卡片
+	-- 声明当前连锁将要执行1张卡片的除外操作（对象为所选同调怪兽）
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,0,0)
-	-- 设置效果处理信息：将此卡加入手卡
+	-- 声明当前连锁将要执行本卡加入手卡的操作
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,c,1,0,0)
 end
--- 回收效果的执行
+-- ②效果的处理函数：将对象怪兽除外后把墓地的本卡加入手卡
 function c98806751.thop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取作为效果对象的同调怪兽
+	-- 获取发动时指定的目标同调怪兽tc
 	local tc=Duel.GetFirstTarget()
-	-- 判定对象怪兽是否仍适用效果，将其表侧表示除外，并确认其成功除外且此卡仍在墓地中
+	-- 检查目标怪兽仍与本效果关联，将其表侧除外成功且确实进入除外区，同时本卡仍与本效果关联
 	if tc:IsRelateToEffect(e) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and tc:IsLocation(LOCATION_REMOVED) and c:IsRelateToEffect(e) then
-		-- 将此卡加入手卡
+		-- 将墓地的本卡加入持有者手卡
 		Duel.SendtoHand(c,nil,REASON_EFFECT)
 	end
 end
