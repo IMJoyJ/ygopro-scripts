@@ -6,12 +6,12 @@
 -- ②：以自己场上1只暗属性怪兽为对象才能发动。自己的墓地·除外状态的1只暗属性连接怪兽当作攻击力上升500的装备魔法卡使用给作为对象的怪兽装备。
 -- ③：这张卡作为连接素材送去墓地的场合，以场上1张卡为对象才能发动。那张卡破坏。
 local s,id,o=GetID()
--- 注册卡片效果的初始化函数，设置融合召唤手续以及①②③效果。
+-- 初始化卡片效果：添加苏生限制与融合召唤手续，注册融合召唤检索的①效果、从墓地/除外装备暗属性连接怪兽的②效果以及作连接素材送墓破坏的③效果
 function s.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 设置融合素材为：暗属性连接怪兽和暗属性怪兽各1只。
+	-- 为这张卡添加融合召唤手续：素材1为暗属性连接怪兽，素材2为暗属性怪兽，允许简易融合（insf=true）
 	aux.AddFusionProcFun2(c,s.mfilter,aux.FilterBoolFunction(Card.IsFusionAttribute,ATTRIBUTE_DARK),true)
-	-- ①：这张卡融合召唤的场合才能发动。从卡组把1只「弹丸」怪兽加入手卡。
+	-- 这个卡名的①②③的效果1回合各能使用1次。①：这张卡融合召唤的场合才能发动。从卡组把1只「弹丸」怪兽加入手卡。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"检索效果"
 	e1:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
@@ -47,79 +47,80 @@ function s.initial_effect(c)
 	e3:SetOperation(s.desop)
 	c:RegisterEffect(e3)
 end
--- 融合素材过滤条件：暗属性的连接怪兽。
+-- 融合素材1过滤：必须是暗属性连接怪兽
 function s.mfilter(c)
 	return c:IsFusionType(TYPE_LINK) and c:IsFusionAttribute(ATTRIBUTE_DARK)
 end
--- ①效果的发动条件：这张卡融合召唤成功。
+-- 效果①的发动条件：这张卡是以融合召唤方式特殊召唤成功的
 function s.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_FUSION)
 end
--- 检索卡片过滤条件：卡组中可加入手牌的「弹丸」怪兽。
+-- 检索目标过滤：卡名含有「弹丸」的怪兽卡且能够加入手卡
 function s.thfilter(c)
 	return c:IsSetCard(0x102) and c:IsType(TYPE_MONSTER) and c:IsAbleToHand()
 end
--- ①效果的发动准备（检查卡组是否存在可检索的「弹丸」怪兽，并设置检索的操作信息）。
+-- 效果①的发动校验：检查卡组是否存在可加入手卡的「弹丸」怪兽并登记检索操作信息
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己卡组是否存在至少1张满足条件的「弹丸」怪兽。
+	-- 发动前提检查：自己卡组存在至少1只满足thfilter的「弹丸」怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置连锁处理的操作信息：从卡组将1张卡加入手牌。
+	-- 设置当前连锁的操作信息：预计从自己卡组将1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- ①效果的实际处理（从卡组选择1只「弹丸」怪兽加入手牌并给对方确认）。
+-- 效果①的效果处理：从卡组选择1只「弹丸」怪兽加入手卡并向对方确认
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要加入手牌的卡。
+	-- 向自己玩家发送提示：请选择要加入手牌的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组选择1张满足条件的「弹丸」怪兽。
+	-- 让自己从卡组选择1只满足thfilter的「弹丸」怪兽
 	local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡因效果加入手牌。
+		-- 将所选怪兽以效果原因加入持有者手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 给对方玩家确认加入手牌的卡。
+		-- 向对方展示确认所加入手卡的「弹丸」怪兽
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- ②效果的对象过滤条件：自己场上表侧表示的暗属性怪兽，且墓地或除外状态存在可装备的暗属性连接怪兽。
+-- 效果②的场上目标过滤：表侧表示的暗属性怪兽，且自己的墓地或除外区域存在可作为装备卡的暗属性连接怪兽
 function s.eqfilter(c,tp)
 	return c:IsAttribute(ATTRIBUTE_DARK) and c:IsFaceup()
-		-- 检查自己的墓地或除外状态是否存在至少1张满足装备条件的暗属性连接怪兽。
+		-- 检查自己墓地·除外区域是否存在至少1只满足eqfilter2的可装备暗属性连接怪兽
 		and Duel.IsExistingMatchingCard(s.eqfilter2,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil,tp)
 end
--- 装备卡过滤条件：墓地或除外状态的暗属性连接怪兽，且未被禁止使用、可以作为装备卡放置在魔法与陷阱区域。
+-- 效果②的装备卡过滤：表侧（含墓地）暗属性连接怪兽、未受禁止令影响且满足魔陷区唯一性校验
 function s.eqfilter2(c,tp)
 	return c:IsFaceupEx() and c:IsAttribute(ATTRIBUTE_DARK) and c:IsType(TYPE_LINK) and not c:IsForbidden()
 		and c:CheckUniqueOnField(tp,LOCATION_SZONE)
 end
--- ②效果的发动准备（检查魔法与陷阱区域是否有空位、场上是否有合法的暗属性怪兽作为对象，并选择对象）。
+-- 效果②的发动校验与取对象处理：校验魔陷区空位及己方怪兽区存在暗属性怪兽，选择1只并登记离开墓地操作信息
 function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【脚本缺陷/YGO304】对象转移校验 if chkc then 缺少单侧控制者限定 chkc:IsControler(tp)，与下方 Duel.IsExistingTarget/Duel.SelectTarget 只限自己怪兽区不一致。若受暗迁士等转移对象效果影响，可能将对象错误转移至对方场上的暗属性怪兽，违背卡文「以自己场上1只暗属性怪兽为对象」。应补上 and chkc:IsControler(tp)。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and s.eqfilter(chkc,tp) end
-	-- 检查自己场上的魔法与陷阱区域是否有空位。
+	-- 发动前提检查：自己魔陷区域至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 检查自己场上是否存在至少1只满足条件的暗属性怪兽可以作为效果对象。
+		-- 检查自己怪兽区域是否存在至少1只满足eqfilter且可成为效果对象的暗属性怪兽
 		and Duel.IsExistingTarget(s.eqfilter,tp,LOCATION_MZONE,0,1,nil,tp) end
-	-- 提示玩家选择表侧表示的怪兽。
+	-- 向自己玩家发送提示：请选择表侧表示的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 选择自己场上1只表侧表示的暗属性怪兽作为效果对象。
+	-- 让自己从己方怪兽区域选择1只满足eqfilter的暗属性怪兽并设为效果对象
 	Duel.SelectTarget(tp,s.eqfilter,tp,LOCATION_MZONE,0,1,1,nil,tp)
-	-- 设置连锁处理的操作信息：有1张卡将离开墓地。
+	-- 设置当前连锁的操作信息：可能涉及卡离开墓地（用于王家长眠之谷等检测；注：第6参数写为0而非LOCATION_GRAVE，但效果处理阶段仍通过NecroValleyFilter保护）
 	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,nil,1,tp,0)
 end
--- ②效果的实际处理（将墓地或除外状态的1只暗属性连接怪兽作为装备卡装备给对象怪兽，并使其攻击力上升500）。
+-- 效果②的效果处理：从墓地·除外区选择1只暗属性连接怪兽装备给仍与连锁关联的目标暗属性怪兽，并赋予装备限制与攻击力上升500效果
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
-	-- 若魔法与陷阱区域没有空位，则不处理效果。
+	-- 检查自己魔陷区域是否仍有空位，没有则终止处理
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
 	local c=e:GetHandler()
-	-- 获取作为效果对象的怪兽。
+	-- 获取当前连锁指定的暗属性怪兽对象
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToChain() and tc:IsType(TYPE_MONSTER) and tc:IsFaceup() then
-		-- 提示玩家选择要装备的卡。
+		-- 向自己玩家发送提示：请选择要装备的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-		-- 从自己墓地或除外状态选择1张满足条件的暗属性连接怪兽（受王家之谷影响）。
+		-- 让自己从墓地或除外区选择1只符合eqfilter2且不受王家长眠之谷影响的暗属性连接怪兽
 		local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.eqfilter2),tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,1,nil,tp)
 		local ec=g:GetFirst()
-		-- 若未选出卡或装备失败，则结束处理。
+		-- 执行装备：若未选到卡或装备失败则终止处理
 		if not ec or not Duel.Equip(tp,ec,tc) then return end
-		-- 当作……装备魔法卡使用给作为对象的怪兽装备。
+		-- 当作……装备魔法卡使用给作为对象的怪兽装备。（赋予仅限装备给目标怪兽tc的装备限制效果）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_EQUIP_LIMIT)
@@ -127,7 +128,7 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetValue(s.eqlimit)
 		e1:SetLabelObject(tc)
 		ec:RegisterEffect(e1)
-		-- 攻击力上升500
+		-- 当作攻击力上升500的装备魔法卡使用
 		local e2=Effect.CreateEffect(ec)
 		e2:SetType(EFFECT_TYPE_EQUIP)
 		e2:SetCode(EFFECT_UPDATE_ATTACK)
@@ -136,32 +137,32 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 		ec:RegisterEffect(e2)
 	end
 end
--- 装备限制：只能装备给作为对象的怪兽。
+-- 装备限制函数：仅允许装备给LabelObject所记录的目标暗属性怪兽
 function s.eqlimit(e,c)
 	return c==e:GetLabelObject()
 end
--- ③效果的发动条件：这张卡作为连接素材送去墓地。
+-- 效果③的发动条件：作为连接素材（r==REASON_LINK）且当前位于墓地
 function s.descon(e,tp,eg,ep,ev,re,r,rp)
 	return r==REASON_LINK and e:GetHandler():IsLocation(LOCATION_GRAVE)
 end
--- ③效果的发动准备（选择场上1张卡作为对象，并设置破坏的操作信息）。
+-- 效果③的发动校验与取对象处理：检查双方场上存在可破坏的卡，选择1张并登记破坏操作信息
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsOnField() end
-	-- 检查场上是否存在至少1张卡可以作为效果对象。
+	-- 发动前提检查：自己或对方场上存在至少1张可成为效果对象的卡
 	if chk==0 then return Duel.IsExistingTarget(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil) end
-	-- 提示玩家选择要破坏的卡。
+	-- 向自己玩家发送提示：请选择要破坏的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 选择场上1张卡作为效果对象。
+	-- 让自己从自己或对方场上选择1张卡并设为效果对象
 	local g=Duel.SelectTarget(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
-	-- 设置连锁处理的操作信息：破坏选中的卡。
+	-- 设置当前连锁的操作信息：预计破坏所选的1张对象卡
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
--- ③效果的实际处理（破坏作为对象的卡）。
+-- 效果③的效果处理：获取目标卡，若仍与当前连锁保持联系且在场上则将其破坏
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取作为破坏对象的卡。
+	-- 获取当前连锁指定的破坏对象卡
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToChain() and tc:IsOnField() then
-		-- 将作为对象的卡因效果破坏。
+		-- 以效果原因破坏目标卡
 		Duel.Destroy(tc,REASON_EFFECT)
 	end
 end
