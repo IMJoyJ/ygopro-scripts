@@ -1,18 +1,16 @@
 --サイコ・オムニバスター
 -- 效果：
 -- 调整＋调整以外的念动力族怪兽1只以上
--- 对方把卡的效果在场上发动时（伤害步骤除外）：可以支付2000基本分，宣言1个卡的种类（怪兽·魔法·陷阱）（每个卡的种类1回合只能为让「念力汇总破坏者」的这个效果发动宣言1次）；随机把对方1张手卡确认，那是宣言种类的场合，适用以下效果。
--- ●这个回合，这张卡不会被宣言种类的卡的效果破坏。
--- ●确认的卡直到结束阶段以表侧除外。
+-- ①：每次对方把卡的效果在场上发动，支付2000基本分，宣言1个卡的种类（怪兽·魔法·陷阱）才能发动（这个回合，不能为这个卡名的这个效果发动而宣言相同的卡的种类）。把对方手卡随机1张确认。那是宣言的种类的场合，以下效果适用。
+-- ●这个回合，这张卡不会被宣言的种类的效果破坏。
+-- ●确认的卡直到结束阶段表侧除外。
 local s,id,o=GetID()
--- 定义卡片初始效果函数，添加同调召唤手续并启用复活限制。
+-- 注册卡片初始效果：添加同调召唤手续、苏生限制及①效果
 function s.initial_effect(c)
-	-- 为当前卡添加同调召唤流程，要求一个调整怪兽和一个非调整念动力族怪兽。
+	-- 添加同调召唤手续：调整＋调整以外的念动力族怪兽1只以上
 	aux.AddSynchroProcedure(c,nil,aux.NonTuner(Card.IsRace,RACE_PSYCHO),1)
 	c:EnableReviveLimit()
-●这个回合，这张卡不会被宣言种类的卡的效果破坏。
-●确认的卡直到结束阶段以表侧除外。
-	-- 创建诱发即时效果，用于在对方发动效果时进行除外操作。
+	-- ①：每次对方把卡的效果在场上发动，支付2000基本分，宣言1个卡的种类（怪兽·魔法·陷阱）才能发动（这个回合，不能为这个卡名的这个效果发动而宣言相同的卡的种类）。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"发动"
 	e1:SetCategory(CATEGORY_REMOVE)
@@ -25,33 +23,33 @@ function s.initial_effect(c)
 	e1:SetOperation(s.rmop)
 	c:RegisterEffect(e1)
 end
--- 定义rmcon函数，判断是否可以发动效果：检查连锁发生的地点是否为场上、玩家是否不同以及当前卡是否未被战斗破坏。
+-- ①效果发动条件：检查对方是否在场上发动了卡的效果，且自身未处于战斗破坏确定状态
 function s.rmcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取连锁发生的位置。
+	-- 获取触发连锁序号 ev 的效果的发动位置
 	local loc=Duel.GetChainInfo(ev,CHAININFO_TRIGGERING_LOCATION)
 	return bit.band(loc,LOCATION_ONFIELD)~=0 and rp==1-tp
 		and not e:GetHandler():IsStatus(STATUS_BATTLE_DESTROYED)
 end
--- 定义rmcost函数，支付LP费用。
+-- ①效果发动代价：检查并支付2000基本分
 function s.rmcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查玩家是否能够支付2000基本分。
+	-- 发动前检查己方是否能支付2000基本分
 	if chk==0 then return Duel.CheckLPCost(tp,2000) end
-	-- 让玩家支付2000基本分。
+	-- 支付2000基本分作为代价
 	Duel.PayLPCost(tp,2000)
 end
--- 定义rmtg函数，选择除外的卡片种类并设置目标。
+-- ①效果对象与宣言处理：检查本回合未宣言过的种类并让玩家宣言，记录已宣言标记并设置除外操作信息
 function s.rmtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取当前玩家的Flag效果计数，判断是否已经选择了怪兽类型。
+	-- 检查本回合是否未宣言过怪兽卡（通过玩家标识 id 判断）
 	local b1=Duel.GetFlagEffect(tp,id)==0
-	-- 获取当前玩家的Flag效果计数，判断是否已经选择了魔法类型。
+	-- 检查本回合是否未宣言过魔法卡（通过玩家标识 id+o 判断）
 	local b2=Duel.GetFlagEffect(tp,id+o)==0
-	-- 获取当前玩家的Flag效果计数，判断是否已经选择了陷阱类型。
+	-- 检查本回合是否未宣言过陷阱卡（通过玩家标识 id+o*2 判断）
 	local b3=Duel.GetFlagEffect(tp,id+o*2)==0
-	-- 检查是否可以选择除外卡片种类（怪兽、魔法或陷阱）并且对方手牌不为空。
+	-- 发动前检查存在本回合尚未宣言过的卡种类，且对方手卡至少有1张
 	if chk==0 then return (b1 or b2 or b3) and Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)~=0 end
 	local op=0
 	if b1 or b2 or b3 then
-		-- 使用aux.SelectFromOptions让玩家选择要除外的卡片种类：怪兽、魔法或陷阱。
+		-- 从本回合尚未宣言过的卡种类中弹出选项供玩家宣言（1050怪兽/1051魔法/1052陷阱）
 		op=aux.SelectFromOptions(tp,
 			{b1,1050,TYPE_MONSTER},
 			{b2,1051,TYPE_SPELL},
@@ -59,30 +57,30 @@ function s.rmtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	end
 	e:SetLabel(op)
 	if op==TYPE_MONSTER then
-		-- 为当前玩家注册Flag效果，标记已选择了怪兽类型。
+		-- 若宣言怪兽，为玩家注册持续至回合结束的标识 id，记录本回合已宣言过怪兽
 		Duel.RegisterFlagEffect(tp,id,RESET_PHASE+PHASE_END,0,1)
 	elseif op==TYPE_SPELL then
-		-- 为当前玩家注册Flag效果，标记已选择了魔法类型。
+		-- 若宣言魔法，为玩家注册持续至回合结束的标识 id+o，记录本回合已宣言过魔法
 		Duel.RegisterFlagEffect(tp,id+o,RESET_PHASE+PHASE_END,0,1)
 	elseif op==TYPE_TRAP then
-		-- 为当前玩家注册Flag效果，标记已选择了陷阱类型。
+		-- 若宣言陷阱，为玩家注册持续至回合结束的标识 id+o*2，记录本回合已宣言过陷阱
 		Duel.RegisterFlagEffect(tp,id+o*2,RESET_PHASE+PHASE_END,0,1)
 	end
-	-- 设置操作信息，指示将卡片从对方手牌中移除。
+	-- 设置除外操作信息：预计除外对方手卡，数量因需先确认种类不确定故设为0
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,0,1-tp,LOCATION_HAND)
 end
--- 定义rmop函数，执行除外和保护效果。
+-- ①效果处理：随机选对方1张手卡确认，若种类与宣言一致则赋予自身抗效破并中断后将该卡直到结束阶段表侧除外，最后洗切对方手卡
 function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取对方场上的手牌组。
+	-- 获取触发连锁的玩家 ep（即对方）的手卡作为卡片组
 	local g=Duel.GetFieldGroup(ep,LOCATION_HAND,0)
 	if g:GetCount()==0 then return end
 	local sg=g:RandomSelect(ep,1)
-	-- 确认随机选择的卡片。
+	-- 将随机选出的1张对方手卡展示给己方确认
 	Duel.ConfirmCards(tp,sg)
 	if sg:GetFirst():IsType(e:GetLabel()) then
 		if c:IsRelateToChain() then
-			-- 创建单张卡片效果，使这张卡不会被宣言种类的卡的效果破坏。
+			-- ●这个回合，这张卡不会被宣言的种类的效果破坏。
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
@@ -92,15 +90,15 @@ function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 			e1:SetLabel(e:GetLabel())
 			e1:SetValue(s.efilter)
 			c:RegisterEffect(e1)
-			-- 中断当前效果链，防止连锁响应。
+			-- 中断效果处理，使赋予效破抗性与后续除外对方手卡视为不同时处理
 			Duel.BreakEffect()
 		end
-		-- 如果成功移除卡片，则执行以下操作。
+		-- 将确认的对方手卡以效果方式表侧除外，若除外成功则继续注册返回手卡处理
 		if Duel.Remove(sg,POS_FACEUP,REASON_EFFECT)~=0 then
 			local tc=sg:GetFirst()
 			local fid=c:GetFieldID()
 			tc:RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
-			-- 定义s.efilter函数，用于判断怪兽类型是否与选择的种类一致。注册一个持续字段效果，在结束阶段将除外的卡送回手牌。
+			-- ●确认的卡直到结束阶段表侧除外。
 			local e1=Effect.CreateEffect(e:GetHandler())
 			e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 			e1:SetCode(EVENT_PHASE+PHASE_END)
@@ -110,18 +108,18 @@ function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 			e1:SetLabelObject(tc)
 			e1:SetCondition(s.retcon)
 			e1:SetOperation(s.retop)
-			-- 注册创建的字段效果。
+			-- 在全局注册一个持续到回合结束的连续效果，用于在结束阶段将除外的卡送回对方手卡
 			Duel.RegisterEffect(e1,tp)
 		end
 	end
-	-- 洗切对方的手牌。
+	-- 洗切对方手卡
 	Duel.ShuffleHand(1-tp)
 end
--- 定义efilter函数，用于判断怪兽类型是否与选择的种类一致。
+-- 效破抗性过滤函数：按效果所有者的卡片种类（re:GetOwner():IsType）是否与宣言种类一致进行判定
 function s.efilter(e,re)
 	return re:GetOwner():IsType(e:GetLabel())
 end
--- 定义retcon函数，检查除外卡是否仍然有效。
+-- 结束阶段回收条件：检查被除外的卡是否仍带有与本次效果对应的 fieldID 标识，否则重置并销毁该延迟效果
 function s.retcon(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetLabelObject()
 	if tc:GetFlagEffectLabel(id)==e:GetLabel() then
@@ -131,9 +129,9 @@ function s.retcon(e,tp,eg,ep,ev,re,r,rp)
 		return false
 	end
 end
--- 定义retop函数，将除外的卡送回手牌。
+-- 结束阶段回收操作：将暂时除外的那张卡加入对方手卡
 function s.retop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetLabelObject()
-	-- 将目标卡片送回对方的手牌。
+	-- 以效果原因将记录的被除外卡片加入对方（1-tp）手卡
 	Duel.SendtoHand(tc,1-tp,REASON_EFFECT)
 end
