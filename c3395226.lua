@@ -3,7 +3,7 @@
 -- 这张卡的效果发动的回合，自己不能把光属性以外的怪兽特殊召唤。
 -- ①：1回合1次，自己主要阶段才能发动。从手卡把1只天使族·光属性怪兽特殊召唤。
 function c3395226.initial_effect(c)
-	-- 这张卡的效果发动的回合，自己不能把光属性以外的怪兽特殊召唤。①：1回合1次，自己主要阶段才能发动。从手卡把1只天使族·光属性怪兽特殊召唤。
+	-- ①：1回合1次，自己主要阶段才能发动。从手卡把1只天使族·光属性怪兽特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(3395226,0))  --"特殊召唤"
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -14,18 +14,18 @@ function c3395226.initial_effect(c)
 	e1:SetTarget(c3395226.sptg)
 	e1:SetOperation(c3395226.spop)
 	c:RegisterEffect(e1)
-	-- 注册一个特殊召唤活动计数器，用于统计己方本回合特殊召唤的非光属性怪兽（若特殊召唤的怪兽不是光属性则计数加1），以便发动时检查是否已触发过自肃。
+	-- 注册自定义特殊召唤活动计数器3395226，记录本回合是否特殊召唤过非光属性怪兽。【诊断确认 YGO346 Info】counterfilter仅检查IsAttribute(ATTRIBUTE_LIGHT)未检查IsFaceup()；按OCG裁定里侧特召的怪兽属性不公开，若此前曾里侧特召光属性怪兽会漏判而误允许发动本卡效果，建议补充c:IsFaceup()判定。
 	Duel.AddCustomActivityCounter(3395226,ACTIVITY_SPSUMMON,c3395226.counterfilter)
 end
--- 计数器过滤函数：若怪兽是光属性则返回true（不计数），否则返回false（计数增加），用于实现“光属性以外的怪兽特殊召唤”的计数。
+-- 计数器过滤函数counterfilter：返回true表示本次特殊召唤符合“光属性”要求，不会触发限制计数。建议补充c:IsFaceup()以正确拦截里侧守备表示特殊召唤。
 function c3395226.counterfilter(c)
 	return c:IsAttribute(ATTRIBUTE_LIGHT)
 end
--- 发动①的代价处理：检查本回合尚未特殊召唤过非光属性怪兽；若满足，则给己方场上注册一个持续到结束阶段的誓约自肃效果，禁止自己特殊召唤光属性以外的怪兽。
+-- ①效果的代价函数spcost：检查本回合是否未特殊召唤过光属性以外的怪兽，并注册本回合禁止特殊召唤光属性以外怪兽的誓约效果。
 function c3395226.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价检查阶段：若己方本回合特殊召唤非光属性怪兽的次数为0，则允许发动该效果。
+	-- 誓约检查：确认本回合特殊召唤活动计数器3395226计数为0（未曾特殊召唤过非光属性怪兽）。
 	if chk==0 then return Duel.GetCustomActivityCount(3395226,tp,ACTIVITY_SPSUMMON)==0 end
-	-- 这张卡的效果发动的回合，自己不能把光属性以外的怪兽特殊召唤。①：1回合1次，自己主要阶段才能发动。从手卡把1只天使族·光属性怪兽特殊召唤。
+	-- 这张卡的效果发动的回合，自己不能把光属性以外的怪兽特殊召唤。【脚本缺陷 YGO392】所调用的splimit使用c:GetAttribute()~=ATTRIBUTE_LIGHT，面对多属性怪兽会错判，应改用c:IsNonAttribute(ATTRIBUTE_LIGHT)。
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
@@ -33,36 +33,37 @@ function c3395226.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	e1:SetTargetRange(1,0)
 	e1:SetTarget(c3395226.splimit)
-	-- 将创建的自肃效果注册到对局中，使己方玩家在本回合内受到“不能特殊召唤光属性以外怪兽”的限制。
+	-- 向自己注册本回合生效的禁止特殊召唤光属性以外怪兽的誓约效果。
 	Duel.RegisterEffect(e1,tp)
 end
--- 自肃限制判定函数：当要被特殊召唤的怪兽属性不是光属性时返回true（禁止召唤），从而禁止非光属性怪兽特殊召唤。
+-- 特召限制过滤函数splimit：返回true表示禁止特殊召唤该怪兽。【脚本缺陷 YGO392】使用c:GetAttribute()~=ATTRIBUTE_LIGHT在面对同时具备光属性与其他属性的多属性怪兽时返回值不是单一ATTRIBUTE_LIGHT，会错误禁止其特殊召唤，应改用c:IsNonAttribute(ATTRIBUTE_LIGHT)。
 function c3395226.splimit(e,c,sump,sumtype,sumpos,targetp,se)
+	-- 判断怪兽是否为非光属性以决定是否禁止特殊召唤。【脚本缺陷 YGO392】此处使用了c:GetAttribute()~=ATTRIBUTE_LIGHT，面对多属性怪兽（例如同时拥有光属性和其他属性的怪兽，位组合值不等于单一ATTRIBUTE_LIGHT）会错判为“光属性以外”并错误封锁其特殊召唤（官方FAQ fid=23509）；应改用c:IsNonAttribute(ATTRIBUTE_LIGHT)或c:IsAttribute(ATTRIBUTE_ALL-ATTRIBUTE_LIGHT)。
 	return c:GetAttribute()~=ATTRIBUTE_LIGHT
 end
--- 选择/检索条件：手卡中的怪兽需同时满足天使族、光属性，且能够被当前效果特殊召唤（符合苏生限制和召唤条件）。
+-- 过滤函数filter：判断卡片是否为可由本效果正规特殊召唤的天使族·光属性怪兽。
 function c3395226.filter(c,e,tp)
 	return c:IsRace(RACE_FAIRY) and c:IsAttribute(ATTRIBUTE_LIGHT) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果发动时点（目标函数）：检查己方主要怪兽区是否有空位，并且手卡中存在至少1只满足filter的怪兽，以此决定效果能否发动；发动后设置特殊召唤的处理信息。
+-- ①效果的目标函数sptg：检查自己怪兽区有空位且手卡有满足filter条件的怪兽，并登记特殊召唤操作信息。
 function c3395226.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查己方主要怪兽区是否有可用空格，无空格则不能发动。
+	-- 发动检查：确认自己主要怪兽区有可用空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查手卡中是否存在至少1张满足 filter（天使族·光属性且可特殊召唤）的怪兽卡。
+		-- 发动检查：确认手卡中存在可特殊召唤的天使族·光属性怪兽。
 		and Duel.IsExistingMatchingCard(c3395226.filter,tp,LOCATION_HAND,0,1,nil,e,tp) end
-	-- 设置本次连锁的操作信息：声明该效果为特殊召唤类别，预计从手卡特殊召唤1只怪兽。
+	-- 登记操作信息：预计从自己手卡特殊召唤1只怪兽。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND)
 end
--- 效果处理：若仍有主要怪兽区空格，则从手卡选择1只满足filter的怪兽，将其表侧表示特殊召唤到自己场上。
+-- ①效果的处理函数spop：再次确认空位后，从手卡选择1只天使族·光属性怪兽表侧表示特殊召唤。
 function c3395226.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时若己方主要怪兽区已无空位，则不再进行特殊召唤。
+	-- 处理时再次确认自己怪兽区有空位，否则中止处理。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 给出选择提示，提示玩家从手卡选择要特殊召唤的怪兽。
+	-- 向自己发送选择提示信息：“请选择要特殊召唤的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 选择手卡中恰好1张满足filter条件的怪兽（天使族·光属性且可特殊召唤）。
+	-- 让自己在手卡中选择1只符合filter条件的怪兽。
 	local g=Duel.SelectMatchingCard(tp,c3395226.filter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到自己场上。
+		-- 将选中的怪兽以表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

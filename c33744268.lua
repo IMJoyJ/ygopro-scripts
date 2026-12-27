@@ -5,11 +5,11 @@
 -- ●以自己场上1只机械族怪兽为对象，把这张卡当作装备魔法卡使用来装备。装备怪兽被战斗·效果破坏的场合，作为代替把这张卡破坏。
 -- ●装备状态的这张卡特殊召唤。
 local s,id,o=GetID()
--- 注册Z-无穷履带的初始效果：调用aux.EnableUnionAttribute为其附加同盟通用效果，并创建①的特殊召唤成功时触发效果e1，设置其描述、分类、类型、触发事件、延迟特性、发动目标筛选与处理函数后注册到卡上。
+-- 注册卡片的同盟通用属性与效果，以及①的特殊召唤成功时装备除外状态机械族·光属性·4星怪兽的效果。
 function s.initial_effect(c)
-	-- 为Z-无穷履带注册同盟怪兽通用效果（主要阶段从怪兽区装备、装备怪兽代破、装备对象限制、解除装备特殊召唤等），s.filter用于限定可装备的对象为机械族怪兽。
+	-- 调用辅助函数为本卡注册同盟怪兽的共有基本效果（②：以自己场上机械族怪兽为对象装备/代破、装备状态特殊召唤等）。
 	aux.EnableUnionAttribute(c,s.filter)
-	-- 对应效果原文：“①：这张卡特殊召唤的场合才能发动。自己的除外状态的1只机械族·光属性·4星怪兽当作装备魔法卡使用给这张卡装备。” 此处创建并注册该特殊召唤诱发效果。
+	-- ①：这张卡特殊召唤的场合才能发动。自己的除外状态的1只机械族·光属性·4星怪兽当作装备魔法卡使用给这张卡装备。这个回合，自己不是光属性怪兽不能从额外卡组特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"装备效果"
 	e1:SetCategory(CATEGORY_EQUIP)
@@ -20,40 +20,40 @@ function s.initial_effect(c)
 	e1:SetOperation(s.eqop)
 	c:RegisterEffect(e1)
 end
--- 定义同盟/装备对象的基础过滤函数：仅允许选择机械族怪兽作为装备对象。
+-- 定义同盟装备对象的过滤函数，仅允许机械族怪兽作为本卡的装备对象。
 function s.filter(c)
 	return c:IsRace(RACE_MACHINE)
 end
--- 定义选择除外区装备对象的过滤条件：需为表侧表示的机械族、光属性、4星怪兽，且满足场上唯一性、不是禁止卡，才能被选为装备卡。
+-- 定义①效果的被装备怪兽过滤函数，筛选表侧存在（IsFaceupEx）、机械族、光属性、4星、满足场上唯一性检查且未处于禁止状态的怪兽。
 function s.eqfilter(c,tc,tp)
 	return c:IsType(TYPE_MONSTER) and c:IsRace(RACE_MACHINE) and c:IsAttribute(ATTRIBUTE_LIGHT) and c:IsLevel(4) and c:IsFaceupEx()
 		and c:CheckUniqueOnField(tp) and not c:IsForbidden()
 end
--- 效果发动条件判定：在自己除外区存在1只符合条件的怪兽，且自己魔陷区有空位时，该效果才满足发动条件。
+-- ①效果（e1）的目标函数，发动前检查除外区是否存在可装备怪兽及魔陷区是否有空位，并声明装备操作信息。（【脚本缺陷/YGO301】e1为非取对象效果，但chk==0误用了Duel.IsExistingTarget，应改用Duel.IsExistingMatchingCard。）
 function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 检查自己的除外区是否存在至少1只满足s.eqfilter条件（机械族·光属性·4星）的怪兽，作为效果发动的必要条件之一。
+	-- 【真实脚本缺陷/YGO301】e1未设置EFFECT_FLAG_CARD_TARGET且结算函数s.eqop调用的是Duel.SelectMatchingCard（非取对象效果），但此处发动条件检查却误用了Duel.IsExistingTarget。这会错误地额外应用取对象合法性过滤（如排除具有取对象抗性的卡，导致原本合法时无法发动）；正确写法应改用Duel.IsExistingMatchingCard(s.eqfilter,tp,LOCATION_REMOVED,0,1,nil,c,tp)。
 	if chk==0 then return Duel.IsExistingTarget(s.eqfilter,tp,LOCATION_REMOVED,0,1,nil,c,tp)
-		-- 检查自己魔陷区是否有可用的空位，以放置即将装备的装备魔法卡。
+		-- 并且确认自己魔法与陷阱区至少有1个可用空位。
 		and Duel.GetLocationCount(tp,LOCATION_SZONE)>0 end
-	-- 向发动玩家tp显示选择提示“请选择表侧表示的卡”（实际用于选择除外区的表侧怪兽）。
+	-- 向当前玩家发送选择提示「请选择表侧表示的卡」（注：s.eqtg内并未执行选卡，实际选卡提示在s.eqop中再次发送）。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 登记本次连锁的操作信息：声明本效果将进行“装备”操作，目标所在位置为除外区，预计处理数量为1张，供其他效果联动检测。
+	-- 设置操作信息，声明本效果将从自己除外区选择1张卡进行装备。
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,nil,1,tp,LOCATION_REMOVED)
 end
--- 处理效果①的装备与自肃：若本卡仍在场且表侧，且自己魔陷区有空位，则从除外区选1只符合条件的怪兽作为装备卡装备给本卡，并为该装备卡注册只能装备给本卡的限制；最后为tp注册本回合只能从额外卡组特殊召唤光属性怪兽的自肃效果。
+-- ①效果（e1）的处理函数：若自身仍表侧在场、与效果有联系且魔陷区有空位，则从自己除外区选1只符合条件的怪兽当作装备卡装备给自身并绑定装备限制；无论是否成功装备，都会施加本回合只能从额外卡组特殊召唤光属性怪兽的自肃。
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 判定装备处理条件：效果发动者Z-无穷履带仍与当前效果关联且表侧表示，且自己魔陷区仍有空位，才继续执行装备。
+	-- 判断此卡是否仍与本效果有联系、处于表侧表示，且自己魔陷区仍有空位。
 	if c:IsRelateToEffect(e) and c:IsFaceup() and Duel.GetLocationCount(tp,LOCATION_SZONE)>0 then
-		-- 向玩家tp显示选择提示“请选择要装备的卡”。
+		-- 向当前玩家发送选择提示，界面显示「请选择要装备的卡」。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-		-- 从自己除外区选择1张满足s.eqfilter的机械族·光属性·4星怪兽，作为要装备的卡片。
+		-- 让玩家从自己除外区选择1张满足s.eqfilter条件的怪兽。
 		local g=Duel.SelectMatchingCard(tp,s.eqfilter,tp,LOCATION_REMOVED,0,1,1,nil,c,tp)
 		local sc=g:GetFirst()
-		-- 尝试将选择的怪兽sc作为装备卡由tp装备给Z-无穷履带，若装备成功则继续注册限制效果。
+		-- 若成功选中卡片且将其作为装备卡装备给此卡成功，则进入后续装备限制注册流程。
 		if sc and Duel.Equip(tp,sc,c) then
-			-- 对应效果原文中的“当作装备魔法卡使用给这张卡装备”：为成功装备的怪兽卡设置装备限制，使其只能装备给Z-无穷履带。
+			-- 当作装备魔法卡使用给这张卡装备。（为被装备怪兽注册EFFECT_EQUIP_LIMIT，限定仅能装备给本卡且不会被无效、标准重置。）
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
@@ -64,7 +64,7 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 			sc:RegisterEffect(e1)
 		end
 	end
-	-- 对应效果原文：“这个回合，自己不是光属性怪兽不能从额外卡组特殊召唤。” 此处为tp玩家注册该自肃效果。
+	-- 这个回合，自己不是光属性怪兽不能从额外卡组特殊召唤。（注册玩家场地限制效果直到回合结束。）
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
@@ -72,14 +72,14 @@ function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetTargetRange(1,0)
 	e1:SetTarget(s.splimit)
 	e1:SetReset(RESET_PHASE+PHASE_END)
-	-- 将自肃效果e1作为影响玩家tp的领域效果注册到场上，使其在结束阶段前持续生效。
+	-- 将上述不能从额外卡组特殊召唤非光属性怪兽的限制效果注册到当前玩家tp上。
 	Duel.RegisterEffect(e1,tp)
 end
--- 自肃效果的判定函数：若从额外卡组（LOCATION_EXTRA）特殊召唤的怪兽不是光属性，则禁止特殊召唤。
+-- 定义特殊召唤限制的过滤函数，返回true表示禁止从额外卡组特殊召唤非光属性怪兽。
 function s.splimit(e,c)
 	return not c:IsAttribute(ATTRIBUTE_LIGHT) and c:IsLocation(LOCATION_EXTRA)
 end
--- 装备限制判定函数：只有被判定对象c与创建该效果时记录的LabelObject（即Z-无穷履带）相同，才允许作为装备对象。
+-- 定义装备限制的判定函数，仅当待检测的装备目标等于此前保存的本卡（LabelObject）时返回true。
 function s.eqlimit(e,c)
 	return c==e:GetLabelObject()
 end

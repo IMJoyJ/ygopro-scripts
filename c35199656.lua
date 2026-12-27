@@ -3,7 +3,7 @@
 -- ①：自己·对方回合，把手卡的这张卡给对方观看，以「淘气仙星·曼珠诗华」以外的自己场上1只「淘气仙星」怪兽为对象才能发动。这张卡特殊召唤，作为对象的怪兽回到手卡。
 -- ②：只要这张卡在怪兽区域存在，每次对方手卡有卡加入，给与对方加入的卡数量×200伤害。
 function c35199656.initial_effect(c)
-	-- ①：自己·对方回合，把手卡的这张卡给对方观看，以「淘气仙星·曼珠诗华」以外的自己场上1只「淘气仙星」怪兽为对象才能发动。这张卡特殊召唤，作为对象的怪兽回到手卡。
+	-- ①：自己·对方回合，把手卡的这张卡给对方观看，以「淘气仙星·曼珠诗华」以外的自己场上1只「淘气仙星」怪兽为对象才能发动。这张卡特殊召唤，作为对象的怪兽回到手卡。（注意脚本缺陷[YGO402]：e1仅设置了SetCategory(CATEGORY_SPECIAL_SUMMON)，遗漏了CATEGORY_TOHAND）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(35199656,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -17,7 +17,7 @@ function c35199656.initial_effect(c)
 	e1:SetTarget(c35199656.target)
 	e1:SetOperation(c35199656.operation)
 	c:RegisterEffect(e1)
-	-- ②：只要这张卡在怪兽区域存在，每次对方手卡有卡加入，给与对方加入的卡数量×200伤害。
+	-- ②：只要这张卡在怪兽区域存在，每次对方手卡有卡加入，给与对方加入的卡数量×200伤害。（非连锁处理分支：不在连锁处理中时直接给予伤害）
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e2:SetCode(EVENT_TO_HAND)
@@ -26,7 +26,7 @@ function c35199656.initial_effect(c)
 	e2:SetCondition(c35199656.damcon1)
 	e2:SetOperation(c35199656.damop1)
 	c:RegisterEffect(e2)
-	-- ②：只要这张卡在怪兽区域存在，每次对方手卡有卡加入，给与对方加入的卡数量×200伤害。
+	-- ②：只要这张卡在怪兽区域存在，每次对方手卡有卡加入，给与对方加入的卡数量×200伤害。（连锁处理中分支：先登记Flag记录加入手卡的数量）
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_CONTINUOUS+EFFECT_TYPE_FIELD)
 	e3:SetCode(EVENT_TO_HAND)
@@ -34,7 +34,7 @@ function c35199656.initial_effect(c)
 	e3:SetCondition(c35199656.regcon)
 	e3:SetOperation(c35199656.regop)
 	c:RegisterEffect(e3)
-	-- ②：只要这张卡在怪兽区域存在，每次对方手卡有卡加入，给与对方加入的卡数量×200伤害。
+	-- ②：只要这张卡在怪兽区域存在，每次对方手卡有卡加入，给与对方加入的卡数量×200伤害。（连锁结算完成分支：读取Flag累计数量并统一给予伤害）
 	local e4=Effect.CreateEffect(c)
 	e4:SetType(EFFECT_TYPE_CONTINUOUS+EFFECT_TYPE_FIELD)
 	e4:SetCode(EVENT_CHAIN_SOLVED)
@@ -43,82 +43,82 @@ function c35199656.initial_effect(c)
 	e4:SetOperation(c35199656.damop2)
 	c:RegisterEffect(e4)
 end
--- 发动代价判定：要求此卡在手牌且未公开，即满足“把手卡的这张卡给对方观看”的展示条件；实际展示动作在发动时由游戏系统处理。
+-- ①效果的发动代价（Cost）函数：检查发动时手卡的这张卡是否尚未公开（用于体现给对方观看）。
 function c35199656.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return not c:IsPublic() end
 end
--- 筛选对象：自己场上表侧表示、属于「淘气仙星」系列、能够返回手卡、且卡名不是「淘气仙星·曼珠诗华」的怪兽。
+-- ①效果的目标筛选条件：自己场上除「淘气仙星·曼珠诗华」以外、表侧表示且可回到手卡的「淘气仙星」怪兽。
 function c35199656.filter(c)
 	return c:IsSetCard(0xfb) and c:IsFaceup() and c:IsAbleToHand() and not c:IsCode(35199656)
 end
--- 效果发动目标的合法性与选择处理：若在连锁处理中指定对象，则校验该对象是否为自己场上的合法淘气仙星；初次发动时检查此卡能否特殊召唤、自己场上是否有空位以及是否存在可选对象。
+-- ①效果的发动确认与取对象（Target）函数。
 function c35199656.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(tp) and chkc:IsLocation(LOCATION_MZONE) and c35199656.filter(chkc) end
 	local c=e:GetHandler()
 	if chk==0 then return c:IsCanBeSpecialSummoned(e,0,tp,false,false)
-		-- 检查自己怪兽区域是否有可用空格，以确保此卡可以特殊召唤。
+		-- 检查自己怪兽区是否至少有1个空位用于特殊召唤这张卡。
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查自己场上是否存在至少1只满足条件的淘气仙星怪兽，可被选择为效果对象。
+		-- 检查自己怪兽区是否存在可作为对象的「淘气仙星」怪兽。
 		and Duel.IsExistingTarget(c35199656.filter,tp,LOCATION_MZONE,0,1,nil) end
-	-- 向操作者显示选择提示，要求选择要返回手卡的怪兽。
+	-- 向自己发送提示信息：“请选择要返回手牌的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"
-	-- 从自己场上的合法候选中选择1只淘气仙星怪兽，将其锁定为当前连锁的效果对象。
+	-- 让玩家从自己怪兽区选择1只满足条件的「淘气仙星」怪兽作为效果对象。
 	local g=Duel.SelectTarget(tp,c35199656.filter,tp,LOCATION_MZONE,0,1,1,nil)
-	-- 登记“将对象卡返回手卡”的操作信息，供后续效果检测使用。
+	-- 设置连锁操作信息：预期将对象怪兽返回手卡（CATEGORY_TOHAND）。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
-	-- 登记“将此卡特殊召唤”的操作信息，供后续效果检测使用。
+	-- 设置连锁操作信息：预期将手卡的这张卡特殊召唤（CATEGORY_SPECIAL_SUMMON）。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
--- 效果处理：如果此卡仍与效果关联，则将此卡特殊召唤；召唤成功后将之前选择的对象返回持有者手卡。
+-- ①效果的处理（Operation）函数。
 function c35199656.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将此卡以表侧表示特殊召唤到自己的怪兽区域，并判断是否成功。
+	-- 先将手卡的这张卡表侧表示特殊召唤到自己场上，并确认特殊召唤成功。
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 获取效果发动时选择的对象怪兽。
+		-- 获取发动时指定的对象怪兽。
 		local tc=Duel.GetFirstTarget()
 		if tc:IsRelateToEffect(e) then
-			-- 把对象怪兽返回其持有者的手卡，返回原因是效果。
+			-- 若对象怪兽仍与当前效果有联系，则将其返回持有者手卡。（真实缺陷[YGO402]：e1的SetCategory仅包含CATEGORY_SPECIAL_SUMMON而缺少CATEGORY_TOHAND，虽target里设置了OperationInfo，但直接读取effect->category的判定/AI会漏认回手分类，应改为CATEGORY_SPECIAL_SUMMON+CATEGORY_TOHAND）
 			Duel.SendtoHand(tc,nil,REASON_EFFECT)
 		end
 	end
 end
--- 不入连锁的伤害效果触发条件判定：当有卡加入对方手卡且当前不在连锁处理中时，立即发动伤害。
+-- ②效果非连锁分支的触发条件函数。
 function c35199656.damcon1(e,tp,eg,ep,ev,re,r,rp)
-	-- 条件成立条件：加入手卡的卡中存在对方玩家的卡，并且当前没有正在处理的连锁。
+	-- 判定加入手卡的卡组中是否存在对方的卡，且当前不处于连锁处理过程中。
 	return eg:IsExists(Card.IsControler,1,nil,1-tp) and not Duel.IsChainSolving()
 end
--- 不入连锁的伤害处理：按对方本次加入手卡的数量乘以200，给予对方伤害。
+-- ②效果非连锁分支的处理函数。
 function c35199656.damop1(e,tp,eg,ep,ev,re,r,rp)
-	-- 播放此卡的效果动画，向双方展示伤害来源。
+	-- 提示对方这张卡的不入连锁效果适用（播放动画）。
 	Duel.Hint(HINT_CARD,0,35199656)
 	local ct=eg:FilterCount(Card.IsControler,nil,1-tp)
-	-- 给予对方玩家（本次加入手卡数量）×200的效果伤害。
+	-- 计算对方加入手卡的数量并给与对方对应数量×200的效果伤害。
 	Duel.Damage(1-tp,ct*200,REASON_EFFECT)
 end
--- 连锁处理中加入手卡时的登记效果条件判定：若当前在连锁处理中且对方手卡有卡加入，则转为延迟登记。
+-- ②效果连锁中登记分支的触发条件函数。
 function c35199656.regcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 条件成立：加入手卡的卡中存在对方玩家的卡，且当前正在连锁处理中。
+	-- 判定加入手卡的卡组中是否存在对方的卡，且当前正处于连锁处理过程中。
 	return eg:IsExists(Card.IsControler,1,nil,1-tp) and Duel.IsChainSolving()
 end
--- 登记处理：统计在连锁处理中对方加入手卡的卡数，并以该数值作为标记记录在此卡上，供连锁结束后统一计算伤害。
+-- ②效果连锁中登记分支的处理函数：统计对方本次加入手卡的数量并用FlagEffect暂存，待连锁结束时统一结算。
 function c35199656.regop(e,tp,eg,ep,ev,re,r,rp)
 	local ct=eg:FilterCount(Card.IsControler,nil,1-tp)
 	e:GetHandler():RegisterFlagEffect(35199657,RESET_EVENT+RESETS_STANDARD+RESET_CHAIN,0,1,ct)
 end
--- 延迟伤害处理的条件：此卡上存在已登记的待处理数量，说明前面有连锁中登记过对方加入手卡。
+-- ②效果连锁结算分支的触发条件函数：检查这张卡上是否记录了待结算的对方加手数量Flag。
 function c35199656.damcon2(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetFlagEffect(35199657)>0
 end
--- 连锁结束后的伤害处理准备：读取所有登记的待处理数量并累加，用于随后给予伤害。
+-- ②效果连锁结算分支的处理函数：累加所有暂存Flag的Label值得到总加手数量。
 function c35199656.damop2(e,tp,eg,ep,ev,re,r,rp)
-	-- 播放此卡的效果动画，提示伤害来源。
+	-- 提示对方这张卡的不入连锁效果适用（播放动画）。
 	Duel.Hint(HINT_CARD,0,35199656)
 	local labels={e:GetHandler():GetFlagEffectLabel(35199657)}
 	local ct=0
 	for i=1,#labels do ct=ct+labels[i] end
 	e:GetHandler():ResetFlagEffect(35199657)
-	-- 给予对方玩家（累计加入手卡数量）×200的效果伤害。
+	-- 清空Flag后，给与对方累计加入手卡数量×200的效果伤害。
 	Duel.Damage(1-tp,ct*200,REASON_EFFECT)
 end
