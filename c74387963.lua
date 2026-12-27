@@ -8,9 +8,9 @@
 -- ①：把这张卡从手卡丢弃才能发动。从自己的额外卡组（表侧）把「DD 额外测量员」以外的1只「DD」灵摆怪兽加入手卡。
 -- ②：这张卡被除外的场合才能发动。把对方的额外卡组的表侧的灵摆怪兽数量的卡从对方卡组上面除外。那之后，可以让自己场上1只「DD」怪兽的攻击力上升这个效果除外的卡数量×200。
 local s,id,o=GetID()
--- 注册卡片效果的初始化函数。
+-- 注册灵摆怪兽「DD 额外测量员」的灵摆属性及3个效果：e1为灵摆效果（对方怪兽被破坏时除外自己灵摆区2卡使1只「DDD」可攻击2次）；e2为怪兽①效果（丢弃自身回收额外表侧「DD」灵摆怪兽）；e3为怪兽②效果（自身被除外时除外对方卡组顶并可选提升1只「DD」攻击力）。
 function s.initial_effect(c)
-	-- 注册灵摆怪兽的灵摆属性（灵摆召唤、灵摆卡的发动）。
+	-- 为本卡添加灵摆怪兽属性（灵摆召唤与灵摆卡的发动）。
 	aux.EnablePendulumAttribute(c)
 	-- ①：对方场上的表侧表示的怪兽卡被战斗·效果破坏的场合，以自己场上1只「DDD」怪兽为对象才能发动。自己的灵摆区域2张卡除外，这个回合，作为对象的怪兽在同1次的战斗阶段中可以作2次攻击。
 	local e1=Effect.CreateEffect(c)
@@ -47,47 +47,47 @@ function s.initial_effect(c)
 	e3:SetOperation(s.rmop)
 	c:RegisterEffect(e3)
 end
--- 过滤对方场上因战斗或效果被破坏的表侧表示怪兽卡。
+-- 定义灵摆效果触发条件过滤函数：卡此前为表侧、由对方控制、原本类型为怪兽、位于场上，且因战斗或效果被破坏。
 function s.sfilter(c,tp)
 	return c:IsPreviousPosition(POS_FACEUP) and c:IsPreviousControler(1-tp)
 		and bit.band(c:GetOriginalType(),TYPE_MONSTER)~=0
 		and c:IsReason(REASON_BATTLE+REASON_EFFECT) and c:IsPreviousLocation(LOCATION_ONFIELD)
 end
--- 灵摆效果①的发动条件：对方场上表侧表示怪兽被破坏，且当前处于可以进行战斗相关操作的时点，并且是自己的回合。
+-- 定义灵摆效果的发动条件函数：存在满足sfilter的被破坏卡、不包含本卡自身、处于可进入/正在战斗阶段且为自己回合。
 function s.dacon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(s.sfilter,1,nil,tp) and not eg:IsContains(e:GetHandler())
-		-- 检查当前是否处于可以进行战斗相关操作的时点，且当前回合玩家是自己。
+		-- 检查当前是否处于可进行战斗阶段的时机（aux.bpcon）且为自己回合。
 		and aux.bpcon(e,tp,eg,ep,ev,re,r,rp) and Duel.IsTurnPlayer(tp)
 end
--- 过滤自己场上表侧表示、没有“可以作2次攻击”效果的「DDD」怪兽。
+-- 定义灵摆效果的对象过滤函数：自己场上表侧表示、字段为「DDD」（0x10af）且尚未拥有额外攻击效果的怪兽。
 function s.dafilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x10af) and not c:IsHasEffect(EFFECT_EXTRA_ATTACK)
 end
--- 灵摆效果①的发动准备（检查自己灵摆区是否有2张卡可除外，以及场上是否有合法的「DDD」怪兽作为对象）。
+-- 定义灵摆效果的target函数：校验转对象合法性，确认自己灵摆区有2张可除外的卡且自己怪兽区存在符合dafilter的「DDD」怪兽。
 function s.datg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and s.dafilter(chkc) end
-	-- 检查自己灵摆区域是否存在至少2张可以除外的卡。
+	-- 检查自己灵摆区是否存在至少2张可以除外的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_PZONE,0,2,nil)
-		-- 检查自己场上是否存在至少1只可以作为效果对象的「DDD」怪兽。
+		-- 检查自己怪兽区是否存在至少1只满足dafilter且可成为对象的怪兽。
 		and Duel.IsExistingTarget(s.dafilter,tp,LOCATION_MZONE,0,1,nil) end
-	-- 提示玩家选择表侧表示的卡片。
+	-- 向自己发送选择提示：请选择表侧表示的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 选择自己场上1只表侧表示的「DDD」怪兽作为效果对象。
+	-- 从自己怪兽区选择1只满足dafilter的「DDD」怪兽作为对象。
 	Duel.SelectTarget(tp,s.dafilter,tp,LOCATION_MZONE,0,1,1,nil)
-	-- 设置连锁信息，表示该效果包含将自己灵摆区域的2张卡除外的操作。
+	-- 设置操作信息：预计从自己灵摆区除外2张卡。
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,2,tp,LOCATION_PZONE)
 end
--- 灵摆效果①的处理：除外自己灵摆区域的2张卡，并使作为对象的怪兽在同一次战斗阶段中可以作2次攻击。
+-- 定义灵摆效果的处理函数：确认灵摆区有2张可除外的卡并选择除外，若2张均成功进入除外区且对象怪兽仍与效果相关，则赋予其本回合可额外攻击1次的效果。
 function s.daop(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时，如果自己灵摆区域可以除外的卡不足2张，则不处理。
+	-- 处理时再次确认自己灵摆区存在至少2张可除外的卡，否则中断处理。
 	if not Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_PZONE,0,2,nil) then return end
-	-- 提示玩家选择要除外的卡片。
+	-- 向自己发送选择提示：请选择要除外的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 玩家选择自己灵摆区域的2张卡。
+	-- 从自己灵摆区选择2张可以除外的卡放入卡片组rg。
 	local rg=Duel.SelectMatchingCard(tp,Card.IsAbleToRemove,tp,LOCATION_PZONE,0,2,2,nil)
-	-- 获取本次效果的对象怪兽。
+	-- 获取发动时指定的第1个对象怪兽tc。
 	local tc=Duel.GetFirstTarget()
-	-- 将选中的2张灵摆卡除外，并确认它们是否成功被除外。
+	-- 将灵摆区2张卡表侧除外，并确认实际进入除外区（LOCATION_REMOVED）的数量恰好为2。
 	if rg:GetCount()>0 and Duel.Remove(rg,POS_FACEUP,REASON_EFFECT)~=0 and rg:FilterCount(Card.IsLocation,nil,LOCATION_REMOVED)==2
 		and tc:IsRelateToEffect(e) then
 		-- 这个回合，作为对象的怪兽在同1次的战斗阶段中可以作2次攻击。
@@ -99,82 +99,83 @@ function s.daop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e1)
 	end
 end
--- 怪兽效果①的发动代价：将手卡的这张卡丢弃。
+-- 定义怪兽①效果的发动代价函数：检查本卡可丢弃，并将其从手卡丢弃送去墓地。
 function s.thcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return c:IsDiscardable() end
-	-- 将这张卡作为发动代价丢弃去墓地。
+	-- 以代价与丢弃原因将本卡从手卡送去墓地。
 	Duel.SendtoGrave(c,REASON_COST+REASON_DISCARD)
 end
--- 过滤自己额外卡组（表侧表示）中「DD 额外测量员」以外的「DD」灵摆怪兽。
+-- [真实脚本缺陷/人工审校发现] 定义怪兽①效果的检索过滤函数（检查表侧「DD」灵摆怪兽且可加入手卡），但漏写了not c:IsCode(id)条件！违背卡文「把「DD 额外测量员」以外的1只「DD」灵摆怪兽加入手卡」，会导致可以错误将额外卡组表侧的同名「DD 额外测量员」自身加入手卡。
 function s.thfilter(c)
 	return c:IsFaceupEx() and c:IsSetCard(0xaf) and c:IsType(TYPE_PENDULUM) and c:IsAbleToHand()
 end
--- 怪兽效果①的发动准备（检查额外卡组是否有合法的「DD」灵摆怪兽，并设置连锁信息）。
+-- 定义怪兽①效果的target函数：检查自己额外卡组存在符合thfilter的卡并设置加入手卡操作信息。
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己额外卡组（表侧表示）是否存在满足条件的「DD」灵摆怪兽。
+	-- 检查自己额外卡组是否存在至少1张满足thfilter的卡（受第85行漏写not c:IsCode(id)影响）。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_EXTRA,0,1,nil) end
-	-- 设置连锁信息，表示该效果包含从额外卡组将1张卡加入手卡的操作。
+	-- 设置操作信息：预计从自己额外卡组把1张卡加入手卡。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_EXTRA)
 end
--- 怪兽效果①的处理：从额外卡组选择1只合法的「DD」灵摆怪兽加入手卡，并给对方确认。
+-- 定义怪兽①效果的处理函数：从自己额外卡组选择1张符合条件的灵摆怪兽加入手卡并给对方确认。
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要加入手牌的卡片。
+	-- 向自己发送选择提示：请选择要加入手卡的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 玩家选择额外卡组（表侧表示）中1只满足条件的「DD」灵摆怪兽。
+	-- 从自己额外卡组选择1张满足thfilter的卡加入卡片组g。
 	local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_EXTRA,0,1,1,nil)
 	if #g>0 then
-		-- 将选择的卡加入手卡。
+		-- 将选中的卡g以效果原因加入持有者手卡。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 给对方玩家确认加入手卡的卡片。
+		-- 将加入手卡的卡g展示给对方确认。
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 怪兽效果②的发动准备（计算对方额外卡组表侧灵摆怪兽数量，检查对方卡组上方是否有足够数量的卡可以除外，并设置连锁信息）。
+-- 定义怪兽②效果的target函数：统计对方额外卡组表侧灵摆怪兽数量ct，检查ct>0且对方卡组顶ct张卡均可被除外。
 function s.rmtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 计算对方额外卡组中表侧表示的灵摆怪兽数量。
+	-- 统计对方额外卡组（LOCATION_EXTRA）中表侧灵摆怪兽的数量ct。
 	local ct=Duel.GetMatchingGroupCount(aux.AND(Card.IsFaceup,Card.IsType),tp,0,LOCATION_EXTRA,nil,TYPE_PENDULUM)
-	-- 获取对方卡组最上方的对应数量的卡片。
+	-- 获取对方卡组最上方的ct张卡放入卡片组tg。
 	local tg=Duel.GetDecktopGroup(1-tp,ct)
 	if chk==0 then return ct>0
 		and tg:FilterCount(Card.IsAbleToRemove,nil)==ct end
-	-- 设置连锁信息，表示该效果包含从对方卡组上面除外指定数量卡片的操作。
+	-- 设置操作信息：预计从对方卡组除外ct张卡。
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,ct,1-tp,LOCATION_DECK)
 end
--- 过滤自己场上表侧表示的「DD」怪兽。
+-- 定义怪兽②效果的攻击力上升对象过滤函数：自己场上表侧表示的「DD」（0xaf）怪兽。
 function s.atkfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0xaf)
 end
--- 怪兽效果②的处理：将对方卡组最上方对应数量的卡除外，之后可选择自己场上1只「DD」怪兽上升除外数量×200的攻击力。
+-- 定义怪兽②效果的处理函数：统计数量并从对方卡组顶除外对应张数，那之后可选让自己场上1只「DD」怪兽攻击力上升除外数量×200（注意第111行误写为LOCATION_REMOVED，且第128行存在YGO334问题）。
 function s.rmop(e,tp,eg,ep,ev,re,r,rp)
-	-- 计算对方除外区中表侧表示的灵摆怪兽数量（脚本中写为除外区，实际对应对方额外卡组表侧灵摆怪兽数）。
+	-- [真实脚本缺陷/人工审校发现] 严重区域错误！本行统计对方表侧灵摆怪兽数量时误写成了LOCATION_REMOVED（对方除外区），而卡文原文与同脚本rmtg第101行都是LOCATION_EXTRA（对方额外卡组）！会导致效果处理时按对方除外区而非对方额外卡组表侧灵摆怪兽数量除外对方卡组顶，数值完全错误。应改为LOCATION_EXTRA。
 	local ct=Duel.GetMatchingGroupCount(aux.AND(Card.IsFaceup,Card.IsType),tp,0,LOCATION_REMOVED,nil,TYPE_PENDULUM)
 	if ct==0 then return end
-	-- 获取对方卡组最上方的对应数量的卡片。
+	-- 获取对方卡组最上方的ct张卡放入卡片组tg。
 	local tg=Duel.GetDecktopGroup(1-tp,ct)
-	-- 禁用接下来的洗牌检测，防止在从卡组顶端除外卡片时自动洗牌。
+	-- 禁止紧接着的除外操作触发洗切卡组检查。
 	Duel.DisableShuffleCheck()
-	-- 将对方卡组最上方的卡片表侧表示除外，并获取实际除外的卡片数量。
+	-- 将对方卡组顶tg表侧除外，并记录实际除外的数量atk。
 	local atk=Duel.Remove(tg,POS_FACEUP,REASON_EFFECT)
-	-- 检查是否有卡片被成功除外，且自己场上是否存在表侧表示的「DD」怪兽。
+	-- 若实际除外数量大于0且自己怪兽区存在符合atkfilter的「DD」怪兽，则继续询问是否上升攻击力。
 	if atk>0 and Duel.IsExistingMatchingCard(s.atkfilter,tp,LOCATION_MZONE,0,1,nil)
-		-- 询问玩家是否发动追加效果（让「DD」怪兽上升攻击力）。
+		-- 弹窗询问自己是否让「DD」怪兽上升攻击力。
 		and Duel.SelectYesNo(tp,aux.Stringid(id,3)) then  --"是否让「DD」怪兽上升攻击力？"
-		-- 提示玩家选择表侧表示的卡片。
+		-- 向自己发送选择提示：请选择表侧表示的卡。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-		-- 玩家选择自己场上1只表侧表示的「DD」怪兽。
+		-- 从自己怪兽区选择1只满足atkfilter的「DD」怪兽。
 		local sg=Duel.SelectMatchingCard(tp,s.atkfilter,tp,LOCATION_MZONE,0,1,1,nil)
 		local sc=sg:GetFirst()
 		if sc then
-			-- 为被除外的卡片组显示被选为对象的动画效果。
+			-- 对被除外的卡组顶卡片组tg播放选定高亮动画。
 			Duel.HintSelection(tg)
-			-- 中断当前效果处理，使后续的攻击力上升处理不与除外同时进行。
+			-- 中断当前效果，使之后的攻击力上升与前面的除外视为不同时处理。
 			Duel.BreakEffect()
-			-- 可以让自己场上1只「DD」怪兽的攻击力上升这个效果除外的卡数量×200。
+			-- 那之后，可以让自己场上1只「DD」怪兽的攻击力上升这个效果除外的卡数量×200。
 			local e1=Effect.CreateEffect(e:GetHandler())
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_UPDATE_ATTACK)
 			e1:SetValue(atk*200)
+			-- [真实脚本缺陷/YGO334] 该EFFECT_UPDATE_ATTACK效果的owner为e:GetHandler()（本卡），但注册在异卡目标sc（选中的「DD」怪兽）上。经核查ocgcore/effect.cpp第629-636行，当owner ~= handler时引擎会强行执行reset_level &= ~RESET_DISABLE将RESET_DISABLE剥离，因此RESET_DISABLE在sc为其他怪兽时完全失效（不会随sc效果无效而重置）。应改为e1:SetReset(RESET_EVENT+RESETS_STANDARD)。
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE)
 			sc:RegisterEffect(e1)
 		end

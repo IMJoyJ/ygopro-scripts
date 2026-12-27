@@ -7,7 +7,7 @@
 -- ③：自己·对方的结束阶段才能发动。把持有没有使用的自己·对方的魔法与陷阱区域数量以下的等级的1只鸟兽族怪兽从手卡·卡组特殊召唤。
 function c72330894.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 添加连接召唤手续，需要2到3只怪兽作为素材，且必须满足lcheck过滤条件（包含鸟兽族怪兽）。
+	-- 包含鸟兽族怪兽的怪兽2只以上
 	aux.AddLinkProcedure(c,nil,2,3,c72330894.lcheck)
 	-- 这张卡不能作为连接素材。
 	local e1=Effect.CreateEffect(c)
@@ -24,18 +24,19 @@ function c72330894.initial_effect(c)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
 	e2:SetTarget(c72330894.etlimit)
-	-- 设置不能成为效果对象的效果来源为对方（即不会成为对方效果的对象）。
+	-- 设置过滤值aux.tgoval，仅允许控制者自身的效果取对象，即对方不能以此为对象。
 	e2:SetValue(aux.tgoval)
 	c:RegisterEffect(e2)
-	-- ②：这张卡被战斗破坏的场合，可以作为代替把自己场上1张「斯摩夫」卡破坏。
+	-- ②：这张卡被战斗破坏的场合，可以作为代替把自己场上1张「斯摩夫」卡破坏。【脚本缺陷/YGO332】第29行e3设置了SetRange但缺少EFFECT_FLAG_SINGLE_RANGE。
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_CONTINUOUS+EFFECT_TYPE_SINGLE)
 	e3:SetCode(EFFECT_DESTROY_REPLACE)
+	-- 【真实脚本缺陷/YGO332】e3为EFFECT_TYPE_CONTINUOUS+EFFECT_TYPE_SINGLE单卡代替破坏效果，设置了SetRange(LOCATION_MZONE)却未设置EFFECT_FLAG_SINGLE_RANGE。据ocgcore/effect.cpp第64-68行源码，缺少该标志时引擎会跳过in_range(phandler)范围校验及表侧/生效状态校验，使SetRange失效；若此卡处于非怪兽区或非表侧状态仍可能误适用代破效果。应补充e3:SetProperty(EFFECT_FLAG_SINGLE_RANGE)。
 	e3:SetRange(LOCATION_MZONE)
 	e3:SetTarget(c72330894.desreptg)
 	e3:SetOperation(c72330894.desrepop)
 	c:RegisterEffect(e3)
-	-- ③：自己·对方的结束阶段才能发动。把持没有使用的自己·对方的魔法与陷阱区域数量以下的等级的1只鸟兽族怪兽从手卡·卡组特殊召唤。
+	-- ③：自己·对方的结束阶段才能发动。把持有没有使用的自己·对方的魔法与陷阱区域数量以下的等级的1只鸟兽族怪兽从手卡·卡组特殊召唤。
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(72330894,0))
 	e4:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -47,81 +48,81 @@ function c72330894.initial_effect(c)
 	e4:SetOperation(c72330894.spop)
 	c:RegisterEffect(e4)
 end
--- 连接素材的过滤条件：素材组中必须存在至少1只鸟兽族怪兽。
+-- 连接素材整体检查函数：素材组中至少存在1只连接种族为鸟兽族的怪兽。
 function c72330894.lcheck(g,lc)
 	return g:IsExists(Card.IsLinkRace,1,nil,RACE_WINDBEAST)
 end
--- 过滤不能成为对象的目标：自身，或者处于自身连接区且表侧表示的鸟兽族怪兽。
+-- 取对象保护的目标函数：覆盖这张卡自身，以及位于这张卡所连接区内的表侧表示鸟兽族怪兽。
 function c72330894.etlimit(e,c)
 	return c==e:GetHandler() or (c:IsFaceup() and c:IsRace(RACE_WINDBEAST) and e:GetHandler():GetLinkedGroup():IsContains(c))
 end
--- 过滤可用于代替破坏的卡：自己场上表侧表示、属于「斯摩夫」字段、且可以被效果破坏的卡（排除已确定被破坏的卡）。
+-- 代替破坏卡片的过滤函数：表侧表示、卡名含「斯摩夫」、可被该效果破坏且未处于预定破坏或战斗破坏状态。
 function c72330894.desfilter(c,e)
 	return c:IsFaceup() and c:IsSetCard(0x12d) and c:IsDestructable(e)
 		and not c:IsStatus(STATUS_DESTROY_CONFIRMED+STATUS_BATTLE_DESTROYED)
 end
--- 代替破坏效果的发动条件：自身因战斗被破坏，且场上存在可代替破坏的「斯摩夫」卡。
+-- ②效果的代替破坏判定与选择函数。
 function c72330894.desreptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return c:IsReason(REASON_BATTLE) and not c:IsReason(REASON_REPLACE)
-		-- 检查自己场上是否存在至少1张满足代替破坏过滤条件的「斯摩夫」卡。
+		-- 检查己方场上是否存在至少1张满足条件的「斯摩夫」卡可用于代替破坏。
 		and Duel.IsExistingMatchingCard(c72330894.desfilter,tp,LOCATION_ONFIELD,0,1,nil,e) end
-	-- 询问玩家是否发动代替破坏的效果。
+	-- 询问控制者是否适用代替破坏效果。
 	if Duel.SelectEffectYesNo(tp,c,96) then
-		-- 提示玩家选择用于代替破坏的卡。
+		-- 向控制者发送选择代替破坏卡片的提示信息。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESREPLACE)  --"请选择要代替破坏的卡"
-		-- 让玩家选择自己场上1张满足过滤条件的「斯摩夫」卡。
+		-- 从己方场上选择1张满足条件的「斯摩夫」卡。
 		local g=Duel.SelectMatchingCard(tp,c72330894.desfilter,tp,LOCATION_ONFIELD,0,1,1,nil,e)
 		e:SetLabelObject(g:GetFirst())
 		g:GetFirst():SetStatus(STATUS_DESTROY_CONFIRMED,true)
 		return true
 	else return false end
 end
--- 代替破坏效果的具体处理：将选中的代替卡破坏。
+-- ②效果的代替破坏执行函数。
 function c72330894.desrepop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示发动了「王神鸟 斯摩夫」的代替破坏效果。
+	-- 提示双方「王神鸟 斯摩夫」的效果适用。
 	Duel.Hint(HINT_CARD,0,72330894)
 	local tc=e:GetLabelObject()
 	tc:SetStatus(STATUS_DESTROY_CONFIRMED,false)
-	-- 破坏选中的代替卡，以此代替自身的战斗破坏。
+	-- 以效果及代替破坏原因破坏此前选中的「斯摩夫」卡。
 	Duel.Destroy(tc,REASON_EFFECT+REASON_REPLACE)
 end
--- 过滤可特殊召唤的怪兽：等级在指定数值以下、可以特殊召唤的鸟兽族怪兽。
+-- ③效果特殊召唤怪兽的过滤函数：鸟兽族、等级不超过lv且可被此效果特殊召唤。
 function c72330894.spfilter(c,e,tp,lv)
 	return c:IsRace(RACE_WINDBEAST) and c:IsLevelBelow(lv) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 过滤魔法与陷阱区域的卡（排除额外怪兽区域等，只计算常规魔陷格0-4）。
+-- 魔陷区计数过滤函数：仅统计序号小于5的主要魔法与陷阱区域（不含场地区域）。
 function c72330894.seqfilter(c)
 	return c:GetSequence()<5
 end
--- 获取双方场上未使用的魔法与陷阱区域的总数。
+-- 计算双方未使用的魔法与陷阱区域总数函数。
 function c72330894.getct()
-	-- 计算双方未使用的魔陷格数量（双方魔陷格总数10减去已使用的魔陷格数量）。
+	-- 用双方共10个主要魔陷区减去已被占用的数量，得到未使用的魔陷区数量。
 	return 5*2-Duel.GetMatchingGroupCount(c72330894.seqfilter,0,LOCATION_SZONE,LOCATION_SZONE,nil)
 end
--- 特殊召唤效果的发动准备：检查是否有可用怪兽区域、未使用的魔陷格数量是否大于0，以及手卡或卡组中是否存在可特殊召唤的鸟兽族怪兽。
+-- ③效果的目标检查函数。
 function c72330894.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		local ct=c72330894.getct()
-		-- 检查未使用的魔陷格数量是否大于0，且自己场上是否有可用的怪兽区域。
+		-- 检查未使用魔陷区数量大于0且己方主要怪兽区有空位。
 		return ct>0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-			-- 检查自己的手卡或卡组中是否存在等级在未使用魔陷格数量以下的鸟兽族怪兽。
+			-- 检查己方手卡·卡组中是否存在符合等级条件的鸟兽族怪兽可供特殊召唤。
 			and Duel.IsExistingMatchingCard(c72330894.spfilter,tp,LOCATION_HAND+LOCATION_DECK,0,1,nil,e,tp,ct)
 	end
-	-- 设置连锁处理的操作信息，表示将从手卡或卡组特殊召唤1只怪兽。
+	-- 设置当前连锁的操作信息：从己方手卡·卡组特殊召唤1只怪兽。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND+LOCATION_DECK)
 end
--- 特殊召唤效果的具体处理：从手卡或卡组选择1只满足条件的鸟兽族怪兽特殊召唤。
+-- ③效果的处理函数。
 function c72330894.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上是否有可用的怪兽区域，若无则不处理。
+	-- 若己方主要怪兽区已无空位，则直接结束处理。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
 	local ct=c72330894.getct()
-	-- 提示玩家选择要特殊召唤的怪兽。
+	-- 向己方玩家发送选择特殊召唤怪兽的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从手卡或卡组选择1只等级在未使用魔陷格数量以下的鸟兽族怪兽。
+	-- 从己方手卡·卡组选择1只满足等级条件的鸟兽族怪兽。
 	local g=Duel.SelectMatchingCard(tp,c72330894.spfilter,tp,LOCATION_HAND+LOCATION_DECK,0,1,1,nil,e,tp,ct)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧表示特殊召唤到自己场上。
+		-- 以表侧表示将选中的怪兽特殊召唤到己方场上。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

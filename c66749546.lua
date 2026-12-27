@@ -22,7 +22,7 @@ function c66749546.initial_effect(c)
 	e2:SetCondition(c66749546.dacon)
 	e2:SetValue(1)
 	c:RegisterEffect(e2)
-	-- ③：以持有装备怪兽的守备力以下的攻击力的对方场上1只怪兽为对象才能发动。这张卡特殊召唤，作为对象的怪兽回到手卡。
+	-- ③：以持有装备怪兽的守备力以下的攻击力的对方场上1只怪兽为对象才能发动。这张卡特殊召唤，作为对象的怪兽回到手卡。（脚本缺陷：e3声明了EFFECT_FLAG_CARD_TARGET，但其目标函数c66749546.sptg缺少chkc参数与对象转移校验，见第73行说明）
 	local e3=Effect.CreateEffect(c)
 	e3:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TOHAND)
 	e3:SetType(EFFECT_TYPE_IGNITION)
@@ -33,40 +33,40 @@ function c66749546.initial_effect(c)
 	e3:SetOperation(c66749546.spop)
 	c:RegisterEffect(e3)
 end
--- 装备对象过滤函数：必须是表侧表示的水属性怪兽。
+-- 过滤函数：筛选表侧表示的水属性怪兽
 function c66749546.filter(c)
 	return c:IsFaceup() and c:IsAttribute(ATTRIBUTE_WATER)
 end
--- ①效果的目标函数：取对象确认时检查候选是否为自己场上表侧表示的水属性怪兽（这张卡本身除外），发动条件确认时检查自己魔法·陷阱区域有空位、这张卡能正常放置且场上存在可作为对象的水属性怪兽。
+-- ①效果的目标函数：校验魔法与陷阱区域有空位、自身满足场上唯一性且存在除自身以外的自己场上表侧表示水属性怪兽，并支持chkc对象转移校验
 function c66749546.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c66749546.filter(chkc) and chkc~=c end
-	-- 发动条件检查之一：自己魔法·陷阱区域必须有空位才能放置这张卡。
+	-- 检查自己魔法与陷阱区域是否有可用空位（大于0）
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
 		and e:GetHandler():CheckUniqueOnField(tp)
-		-- 发动条件检查之二：自己场上必须存在可以作为对象的水属性怪兽（这张卡本身除外）。
+		-- 检查自己怪兽区域是否存在至少1只除自身以外满足filter条件且可成为对象的怪兽
 		and Duel.IsExistingTarget(c66749546.filter,tp,LOCATION_MZONE,0,1,c) end
-	-- 向玩家发送「请选择要装备的卡」的选择提示消息。
+	-- 向操作者tp发送选择提示“请选择要装备的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 让玩家选择自己场上1只水属性怪兽作为装备对象，并将其设为连锁对象。
+	-- 让操作者tp在自己怪兽区域选择1只除自身以外的表侧表示水属性怪兽作为对象
 	Duel.SelectTarget(tp,c66749546.filter,tp,LOCATION_MZONE,0,1,1,c)
 end
--- ①效果的处理函数：确认这张卡仍与效果相关且（在场上的场合）不是里侧表示；取回对象怪兽后，若魔法·陷阱区域无空位、对象控制权变更、对象变为里侧表示、对象不再与效果相关或这张卡无法正常放置，则把这张卡送去墓地并中止；否则把这张卡当作装备卡装备给对象怪兽，并注册只影响自身的装备对象限制效果。
+-- ①效果的处理函数：确认自身及对象状态合法后，将这张卡当作装备卡装备给对象怪兽，否则送去墓地
 function c66749546.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
 	if c:IsLocation(LOCATION_MZONE) and c:IsFacedown() then return end
-	-- 取回当前连锁的对象卡（即要装备的目标怪兽）。
+	-- 获取本次连锁指定的装备对象怪兽tc
 	local tc=Duel.GetFirstTarget()
-	-- 检查装备前置条件是否失效：魔法·陷阱区域没有空位、对象控制权转移给对方、对象变为里侧表示、对象不再与本效果相关，或这张卡无法满足场上唯一放置条件。
+	-- 检查魔法与陷阱区无空位、对象已转移控制权或变为里侧表示、对象与效果失去联系，或自身不满足场上唯一性
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 or tc:IsControler(1-tp) or tc:IsFacedown() or not tc:IsRelateToEffect(e) or not c:CheckUniqueOnField(tp) then
-		-- 条件失效时，把这张卡以效果送去墓地。
+		-- 条件不满足时，将这张卡用效果送去墓地
 		Duel.SendtoGrave(c,REASON_EFFECT)
 		return
 	end
-	-- 把这张卡当作装备卡使用装备给目标怪兽，装备失败则中止处理。
+	-- 将这张卡作为操作者tp的装备卡装备给对象怪兽tc，若装备失败则结束处理
 	if not Duel.Equip(tp,c,tc) then return end
-	-- ①：从自己的手卡·场上把这张卡当作装备卡使用给那只怪兽装备（装备对象限定为那只怪兽）。
+	-- 注册装备限制效果：限定这张卡只能装备给刚才选中的那只怪兽（tc），且该限制不会被无效
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_EQUIP_LIMIT)
@@ -76,45 +76,45 @@ function c66749546.eqop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetLabelObject(tc)
 	c:RegisterEffect(e1)
 end
--- 装备对象限制函数：这张卡只能装备给记录的那只怪兽。
+-- 装备限制判定函数：仅当装备对象c等于LabelObject中记录的怪兽时返回true
 function c66749546.eqlimit(e,c)
 	return c==e:GetLabelObject()
 end
--- ②效果适用条件：装备这张卡的怪兽是「冰水」怪兽。
+-- ②效果的适用条件：检查当前装备怪兽是否为「冰水」怪兽（字段0x16c）
 function c66749546.dacon(e,ctp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetEquipTarget():IsSetCard(0x16c)
 end
--- ③效果的对象过滤函数：对方场上表侧表示、攻击力在装备怪兽守备力以下且可以回到手卡的怪兽。
+-- ③效果的过滤函数：筛选表侧表示、攻击力在def以下且可以返回手卡的怪兽
 function c66749546.spfilter(c,def)
 	return c:IsFaceup() and c:IsAttackBelow(def) and c:IsAbleToHand()
 end
--- ③效果的目标函数：发动条件为这张卡有装备对象且装备怪兽守备力在0以上、自己主要怪兽区域有空位且这张卡可以特殊召唤、对方场上存在攻击力在装备怪兽守备力以下的可作为对象的怪兽。
+-- 【真实脚本缺陷 / YGO304】③效果Target函数缺少chkc参数与if chkc then ... end对象转移校验。e3带有EFFECT_FLAG_CARD_TARGET并调用Duel.SelectTarget，当发生对象转移或engine以chkc!=nil回调校验时，函数会误入chk==0分支，仅判定场上是否存在任意合法目标而不校验目标chkc本身（可能导致转移到对方不合法怪兽或己方/里侧怪兽）。应补充chkc参数及校验：if chkc then return ec and ec:IsDefenseAbove(0) and chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and c66749546.spfilter(chkc,ec:GetDefense()) end
 function c66749546.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	local ec=c:GetEquipTarget()
 	if chk==0 then return ec and ec:IsDefenseAbove(0)
-		-- 发动条件检查：自己主要怪兽区域必须有空位，且这张卡可以被特殊召唤。
+		-- 检查自己怪兽区域是否有空位，且这张卡可以被特殊召唤
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
-		-- 发动条件检查：对方场上必须存在攻击力在装备怪兽守备力以下的可以作为对象的怪兽。
+		-- 检查对方怪兽区域是否存在至少1只可成为对象、攻击力在装备怪兽守备力以下且能返回手卡的表侧表示怪兽
 		and Duel.IsExistingTarget(c66749546.spfilter,tp,0,LOCATION_MZONE,1,nil,ec:GetDefense()) end
-	-- 向玩家发送「请选择要返回手牌的卡」的选择提示消息。
+	-- 向操作者tp发送选择提示“请选择要返回手牌的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"
-	-- 选择对方场上1只攻击力在装备怪兽守备力以下的怪兽作为对象，并将其设为连锁对象。
+	-- 让操作者tp在对方怪兽区域选择1只攻击力在装备怪兽守备力以下的表侧表示怪兽作为对象
 	local g=Duel.SelectTarget(tp,c66749546.spfilter,tp,0,LOCATION_MZONE,1,1,nil,ec:GetDefense())
-	-- 设置操作信息：本次连锁将特殊召唤这张卡（1只）。
+	-- 设置操作信息：将这张卡特殊召唤（CATEGORY_SPECIAL_SUMMON）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
-	-- 设置操作信息：本次连锁将使作为对象的1只怪兽回到手卡。
+	-- 设置操作信息：将对象怪兽g返回手卡（CATEGORY_TOHAND）
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
 end
--- ③效果的处理函数：确认这张卡仍与效果相关后取回对象怪兽；将这张卡以表侧表示特殊召唤，若特殊召唤成功且对象怪兽仍与效果相关，则把对象怪兽送回手卡。
+-- ③效果的处理函数：若这张卡仍与效果有关联，则先将其特殊召唤到自己场上，成功后若对象怪兽仍有关联则将其返回手卡
 function c66749546.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 取回当前连锁的对象卡（即要回到手卡的对方怪兽）。
+	-- 获取本次连锁指定为对象的对方怪兽tc
 	local tc=Duel.GetFirstTarget()
-	-- 把这张卡以表侧表示特殊召唤到自己场上，并确认特殊召唤成功且对象怪兽仍与本效果相关。
+	-- 以表侧表示特殊召唤这张卡到自己场上，若特殊召唤成功且对象怪兽tc仍与效果有关联则继续处理
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 and tc:IsRelateToEffect(e) then
-		-- 把作为对象的对方怪兽送回持有者的手卡。
+		-- 将作为对象的怪兽tc用效果返回持有者手卡
 		Duel.SendtoHand(tc,nil,REASON_EFFECT)
 	end
 end

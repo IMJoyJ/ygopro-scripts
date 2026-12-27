@@ -1,10 +1,14 @@
 --Angelechy Opposition
+-- 效果：
+-- 从额外卡组选同名卡不在自己魔法与陷阱区域存在的2只「具象天使」怪兽，那之内的1只在对方的主要怪兽区域特殊召唤，另1只当作永续魔法卡使用在自己的魔法与陷阱区域表侧表示放置。
+-- 可以把墓地的这张卡除外；让「具象天使的对峙格位」以外的自己墓地·除外状态最多5张「具象天使」卡回到卡组。
+-- 这张卡发动的回合，自己不是光·暗属性同调怪兽不能从额外卡组特殊召唤。「具象天使的对峙格位」在1回合只能发动1张。
 local s,id,o=GetID()
--- 注册这张卡的效果：从额外卡组特召并放置「具象天使」怪兽的发动效果、墓地除外回收卡组卡片的起动效果，以及额外卡组特殊召唤限制的全局活动计数器
+-- 注册卡片的发动效果①、墓地除外回收效果②以及特殊召唤活动计数器
 function s.initial_effect(c)
-	-- 这个卡名的卡在1回合只能发动1张。①：从自己的额外卡组选2只自己魔法与陷阱区域没有同名卡表侧表示存在的「具象天使」怪兽，那之内的1只在对方场上特殊召唤，另1只当作永续魔法卡在自己的魔法与陷阱区域表侧表示放置。
+	-- 从额外卡组选同名卡不在自己魔法与陷阱区域存在的2只「具象天使」怪兽，那之内的1只在对方的主要怪兽区域特殊召唤，另1只当作永续魔法卡使用在自己的魔法与陷阱区域表侧表示放置。「具象天使的对峙格位」在1回合只能发动1张。
 	local e1=Effect.CreateEffect(c)
-	e1:SetDescription(aux.Stringid(id,0))
+	e1:SetDescription(aux.Stringid(id,0))  --"发动"
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
@@ -13,34 +17,34 @@ function s.initial_effect(c)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
-	-- ②：把墓地的这张卡除外才能发动。从自己的墓地·除外状态的这个卡名以外的「具象天使」卡之中选1～5张回到卡组。
+	-- 可以把墓地的这张卡除外；让「具象天使的对峙格位」以外的自己墓地·除外状态最多5张「具象天使」卡回到卡组。
 	local e2=Effect.CreateEffect(c)
-	e2:SetDescription(aux.Stringid(id,1))
+	e2:SetDescription(aux.Stringid(id,1))  --"回收"
 	e2:SetCategory(CATEGORY_TODECK+CATEGORY_GRAVE_ACTION)
 	e2:SetType(EFFECT_TYPE_IGNITION)
 	e2:SetRange(LOCATION_GRAVE)
-	-- 设置效果②的代价为把墓地的这张卡除外
+	-- ②效果的发动代价：使用通用函数 aux.bfgcost 将墓地的这张卡表侧除外
 	e2:SetCost(aux.bfgcost)
 	e2:SetTarget(s.tdtg)
 	e2:SetOperation(s.tdop)
 	c:RegisterEffect(e2)
-	-- 注册自定义特殊召唤活动计数器，用于判定本回合是否已违反额外卡组特殊召唤限制
+	-- 注册自定义活动计数器，记录本回合己方是否进行过不符合誓约限制的特殊召唤
 	Duel.AddCustomActivityCounter(id,ACTIVITY_SPSUMMON,s.counterfilter)
 end
--- 计数器过滤函数：若非从额外卡组特殊召唤，或特殊召唤的是表侧表示的光·暗属性同调怪兽则返回真
+-- 计数器过滤函数：允许非额外卡组特召，或表侧表示的光·暗属性同调怪兽的特殊召唤
 function s.counterfilter(c)
 	return not c:IsSummonLocation(LOCATION_EXTRA)
 		or (c:IsAttribute(ATTRIBUTE_LIGHT+ATTRIBUTE_DARK) and c:IsType(TYPE_SYNCHRO) and c:IsFaceup())
 end
--- 特殊召唤限制条件：禁止从额外卡组特殊召唤光·暗属性同调怪兽以外的怪兽
+-- 特召限制过滤函数：禁止从额外卡组特殊召唤非光·暗属性同调怪兽
 function s.splimit(e,c)
 	return not (c:IsAttribute(ATTRIBUTE_LIGHT+ATTRIBUTE_DARK) and c:IsType(TYPE_SYNCHRO)) and c:IsLocation(LOCATION_EXTRA)
 end
--- 效果①的发动代价：确认本回合未从额外卡组特召限制以外的怪兽，并施加持续到回合结束的额外卡组特召限制誓约
+-- ①效果的誓约代价：检查本回合未违规特召并施加直到回合结束的额外卡组特召限制
 function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查发动玩家本回合的违规特殊召唤次数是否为0
+	-- 检查本回合己方是否尚未进行过光·暗属性同调怪兽以外的额外卡组特殊召唤
 	if chk==0 then return Duel.GetCustomActivityCount(id,tp,ACTIVITY_SPSUMMON)==0 end
-	-- 这张卡发动的回合，自己不是光·暗属性同调怪兽不能从额外卡组特殊召唤。①：从自己的额外卡组选2只自己魔法与陷阱区域没有同名卡表侧表示存在的「具象天使」怪兽，那之内的1只在对方场上特殊召唤，另1只当作永续魔法卡在自己的魔法与陷阱区域表侧表示放置。
+	-- 这张卡发动的回合，自己不是光·暗属性同调怪兽不能从额外卡组特殊召唤。
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
@@ -48,70 +52,71 @@ function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	e1:SetTargetRange(1,0)
 	e1:SetTarget(s.splimit)
-	-- 为发动玩家注册持续到回合结束阶段的额外卡组特殊召唤限制效果
+	-- 将上述特召限制效果注册到己方玩家身上，持续至回合结束
 	Duel.RegisterEffect(e1,tp)
 end
--- 过滤函数：判断该卡能否在对方场上表侧表示特殊召唤，且剩余卡组中存在可放置到自己魔陷区的卡
+-- 筛选可特殊召唤到对方主要怪兽区，且组内另存在可放置在己方魔陷区的卡片的组合
 function s.spfilter(c,tp,e,g)
 	return c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP,1-tp,0x1f)
 		and g:IsExists(s.setfilter,1,c,tp)
 end
--- 过滤函数：判断该卡未被禁止且满足在自己魔法与陷阱区域表侧表示放置的场上唯一性限制
+-- 筛选未被禁止且满足己方魔陷区场上唯一性检查的卡片
 function s.setfilter(c,tp)
 	return not c:IsForbidden()
 		and c:CheckUniqueOnField(tp,LOCATION_SZONE)
 end
--- 子卡组校验函数：判断选出的2张卡中是否至少有1张能特召到对方场上且另1张能放置到自己魔陷区
+-- 子组校验函数：判断选出的2张卡中是否至少有1张能作为特召对象且另1张能放置
 function s.gcheck(g,e,tp)
 	return g:IsExists(s.spfilter,1,nil,tp,e,g)
 end
--- 过滤函数：筛选自己魔法与陷阱区域不存在同名卡表侧表示的「具象天使」卡
+-- 筛选额外卡组中同名卡不存在于己方表侧魔陷区的「具象天使」怪兽
 function s.effilter(c,tp)
 	return c:IsSetCard(0x1e2)
-		-- 检查自己魔法与陷阱区域是否不存在与该卡同名的表侧表示卡
+		-- 检查己方魔陷区是否存在与该卡同名的表侧表示卡片
 		and not Duel.IsExistingMatchingCard(aux.AND(Card.IsFaceup,Card.IsCode),tp,LOCATION_SZONE,0,1,nil,c:GetCode())
 end
--- 效果①的目标检查（部分）：计算魔陷区所需空位，检查双方区域空位及额外卡组是否存在合法的2张「具象天使」怪兽组合
+-- ①效果的发动检查：计算己方魔陷区所需空位、检查对方主要怪兽区空位以及额外卡组是否能组成合法的2张卡子组
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local ct=0
 	if e:IsHasType(EFFECT_TYPE_ACTIVATE) and not e:GetHandler():IsLocation(LOCATION_SZONE) then
 		ct=1
 	end
-	-- 获取自己额外卡组中满足条件的「具象天使」卡片组
+	-- 获取额外卡组中所有同名卡不在己方魔陷区存在的「具象天使」卡
 	local g=Duel.GetMatchingGroup(s.effilter,tp,LOCATION_EXTRA,0,nil,tp)
-	-- 检查自己魔法与陷阱区域的可用空位是否大于所需空位数ct
+	-- 检查己方魔陷区空位是否足够（若卡片从手卡发动则需预留自身占用的1格）
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>ct
-		-- 检查对方主要怪兽区是否至少有1个可供自己特殊召唤怪兽的空位
+		-- 检查对方主要怪兽区是否存在可用空位
 		and Duel.GetLocationCount(1-tp,LOCATION_MZONE,tp)>0
 		and g:CheckSubGroup(s.gcheck,2,2,e,tp) end
-	-- 声明将从自己额外卡组特殊召唤1只怪兽的操作信息
+	-- 声明将从额外卡组特殊召唤1只怪兽的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
 end
--- 效果①的处理：从额外卡组选2只「具象天使」怪兽，将其中1只在对方场上特殊召唤，另1只作为永续魔法在自己魔陷区表侧表示放置
+-- ①效果的处理：确认双方空位与合法组合后，选2张「具象天使」怪兽，1只特召至对方场、另1只当作永续魔法表侧放置己方魔陷区
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时再次检查自己魔法与陷阱区域是否有可用空位
+	-- 确认己方魔陷区至少有1个空位
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 效果处理时再次检查对方主要怪兽区是否有可用空位
+		-- 确认对方主要怪兽区至少有1个空位
 		and Duel.GetLocationCount(1-tp,LOCATION_MZONE,tp)>0 then
-		-- 重新获取自己额外卡组中符合条件的「具象天使」卡片组
+		-- 重新获取额外卡组中同名卡不在己方魔陷区存在的「具象天使」卡
 		local g=Duel.GetMatchingGroup(s.effilter,tp,LOCATION_EXTRA,0,nil,tp)
 		if g:CheckSubGroup(s.gcheck,2,2,e,tp) then
-			-- 发送提示，让玩家从额外卡组选择2张「具象天使」卡
+			-- 提示己方玩家选择卡片
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SELECT)  --"请选择"
 			local tg=g:SelectSubGroup(tp,s.gcheck,false,2,2,e,tp)
+			-- 【诊断说明/YGO308-低风险防御性提示】静态分析提示 tg 未判空；实际上第77行已先执行 g:CheckSubGroup(s.gcheck,2,2,e,tp) 且第79行 cancelable 传 false，正常执行时 SelectSubGroup 不会返回 nil，无实际崩溃风险。但为与作者自身的 GetCount 检查保持一致的防御性习惯，建议仍写为 if tg and tg:GetCount()>1 then
 			if tg:GetCount()>1 then
-				-- 发送提示，让玩家从所选2张卡中挑选1张要特殊召唤的卡
+				-- 提示己方玩家选择要特殊召唤到对方场上的怪兽
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 				local sg=tg:FilterSelect(tp,s.spfilter,1,1,nil,tp,e,tg)
 				tg:Sub(sg)
 				local sc=sg:GetFirst()
 				local pc=tg:GetFirst()
 				if pc:IsType(TYPE_MONSTER) then
-					-- 将选出的怪兽以表侧表示特殊召唤到对方主要怪兽区
+					-- 将选中的1只「具象天使」怪兽表侧表示特殊召唤到对方的主要怪兽区域
 					Duel.SpecialSummon(sc,0,tp,1-tp,false,false,POS_FACEUP,0x1f)
-					-- 将另一张怪兽以表侧表示移动到自己的魔法与陷阱区域
+					-- 将另1只「具象天使」怪兽表侧表示移动到己方的魔法与陷阱区域
 					Duel.MoveToField(pc,tp,tp,LOCATION_SZONE,POS_FACEUP,true)
-					-- （另1只）当作永续魔法卡在自己的魔法与陷阱区域表侧表示放置。
+					-- 当作永续魔法卡使用（给予不可无效的 EFFECT_CHANGE_TYPE 效果，将其卡片类型改为永续魔法，离场或覆盖时重置）
 					local e1=Effect.CreateEffect(e:GetHandler())
 					e1:SetCode(EFFECT_CHANGE_TYPE)
 					e1:SetType(EFFECT_TYPE_SINGLE)
@@ -124,29 +129,29 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 end
--- 过滤函数：筛选表侧存在、非此卡名、属于「具象天使」且能返回卡组的卡
+-- 筛选己方墓地或表侧除外状态的、「具象天使的对峙格位」以外且可回卡组的「具象天使」卡
 function s.tdfilter(c)
 	return c:IsFaceupEx() and not c:IsCode(id) and c:IsSetCard(0x1e2) and c:IsAbleToDeck()
 end
--- 效果②的目标检查：确认自己墓地或除外状态存在可回收的「具象天使」卡并声明回卡组操作信息
+-- ②效果的发动检查：确认存在至少1张可回收的卡片并声明操作信息
 function s.tdtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己墓地或除外状态是否存在至少1张满足条件的「具象天使」卡
+	-- 检查己方墓地·除外状态是否存在至少1张满足条件的「具象天使」卡
 	if chk==0 then return Duel.IsExistingMatchingCard(s.tdfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil) end
-	-- 声明将从自己墓地·除外状态把卡返回卡组的操作信息
+	-- 声明将从己方墓地·除外状态把卡片返回卡组的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_TODECK,nil,1,tp,LOCATION_GRAVE+LOCATION_REMOVED)
 end
--- 效果②的处理：从自己墓地·除外状态选择1～5张符合条件的「具象天使」卡返回卡组洗切
+-- ②效果的处理：选择最多5张满足条件的「具象天使」卡（受王家长眠之谷限制）返回卡组并洗切
 function s.tdop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取自己墓地·除外状态中经过王家长眠之谷保护过滤的可回收卡片组
+	-- 获取己方墓地·除外状态中满足条件且不受王家长眠之谷限制的卡片组
 	local sg=Duel.GetMatchingGroup(aux.NecroValleyFilter(s.tdfilter),tp,LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
 	if sg:GetCount()<1 then return end
-	-- 发送提示，让玩家选择要返回卡组的卡
+	-- 提示己方玩家选择要返回卡组的卡片
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
 	local g=sg:Select(tp,1,5,nil)
 	if g:GetCount()>0 then
-		-- 向双方展示选中的要返回卡组的卡
+		-- 向双方高亮提示选中的要返回卡组的卡片
 		Duel.HintSelection(g)
-		-- 将选中的卡以效果洗回原持有者卡组
+		-- 将选中的卡片返回持有者卡组并洗切
 		Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	end
 end

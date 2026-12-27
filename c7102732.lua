@@ -5,11 +5,11 @@
 -- ②：只要这张卡在怪兽区域存在，「清透世界」的效果对自己不适用。
 -- ③：这张卡给与对方战斗伤害时才能发动。给与对方为对方手卡数量×300伤害。
 local s,id,o=GetID()
--- 注册卡片效果的初始化函数，包含①召唤·特殊召唤成功时发动使特定怪兽可以直接攻击的效果、②在怪兽区域存在时「清透世界」效果不适用的效果、③给与对方战斗伤害时发动给与伤害的效果
+-- 注册卡片效果：登记卡名记述「清透世界」(33900648)；e1/e2为召唤·特殊召唤时使记述「清透世界」的自己怪兽可直接攻击的诱发选发效果，e3为使「清透世界」效果对自己不适用的永续效果，e4为给与对方战斗伤害时按对方手卡数×300造成效果伤害的诱发选发效果
 function s.initial_effect(c)
-	-- 注册该卡片记述了卡名「清透世界」
+	-- 记录这张卡的效果文本中记述了卡号33900648（「清透世界」）
 	aux.AddCodeList(c,33900648)
-	-- ①：这张卡召唤·特殊召唤的场合才能发动。这个回合中，有「清透世界」的卡名记述的自己怪兽可以直接攻击。
+	-- 这个卡名的①的效果1回合只能使用1次。①：这张卡召唤·特殊召唤的场合才能发动。这个回合中，有「清透世界」的卡名记述的自己怪兽可以直接攻击。
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e1:SetCode(EVENT_SUMMON_SUCCESS)
@@ -38,45 +38,45 @@ function s.initial_effect(c)
 	e4:SetOperation(s.damop)
 	c:RegisterEffect(e4)
 end
--- ①效果的发动条件：当前回合玩家能够进入战斗阶段
+-- 效果e1/e2的发动条件：检查回合玩家当前是否能够进入战斗阶段
 function s.atkcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查当前回合玩家是否能够进入战斗阶段
+	-- 检查当前是否能够进入战斗阶段（无法进入战斗阶段则不能发动可直接攻击的效果）
 	return Duel.IsAbleToEnterBP()
 end
--- ①效果的处理：在全局注册一个持续到回合结束的效果，使自己场上记述有「清透世界」的怪兽可以直接攻击
+-- 效果e1/e2的处理函数：注册一个持续至回合结束的场地影响效果，赋予自己场上记述「清透世界」的怪兽直接攻击能力
 function s.atkop(e,tp,eg,ep,ev,re,r,rp)
-	-- ①：这张卡召唤·特殊召唤的场合才能发动。这个回合中，有「清透世界」的卡名记述的自己怪兽可以直接攻击。③：这张卡给与对方战斗伤害时才能发动。给与对方为对方手卡数量×300伤害。
+	-- 这个回合中，有「清透世界」的卡名记述的自己怪兽可以直接攻击。
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_DIRECT_ATTACK)
 	e1:SetTargetRange(LOCATION_MZONE,0)
 	e1:SetTarget(s.atktg)
 	e1:SetReset(RESET_PHASE+PHASE_END)
-	-- 将可以直接攻击的效果注册给玩家
+	-- 将新创建的直接攻击效果e1注册为玩家tp受到的全局场地效果
 	Duel.RegisterEffect(e1,tp)
 end
--- ①效果的适用对象过滤：必须是卡名记述有「清透世界」的怪兽
+-- 直接攻击效果的目标过滤函数：限定受影响的怪兽必须记述了「清透世界」(33900648)
 function s.atktg(e,c)
-	-- 检查怪兽的效果文本中是否记述了「清透世界」的卡名
+	-- 检查怪兽c的效果文本中是否记载了卡号33900648（「清透世界」）
 	return aux.IsCodeListed(c,33900648)
 end
--- ③效果的发动条件：给与对方玩家战斗伤害时
+-- 效果e4的触发条件：检查受到战斗伤害的玩家ep是否为对方（ep~=tp）
 function s.damcon(e,tp,eg,ep,ev,re,r,rp)
 	return ep~=tp
 end
--- ③效果的发动准备：确认对方手卡数量大于0，设置对象玩家为对方，并设置伤害操作信息
+-- 效果e4的对象与操作信息函数：检查对方手卡数量大于0，设置对方为对象玩家并登记伤害操作信息（注：e4注册时漏写了SetCategory(CATEGORY_DAMAGE)，且未设EFFECT_FLAG_PLAYER_TARGET）
 function s.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查对方手卡数量是否大于0
+	-- 检查对方（1-tp）手卡数量是否大于0
 	if chk==0 then return Duel.GetFieldGroupCount(1-tp,LOCATION_HAND,0)>0 end
-	-- 设置对方玩家为效果处理的对象玩家
+	-- 将当前连锁的对象玩家设置为对方（1-tp）
 	Duel.SetTargetPlayer(1-tp)
-	-- 设置效果处理的操作信息为：给与对方玩家其手卡数量×300的伤害
+	-- 设置操作信息：预计给与对方（1-tp）对方当前手卡数量×300的效果伤害
 	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,Duel.GetFieldGroupCount(1-tp,LOCATION_HAND,0)*300)
 end
--- ③效果的处理：获取目标玩家，并给与该玩家其手卡数量×300的效果伤害
+-- 效果e4的处理函数：读取对象玩家p，以效果伤害原因给与对方其当前手卡数量×300的伤害
 function s.damop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中被设为对象的玩家
+	-- 从当前连锁信息中读取发动时设置的对象玩家p（对方）
 	local p=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER)
-	-- 给与目标玩家其手卡数量×300的效果伤害
+	-- [真实缺陷/YGO402] 以效果伤害原因给与对象玩家其当前手卡数量×300的伤害；但效果e4完全未调用SetCategory（缺少CATEGORY_DAMAGE），尽管damtg已设置CATEGORY_DAMAGE的SetOperationInfo，仍可能导致依赖Effect:GetCategory()检测伤害分类的卡片或AI无法识别本效果。正确做法是在e4注册时补充e4:SetCategory(CATEGORY_DAMAGE)
 	Duel.Damage(p,Duel.GetFieldGroupCount(p,LOCATION_HAND,0)*300,REASON_EFFECT)
 end

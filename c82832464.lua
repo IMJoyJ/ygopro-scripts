@@ -4,13 +4,13 @@
 -- ①：只要这张卡在魔法与陷阱区域存在，自己场上的「奈芙提斯」怪兽的攻击力上升300。
 -- ②：魔法与陷阱区域的表侧表示的这张卡被效果破坏送去墓地的场合才能发动。从自己的手卡·卡组·墓地选1只「奈芙提斯」怪兽特殊召唤。这个效果特殊召唤的怪兽在结束阶段破坏。
 function c82832464.initial_effect(c)
-	-- 这张卡的发动
+	-- 永续陷阱卡发动处理（允许在非伤害计算后的伤害步骤发动）。
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetProperty(EFFECT_FLAG_DAMAGE_STEP)
 	e1:SetCode(EVENT_FREE_CHAIN)
 	e1:SetHintTiming(TIMING_DAMAGE_STEP)
-	-- 设置发动条件为不在伤害计算后
+	-- 设置卡片发动条件为aux.dscon：允许在伤害计算前的伤害步骤内发动。
 	e1:SetCondition(aux.dscon)
 	c:RegisterEffect(e1)
 	-- ①：只要这张卡在魔法与陷阱区域存在，自己场上的「奈芙提斯」怪兽的攻击力上升300。
@@ -19,11 +19,11 @@ function c82832464.initial_effect(c)
 	e2:SetRange(LOCATION_SZONE)
 	e2:SetTargetRange(LOCATION_MZONE,0)
 	e2:SetCode(EFFECT_UPDATE_ATTACK)
-	-- 过滤并确定适用对象为自己场上的「奈芙提斯」怪兽
+	-- 设置①效果e2的适用对象为字段属于「奈芙提斯」（0x11f）的怪兽。
 	e2:SetTarget(aux.TargetBoolFunction(Card.IsSetCard,0x11f))
 	e2:SetValue(300)
 	c:RegisterEffect(e2)
-	-- ②：魔法与陷阱区域的表侧表示的这张卡被效果破坏送去墓地的场合才能发动。从自己的手卡·卡组·墓地选1只「奈芙提斯」怪兽特殊召唤。这个效果特殊召唤的怪兽在结束阶段破坏。
+	-- ②：魔法与陷阱区域的表侧表示的这张卡被效果破坏送去墓地的场合才能发动。从自己的手卡·卡组·墓地选1只「奈芙提斯」怪兽特殊召唤。（注：e3省略了SetCategory(CATEGORY_SPECIAL_SUMMON)，详见id 10说明）
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(82832464,0))
 	e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -35,35 +35,35 @@ function c82832464.initial_effect(c)
 	e3:SetOperation(c82832464.spop)
 	c:RegisterEffect(e3)
 end
--- 判定发动条件：这张卡原本在魔法与陷阱区域表侧表示存在，因效果被破坏并送去墓地
+-- 定义②效果的发动条件函数spcon：检查这张卡送墓前位于魔法与陷阱区域、为表侧表示且因效果破坏送去墓地。
 function c82832464.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousLocation(LOCATION_SZONE) and c:IsPreviousPosition(POS_FACEUP)
 		and c:IsReason(REASON_DESTROY) and c:IsReason(REASON_EFFECT)
 end
--- 判定特殊召唤效果的发动可行性（检查怪兽区域空位以及手卡、卡组、墓地是否存在可特殊召唤的「奈芙提斯」怪兽）
+-- 定义②效果的对象/处理检查函数sptg：检查自己怪兽区有空位且手卡·卡组·墓地存在可特殊召唤的「奈芙提斯」怪兽。
 function c82832464.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否有可用的怪兽区域空格
+	-- 检查条件：自己主要怪兽区有至少1个空位。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查自己的手卡、卡组、墓地是否存在至少1只可以特殊召唤的「奈芙提斯」怪兽
+		-- 检查条件：自己的卡组·手卡·墓地中存在至少1只满足spfilter的「奈芙提斯」怪兽。
 		and Duel.IsExistingMatchingCard(c82832464.spfilter,tp,LOCATION_DECK+LOCATION_HAND+LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 设置连锁处理的操作信息，表明该效果包含从手卡、卡组、墓地特殊召唤1只怪兽的操作
+	-- 【真实脚本缺陷 / YGO316】此处在顶层无条件声明了CATEGORY_SPECIAL_SUMMON的操作信息，但效果e3注册时完全省略了e3:SetCategory(CATEGORY_SPECIAL_SUMMON)。这会导致依赖Effect:IsHasCategory(CATEGORY_SPECIAL_SUMMON)的卡片效果（如部分对应特召的无效效果或AI判定）无法正确识别e3是特殊召唤效果。正确写法：在e3注册处补充e3:SetCategory(CATEGORY_SPECIAL_SUMMON)。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_DECK+LOCATION_HAND+LOCATION_GRAVE)
 end
--- 过滤条件：属于「奈芙提斯」系列且可以被特殊召唤的怪兽
+-- 定义特殊召唤过滤函数spfilter：筛选属于「奈芙提斯」字段且能被此效果正规特殊召唤的怪兽。
 function c82832464.spfilter(c,e,tp)
 	return c:IsSetCard(0x11f) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 特殊召唤效果的执行函数：从手卡、卡组、墓地选择1只「奈芙提斯」怪兽特殊召唤，并注册在结束阶段将其破坏的效果
+-- 定义②效果的处理函数spop：从自己卡组·手卡·墓地选1只「奈芙提斯」怪兽（受王家长眠之谷过滤）特殊召唤，并为其注册结束阶段破坏的延迟辅助效果。
 function c82832464.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时，若自己场上已无可用怪兽区域空格，则不处理后续效果
+	-- 处理时再次检查自己怪兽区是否有空位，若无空位则直接结束处理。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 提示玩家选择要特殊召唤的卡片
+	-- 向玩家tp发送提示消息：“请选择要特殊召唤的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从手卡、卡组、墓地（受王家长眠之谷影响）选择1只满足条件的「奈芙提斯」怪兽
+	-- 让玩家tp从自己的卡组·手卡·墓地选择1只满足spfilter且不受王家长眠之谷影响的「奈芙提斯」怪兽。
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c82832464.spfilter),tp,LOCATION_DECK+LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp)
 	local tc=g:GetFirst()
-	-- 若成功将选择的怪兽以表侧表示特殊召唤
+	-- 若选出了怪兽tc且将其特殊召唤到自己场上表侧表示成功，则进入后续结束阶段自毁登记逻辑。
 	if tc and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)~=0 then
 		local fid=e:GetHandler():GetFieldID()
 		tc:RegisterFlagEffect(82832464,RESET_EVENT+RESETS_STANDARD,0,1,fid)
@@ -77,11 +77,11 @@ function c82832464.spop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetLabelObject(tc)
 		e1:SetCondition(c82832464.descon)
 		e1:SetOperation(c82832464.desop)
-		-- 注册用于在结束阶段破坏该怪兽的全局时点效果
+		-- 将结束阶段破坏该特殊召唤怪兽的永续辅助效果注册给玩家tp。
 		Duel.RegisterEffect(e1,tp)
 	end
 end
--- 判定结束阶段破坏效果的适用条件：检查目标怪兽是否仍带有对应的标记，若标记不匹配则重置该效果
+-- 定义结束阶段破坏辅助效果的条件函数descon：校验目标怪兽上的标记值是否匹配，若怪兽已离场或被重置则注销此效果并返回false。
 function c82832464.descon(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetLabelObject()
 	if tc:GetFlagEffectLabel(82832464)~=e:GetLabel() then
@@ -89,8 +89,8 @@ function c82832464.descon(e,tp,eg,ep,ev,re,r,rp)
 		return false
 	else return true end
 end
--- 结束阶段破坏效果的执行函数：破坏该特殊召唤的怪兽
+-- 定义结束阶段破坏辅助效果的处理函数desop：破坏此前记录的特殊召唤怪兽。
 function c82832464.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 因效果将目标怪兽破坏
+	-- 以效果破坏原因破坏LabelObject中记录的那只特殊召唤怪兽。
 	Duel.Destroy(e:GetLabelObject(),REASON_EFFECT)
 end

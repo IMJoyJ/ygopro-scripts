@@ -14,7 +14,7 @@ function c86469231.initial_effect(c)
 	e1:SetCountLimit(1,86469231+EFFECT_COUNT_CODE_OATH)
 	e1:SetCondition(c86469231.spcon)
 	c:RegisterEffect(e1)
-	-- 这个卡名的②的效果1回合只能使用1次。②：这张卡召唤·特殊召唤成功的场合，以对方场上1只怪兽为对象才能发动。从卡组把1只爬虫类族怪兽送去墓地，作为对象的怪兽的表示形式变更。
+	-- ②的效果1回合只能使用1次。②：这张卡召唤·特殊召唤成功的场合，以对方场上1只怪兽为对象才能发动。从卡组把1只爬虫类族怪兽送去墓地，作为对象的怪兽的表示形式变更。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(86469231,1))
 	e2:SetCategory(CATEGORY_TOGRAVE+CATEGORY_POSITION)
@@ -29,55 +29,56 @@ function c86469231.initial_effect(c)
 	e3:SetCode(EVENT_SPSUMMON_SUCCESS)
 	c:RegisterEffect(e3)
 end
--- 过滤条件：场上表侧表示的爬虫类族怪兽
+-- 筛选场上表侧表示的爬虫类族怪兽
 function c86469231.cfilter(c)
 	return c:IsFaceup() and c:IsRace(RACE_REPTILE)
 end
--- 特殊召唤规则的条件：自己场上有爬虫类族怪兽存在，且自身怪兽区域有空位
+-- ①特殊召唤手续的发动条件：自己场上有空位且存在表侧爬虫类族怪兽
 function c86469231.spcon(e,c)
 	if c==nil then return true end
 	local tp=c:GetControler()
-	-- 检查自己场上是否有可用的怪兽区域空格
+	-- 检查己方主要怪兽区是否存在可用空位
 	return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查自己场上是否存在表侧表示的爬虫类族怪兽
+		-- 检查己方主要怪兽区是否存在表侧表示的爬虫类族怪兽
 		and Duel.IsExistingMatchingCard(c86469231.cfilter,tp,LOCATION_MZONE,0,1,nil)
 end
--- 过滤条件：卡组中可以送去墓地的爬虫类族怪兽
+-- 筛选卡组中可送去墓地的爬虫类族怪兽
 function c86469231.tgfilter(c)
 	return c:IsRace(RACE_REPTILE) and c:IsAbleToGrave()
 end
--- 过滤条件：可以变更表示形式的怪兽
+-- 筛选场上可改变表示形式的怪兽
 function c86469231.posfilter(c)
 	return c:IsCanChangePosition()
 end
--- 效果②的发动准备与目标选择：检查对方场上是否有可变更表示形式的怪兽，以及卡组中是否有可送去墓地的爬虫类族怪兽
+-- ②效果的对象转移校验与发动条件检查
 function c86469231.tgtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【脚本缺陷/YGO304】对象转移校验缺少 chkc:IsControler(1-tp) 单侧控制者限定，与下方 Duel.IsExistingTarget(tp,0,LOCATION_MZONE,...) 及卡文“以对方场上1只怪兽为对象”矛盾；发生对象转移时可能错误允许自己场上的怪兽通过校验，应改为 chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and c86469231.posfilter(chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c86469231.posfilter(chkc) end
-	-- 在发动检查阶段，检查对方场上是否存在至少1只可以变更表示形式的怪兽作为对象
+	-- 检查对方主要怪兽区是否存在可成为对象并改变表示形式的怪兽
 	if chk==0 then return Duel.IsExistingTarget(c86469231.posfilter,tp,0,LOCATION_MZONE,1,nil)
-		-- 并且检查自己卡组中是否存在至少1只可以送去墓地的爬虫类族怪兽
+		-- 检查己方卡组是否存在可送去墓地的爬虫类族怪兽
 		and Duel.IsExistingMatchingCard(c86469231.tgfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 提示玩家选择要变更表示形式的怪兽
+	-- 提示己方玩家选择要改变表示形式的怪兽
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_POSCHANGE)  --"请选择要改变表示形式的怪兽"
-	-- 选择对方场上1只可以变更表示形式的怪兽作为效果对象
+	-- 从对方主要怪兽区选择1只可改变表示形式的怪兽作为对象
 	local g=Duel.SelectTarget(tp,c86469231.posfilter,tp,0,LOCATION_MZONE,1,1,nil)
-	-- 设置效果处理信息：从卡组将1张卡送去墓地
+	-- 声明从己方卡组把1张卡送去墓地的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,tp,LOCATION_DECK)
-	-- 设置效果处理信息：变更所选对象的表示形式
+	-- 声明改变对象怪兽表示形式的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_POSITION,g,g:GetCount(),0,0)
 end
--- 效果②的效果处理：从卡组将1只爬虫类族怪兽送去墓地，若成功则变更对象怪兽的表示形式
+-- ②效果的处理：从卡组将1只爬虫类族怪兽送去墓地，若成功进入墓地则变更对象怪兽表示形式
 function c86469231.tgop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要送去墓地的卡
+	-- 提示己方玩家选择要送去墓地的卡片
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 从卡组选择1只爬虫类族怪兽
+	-- 从己方卡组选择1只可送去墓地的爬虫类族怪兽
 	local g=Duel.SelectMatchingCard(tp,c86469231.tgfilter,tp,LOCATION_DECK,0,1,1,nil)
-	-- 若成功将选择的怪兽送去墓地
+	-- 将所选爬虫类族怪兽以效果原因送去墓地并确认其确实进入了墓地
 	if g:GetCount()>0 and Duel.SendtoGrave(g,REASON_EFFECT)~=0 and g:GetFirst():IsLocation(LOCATION_GRAVE) then
-		-- 获取发动的对象怪兽
+		-- 获取发动时选定的对方怪兽对象
 		local tc=Duel.GetFirstTarget()
 		if tc:IsRelateToEffect(e) then
-			-- 变更该对象怪兽的表示形式
+			-- 变更对象怪兽的表示形式（表攻/里攻转守备，表守/里守转表侧攻击）
 			Duel.ChangePosition(tc,POS_FACEUP_DEFENSE,POS_FACEDOWN_DEFENSE,POS_FACEUP_ATTACK,POS_FACEUP_ATTACK)
 		end
 	end

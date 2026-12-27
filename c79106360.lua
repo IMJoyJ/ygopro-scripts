@@ -2,7 +2,7 @@
 -- 效果：
 -- 反转：场上的怪兽全部加入持有者卡组洗切。那之后，双方玩家直到和加入各自卡组的数量相同数量的怪兽出现为止把卡组翻开，从那之中把4星以下的怪兽全部里侧守备表示特殊召唤。那以外的翻开的卡全部丢弃去墓地。
 function c79106360.initial_effect(c)
-	-- 反转：场上的怪兽全部加入持有者卡组洗切。那之后，双方玩家直到和加入各自卡组的数量相同数量的怪兽出现为止把卡组翻开，从那之中把4星以下的怪兽全部里侧守备表示特殊召唤。那以外的翻开的卡全部丢弃去墓地。
+	-- 对应效果原文：反转：场上的怪兽全部加入持有者卡组洗切。那之后，双方玩家直到和加入各自卡组的数量相同数量的怪兽出现为止把卡组翻开，从那之中把4星以下的怪兽全部里侧守备表示特殊召唤。那以外的翻开的卡全部丢弃去墓地。
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_TODECK+CATEGORY_SPECIAL_SUMMON+CATEGORY_DECKDES+CATEGORY_DECK_SPSUMMON+CATEGORY_MSET)
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_FLIP)
@@ -10,23 +10,23 @@ function c79106360.initial_effect(c)
 	e1:SetOperation(c79106360.operation)
 	c:RegisterEffect(e1)
 end
--- 反转必发效果的条件检查，确认该效果可以发动
+-- 反转效果target函数：chk==0时直接返回true，确保强制反转效果可以发动。
 function c79106360.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 end
--- 过滤函数，检查是否为未处于战斗破坏确定状态且可以回到卡组的怪兽
+-- 回卡组过滤条件：不是已被战斗破坏确定尚未离开场上的卡，且可以返回卡组。
 function c79106360.filter(c)
 	return not c:IsStatus(STATUS_BATTLE_DESTROYED) and c:IsAbleToDeck()
 end
--- 效果处理，把场上非战破怪兽全部送回持有者卡组并统计双方各自返回卡组的怪兽数量
+-- 效果处理函数（operation）：把场上符合条件的怪兽全部回卡组洗切，统计双方各自实际回卡组的怪兽数量，然后各自翻开卡组直到出现同数量的怪兽并处理特召与送墓。
 function c79106360.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取双方场上所有未处于战斗破坏确定状态且可回到卡组的怪兽
+	-- 获取双方怪兽区所有满足filter的怪兽组rg。
 	local rg=Duel.GetMatchingGroup(c79106360.filter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
-	-- 将双方场上的怪兽全部送回各自持有者的卡组
+	-- 将rg全部返回持有者卡组并标记需要洗切。
 	Duel.SendtoDeck(rg,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	local ct1=0
 	local ct2=0
-	-- 获取实际回到卡组的卡片组，用于统计双方各自加入卡组的怪兽数量
+	-- 获取实际被SendtoDeck操作的卡片组，用于统计双方各自实际返回卡组的怪兽数ct1与ct2。
 	rg=Duel.GetOperatedGroup()
 	local tc=rg:GetFirst()
 	while tc do
@@ -36,30 +36,30 @@ function c79106360.operation(e,tp,eg,ep,ev,re,r,rp)
 		end
 		tc=rg:GetNext()
 	end
-	-- 若自己有怪兽回到卡组，洗切自己的卡组
+	-- 若己方有怪兽返回卡组，则手动洗切己方卡组。
 	if ct1>0 then Duel.ShuffleDeck(tp) end
-	-- 若对方有怪兽回到卡组，洗切对方的卡组
+	-- 若对方有怪兽返回卡组，则手动洗切对方卡组。
 	if ct2>0 then Duel.ShuffleDeck(1-tp) end
-	-- 中断当前效果处理，使后续翻卡与特殊召唤视为与前面的回卡组不同时处理
+	-- 中断当前效果，使之后的翻卡、特殊召唤与丢弃去墓地视为与回卡组不同时处理。
 	Duel.BreakEffect()
 	local g1=nil
 	local g2=nil
 	if ct1>0 then g1=c79106360.sp(e,tp,ct1) end
 	if ct2>0 then g2=c79106360.sp(e,1-tp,ct2) end
-	-- 完成双方所有4星以下怪兽的分步里侧守备表示特殊召唤
+	-- 完成前面所有Duel.SpecialSummonStep登记的特殊召唤流程。
 	Duel.SpecialSummonComplete()
-	-- 洗切自己场上因该效果里侧守备表示特殊召唤的怪兽位置顺序
+	-- 若己方特殊召唤了里侧守备怪兽g1，则将其位置洗切打乱使对方无法得知具体位置。
 	if g1 then Duel.ShuffleSetCard(g1) end
-	-- 洗切对方场上因该效果里侧守备表示特殊召唤的怪兽位置顺序
+	-- 若对方特殊召唤了里侧守备怪兽g2，则将其位置洗切打乱使对方无法得知具体位置。
 	if g2 then Duel.ShuffleSetCard(g2) end
 end
--- 过滤函数，检查是否为4星以下且可里侧守备表示特殊召唤的怪兽
+-- 特召过滤条件：等级为4星以下且可以里侧守备表示特殊召唤的怪兽。
 function c79106360.spfilter(c,e,tp)
 	return c:IsLevelBelow(4) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
 end
--- 为指定玩家翻开卡组直到出现对应数量的怪兽，将其中4星以下怪兽里侧守备表示特殊召唤并把其余翻开的卡送去墓地
+-- 单侧玩家翻卡与特召子函数（sp）：从卡组顶翻开直到出现ct只怪兽（或翻空卡组），把其中4星以下怪兽里侧守备表示特召，其余翻开的卡全部送去墓地。
 function c79106360.sp(e,tp,ct)
-	-- 获取指定玩家当前卡组中的所有卡片
+	-- 获取玩家tp卡组中的所有卡片组g。
 	local g=Duel.GetFieldGroup(tp,LOCATION_DECK,0)
 	local dt=g:GetCount()
 	if dt==0 then return false end
@@ -83,26 +83,27 @@ function c79106360.sp(e,tp,ct)
 		i=i-1
 	end
 	local conf=dt-last:GetSequence()
-	-- 翻开并向双方确认该玩家卡组最上方对应数量的卡
+	-- 向双方确认玩家tp卡组最上方conf张卡。
 	Duel.ConfirmDecktop(tp,conf)
-	-- 获取该玩家怪兽区域的可用空位数
+	-- 获取玩家tp当前可用的主要怪兽区空格数ft。
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 	g=g:Filter(c79106360.spfilter,nil,e,tp)
 	if g:GetCount()>ft then
-		-- 当符合条件的怪兽数超过场上空位时，提示玩家选择要特殊召唤的怪兽
+		-- 当可特召怪兽数量超过怪兽区空格数ft时，提示玩家选择要特殊召唤的怪兽。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
 		g=g:Select(tp,ft,ft,nil)
 	end
 	tc=g:GetFirst()
+	-- 【真实缺陷/YGO383】循环调用SpecialSummonStep同时里侧特召多只怪兽，但未检查青眼精灵龙效果Duel.IsPlayerAffectedByEffect(tp,59822133)。青眼精灵龙在场时禁止同一玩家同时特殊召唤2只以上怪兽，此处漏检会违反该限制裁定。
 	while tc do
-		-- 禁用紧接着特殊召唤操作的自动洗卡检测，以便后续正确把剩余翻开的卡送去墓地
+		-- 禁止紧接着的SpecialSummonStep操作自动触发卡组洗切检测，保持翻开区其余卡片的顺序以便随后送墓。
 		Duel.DisableShuffleCheck()
-		-- 以分步方式将满足条件的4星以下怪兽里侧守备表示特殊召唤
+		-- 以里侧守备表示分步特殊召唤该4星以下怪兽到玩家tp场上。
 		Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)
 		tc=g:GetNext()
 	end
 	if conf-g:GetCount()>0 then
-		-- 将其余未特殊召唤的翻开卡片全部送去墓地
+		-- 将翻开的卡中未被特殊召唤的其余conf-g:GetCount()张卡作为翻开效果送去墓地。
 		Duel.DiscardDeck(tp,conf-g:GetCount(),REASON_EFFECT+REASON_REVEAL)
 	end
 	return g

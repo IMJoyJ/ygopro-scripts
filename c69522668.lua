@@ -6,10 +6,10 @@
 -- ②：作为这张卡的同调素材的怪兽的属性是2种类以上的场合才能发动。从卡组选1张「魔键」魔法·陷阱卡在自己的魔法与陷阱区域盖放。
 -- ③：持有和自己墓地的其中任意种的怪兽相同属性的怪兽由对方召唤·特殊召唤的场合才能发动。那些怪兽破坏。
 function c69522668.initial_effect(c)
-	-- 设定同调召唤的手续：需要「魔键」调整怪兽作为调整，以及通常怪兽作为调整以外的怪兽
+	-- 【真实脚本缺陷/YGO318】定义同调召唤手续：「魔键」调整＋调整以外的通常怪兽1只以上。但调整以外的素材过滤使用了 Card.IsType(TYPE_NORMAL)，应改用素材专用接口 Card.IsSynchroType(TYPE_NORMAL)，否则处于魔陷区等可当作同调素材的通常怪兽卡无法正确匹配。
 	aux.AddSynchroProcedure(c,aux.FilterBoolFunction(Card.IsSetCard,0x165),aux.NonTuner(aux.FilterBoolFunction(Card.IsType,TYPE_NORMAL)),1)
 	c:EnableReviveLimit()
-	-- ②：作为这张卡的同调素材的怪兽的属性是2种类以上的场合才能发动。
+	-- ②效果的辅助持续效果：在自身同调召唤成功时，若素材属性检查结果为2种类以上，则注册带客户端提示的标识效果
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
@@ -17,7 +17,7 @@ function c69522668.initial_effect(c)
 	e1:SetCondition(c69522668.matcon)
 	e1:SetOperation(c69522668.matop)
 	c:RegisterEffect(e1)
-	-- 作为这张卡的同调素材的怪兽的属性是2种类以上的场合
+	-- ②效果的素材检查效果：在同调召唤时检查作为同调素材的怪兽的属性种类数是否为2种类以上，并将结果写入e1的Label
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_MATERIAL_CHECK)
@@ -60,19 +60,19 @@ function c69522668.initial_effect(c)
 	e6:SetCode(EVENT_SPSUMMON_SUCCESS)
 	c:RegisterEffect(e6)
 end
--- 检查这张卡是否是通过同调召唤特殊召唤，且同调素材的属性在2种类以上
+-- e1条件函数：判断自身是否为同调召唤且素材检查标签e:GetLabel()等于1（属性种类≥2）
 function c69522668.matcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_SYNCHRO) and e:GetLabel()==1
 end
--- 给自身注册一个Flag，并添加客户端提示，表示其同调素材属性在2种类以上
+-- e1处理函数：为自身注册标识效果（69522668）并在客户端显示「同调素材的怪兽的属性是2种类以上」提示
 function c69522668.matop(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():RegisterFlagEffect(69522668,RESET_EVENT+RESETS_STANDARD,EFFECT_FLAG_CLIENT_HINT,1,0,aux.Stringid(69522668,2))  --"同调素材的怪兽的属性是2种类以上"
 end
--- 过滤属性大于0（即拥有有效属性）的卡片
+-- 素材属性过滤函数：筛选属性大于0（具有有效属性）的同调素材怪兽
 function c69522668.attfilter(c,rc)
 	return c:GetAttribute()>0
 end
--- 检查同调素材的属性种类是否在2种以上，并将结果保存在e1的Label中
+-- 同调素材检查函数：获取同调素材并过滤出有属性的怪兽，若不同属性种类数>=2则将e1的Label设为1，否则设为0
 function c69522668.valcheck(e,c)
 	local mg=c:GetMaterial()
 	local fg=mg:Filter(c69522668.attfilter,nil,c)
@@ -82,55 +82,55 @@ function c69522668.valcheck(e,c)
 		e:GetLabelObject():SetLabel(0)
 	end
 end
--- 检查自身是否带有同调素材属性在2种类以上的Flag
+-- ②效果发动条件：检查自身是否带有同调素材属性2种类以上的标识效果（69522668）
 function c69522668.setcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetFlagEffect(69522668)~=0
 end
--- 过滤卡组中可以盖放的「魔键」魔法·陷阱卡（排除场地魔法）
+-- 盖放过滤函数：筛选卡组中非场地魔法的「魔键」（0x165）魔法·陷阱卡且可以盖放的卡
 function c69522668.setfilter(c)
 	return c:IsSetCard(0x165) and c:IsType(TYPE_SPELL+TYPE_TRAP) and not c:IsType(TYPE_FIELD) and c:IsSSetable()
 end
--- 盖放效果的靶子函数，检查卡组中是否存在可盖放的「魔键」魔法·陷阱卡
+-- ②效果发动检查函数：检查卡组中是否存在可盖放的符合条件的「魔键」魔法·陷阱卡
 function c69522668.settg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查卡组中是否存在至少1张满足条件的「魔键」魔法·陷阱卡
+	-- 发动前检查：确认卡组中存在至少1张符合setfilter条件的「魔键」魔法·陷阱卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c69522668.setfilter,tp,LOCATION_DECK,0,1,nil) end
 end
--- 盖放效果的执行函数，从卡组选择1张「魔键」魔法·陷阱卡在自己的魔法与陷阱区域盖放
+-- ②效果处理函数：从卡组选择1张符合条件的「魔键」魔法·陷阱卡盖放到自己的魔法与陷阱区域
 function c69522668.setop(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要盖放的卡片
+	-- 向发动方玩家显示提示信息：请选择要盖放的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"
-	-- 让玩家从卡组选择1张满足条件的「魔键」魔法·陷阱卡
+	-- 让玩家从卡组选择1张符合条件的「魔键」魔法·陷阱卡
 	local g=Duel.SelectMatchingCard(tp,c69522668.setfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选择的卡片在自己的魔法与陷阱区域盖放
+		-- 将选择的卡盖放到自己的魔法与陷阱区域
 		Duel.SSet(tp,g:GetFirst())
 	end
 end
--- 过滤由对方召唤·特殊召唤，且其属性与自己墓地中任意怪兽属性相同的怪兽
+-- ③效果触发怪兽过滤函数：判断怪兽是否由对方召唤·特殊召唤，且自己墓地存在与其相同属性的怪兽
 function c69522668.cfilter(c,tp)
 	return c:IsSummonPlayer(1-tp)
-		-- 检查自己墓地是否存在与该怪兽相同属性的怪兽
+		-- 检查自己墓地是否存在至少1张与该怪兽属性相同的卡
 		and Duel.IsExistingMatchingCard(Card.IsAttribute,tp,LOCATION_GRAVE,0,1,nil,c:GetAttribute())
 end
--- 检查对方召唤·特殊召唤的怪兽中是否存在满足条件的怪兽
+-- ③效果发动条件：检查本次召唤·特殊召唤的卡片组eg中是否存在符合cfilter条件的怪兽
 function c69522668.descon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(c69522668.cfilter,1,nil,tp)
 end
--- 破坏效果的靶子函数，筛选出满足条件的怪兽并设为效果处理对象，设置破坏的操作信息
+-- ③效果发动检查与信息设置函数：筛选触发的对方怪兽并设为连锁对象（不取对象广义目标），设置破坏操作信息
 function c69522668.destg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local g=eg:Filter(c69522668.cfilter,nil,tp)
-	-- 将需要破坏的怪兽群设置为当前连锁的效果处理对象
+	-- 将筛选出的符合条件的对方怪兽设为连锁处理对象
 	Duel.SetTargetCard(g)
-	-- 设置当前连锁的操作信息为破坏这些怪兽
+	-- 设置连锁操作信息：本次效果将破坏（CATEGORY_DESTROY）筛选出的怪兽组
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,g:GetCount(),0,0)
 end
--- 破坏效果的执行函数，将仍存在于场上的对象怪兽破坏
+-- ③效果处理函数：获取仍与效果有联系的目标怪兽并全部破坏
 function c69522668.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中设为对象的卡片，并过滤出其中仍与效果关联的卡片
+	-- 获取当前连锁的目标卡片组并过滤出仍与效果e有联系的怪兽
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
 	if g:GetCount()>0 then
-		-- 因效果将目标怪兽破坏
+		-- 将符合条件的对方怪兽以效果破坏（REASON_EFFECT）
 		Duel.Destroy(g,REASON_EFFECT)
 	end
 end

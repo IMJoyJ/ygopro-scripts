@@ -4,7 +4,7 @@
 -- ①：自己主要阶段才能发动。从这张卡以外的手卡以及自己场上的表侧表示怪兽之中把包含水属性怪兽的2只怪兽破坏，这张卡从手卡特殊召唤，把2只水属性怪兽破坏的场合，可以从对方的场上·墓地选最多2张魔法·陷阱卡除外。
 -- ②：这张卡被效果破坏的场合才能发动。从卡组把1只水属性以外的幻龙族怪兽守备表示特殊召唤。
 function c82321037.initial_effect(c)
-	-- ①：自己主要阶段才能发动。从这张卡以外的手卡以及自己场上的表侧表示怪兽之中把包含水属性怪兽的2只怪兽破坏，这张卡从手卡特殊召唤，把2只水属性怪兽破坏的场合，可以从对方的场上·墓地选最多2张魔法·陷阱卡除外。
+	-- ①：自己主要阶段才能发动。从这张卡以外的手卡以及自己场上的表侧表示怪兽之中把包含水属性怪兽的2只怪兽破坏，这张卡从手卡特殊召唤，把2只水属性怪兽破坏的场合，可以从对方的场上·墓地选最多2张魔法·陷阱卡除外。（这个卡名的①的效果1回合只能使用1次）【缺陷 YGO402】e1:SetCategory 仅写了 CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON，漏写了 CATEGORY_REMOVE，导致检测除外分类的效果可能漏判；正确写法应为 e1:SetCategory(CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON+CATEGORY_REMOVE)
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON)
 	e1:SetType(EFFECT_TYPE_IGNITION)
@@ -13,7 +13,7 @@ function c82321037.initial_effect(c)
 	e1:SetTarget(c82321037.sptg)
 	e1:SetOperation(c82321037.spop)
 	c:RegisterEffect(e1)
-	-- ②：这张卡被效果破坏的场合才能发动。从卡组把1只水属性以外的幻龙族怪兽守备表示特殊召唤。
+	-- ②：这张卡被效果破坏的场合才能发动。从卡组把1只水属性以外的幻龙族怪兽守备表示特殊召唤。（这个卡名的②的效果1回合只能使用1次）
 	local e2=Effect.CreateEffect(c)
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -25,53 +25,53 @@ function c82321037.initial_effect(c)
 	e2:SetOperation(c82321037.spop2)
 	c:RegisterEffect(e2)
 end
--- 过滤可以被破坏的卡：手牌中的怪兽，或者自己场上表侧表示的怪兽
+-- 筛选可被破坏的怪兽：手卡中的怪兽，或怪兽区域表侧表示的怪兽
 function c82321037.desfilter(c)
 	return c:IsType(TYPE_MONSTER) and ((c:IsLocation(LOCATION_MZONE) and c:IsFaceup()) or c:IsLocation(LOCATION_HAND))
 end
--- 过滤自己场上的怪兽，用于在怪兽区域没有空位时，强制选择自己场上的怪兽进行破坏
+-- 判断卡片是否位于自己怪兽区域（用于怪兽区满时确保腾出格子）
 function c82321037.locfilter(c,tp)
 	return c:IsLocation(LOCATION_MZONE) and c:IsControler(tp)
 end
--- 效果①的发动准备与可行性检测，判断是否能特殊召唤自身，且手牌和场上是否存在满足破坏条件的卡
+-- ①效果发动条件与操作信息：检查自身能否特召、可选破坏怪兽是否足够且包含水属性，并保证腾出足够怪兽区空位
 function c82321037.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 获取玩家怪兽区域的可用空格数
+	-- 获取自己怪兽区当前可用空位数
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 	local loc=LOCATION_MZONE+LOCATION_HAND
 	if ft<0 then loc=LOCATION_MZONE end
 	local loc2=0
-	-- 检测玩家是否受到「真龙皇的复活」等卡片效果影响，若受到影响则可以将对方场上的怪兽也作为破坏候选
+	-- 若自己受到「真龙皇 法·王·兽」(88581108)效果影响，可将对方怪兽区域的表侧怪兽也纳入破坏候选范围
 	if Duel.IsPlayerAffectedByEffect(tp,88581108) then loc2=LOCATION_MZONE end
-	-- 获取所有可以作为破坏候选的怪兽组（排除自身）
+	-- 从符合条件的手卡及怪兽区中收集候选破坏怪兽（排除自身）
 	local g=Duel.GetMatchingGroup(c82321037.desfilter,tp,loc,loc2,c)
 	if chk==0 then return c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 		and g:GetCount()>=2 and g:IsExists(Card.IsAttribute,1,nil,ATTRIBUTE_WATER)
 		and (ft>0 or g:IsExists(c82321037.locfilter,-ft+1,nil,tp)) end
-	-- 设置连锁信息，表示此效果包含破坏2张卡的操作
+	-- 设置破坏操作信息，预计破坏2只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,nil,2,tp,loc)
-	-- 设置连锁信息，表示此效果包含特殊召唤自身的操作
+	-- 设置特殊召唤操作信息，预计特殊召唤自身
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
--- 过滤对方场上或墓地可以被除外的魔法·陷阱卡
+-- 筛选可被除外的魔法·陷阱卡
 function c82321037.rmfilter(c)
 	return c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToRemove()
 end
--- 效果①的处理：选择并破坏包含水属性怪兽的2只怪兽，特殊召唤自身；若破坏了2只水属性怪兽，则可以选对方场上·墓地最多2张魔陷除外
+-- ①效果处理：按空位与至少含1只水属性的要求选2只怪兽破坏，成功则特召自身；若2只均为水属性，可再从对方场上·墓地选最多2张魔陷除外
 function c82321037.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取玩家怪兽区域的可用空格数
+	-- 重新获取处理时自己怪兽区当前可用空位数
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 	local loc=LOCATION_MZONE+LOCATION_HAND
 	if ft<0 then loc=LOCATION_MZONE end
 	local loc2=0
-	-- 检测玩家是否受到「真龙皇的复活」等卡片效果影响，若受到影响则可以将对方场上的怪兽也作为破坏候选
+	-- 若「真龙皇 法·王·兽」(88581108)效果生效中，将对方怪兽区域也纳入候选范围
 	if Duel.IsPlayerAffectedByEffect(tp,88581108) then loc2=LOCATION_MZONE end
-	-- 获取所有可以作为破坏候选的怪兽组（排除自身）
+	-- 重新收集符合条件的候选破坏怪兽（排除自身）
 	local g=Duel.GetMatchingGroup(c82321037.desfilter,tp,loc,loc2,c)
 	if g:GetCount()<2 or not g:IsExists(Card.IsAttribute,1,nil,ATTRIBUTE_WATER) then return end
 	local g1=nil local g2=nil
-	-- 提示玩家选择要破坏的第一张卡
+	-- 向自己发送选择提示：请选择要破坏的第一只卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
 	if ft<1 then
 		g1=g:FilterSelect(tp,c82321037.locfilter,1,1,nil,tp)
@@ -79,7 +79,7 @@ function c82321037.spop(e,tp,eg,ep,ev,re,r,rp)
 		g1=g:Select(tp,1,1,nil)
 	end
 	g:RemoveCard(g1:GetFirst())
-	-- 提示玩家选择要破坏的第二张卡
+	-- 向自己发送选择提示：请选择要破坏的第二只卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
 	if g1:GetFirst():IsAttribute(ATTRIBUTE_WATER) then
 		g2=g:Select(tp,1,1,nil)
@@ -88,54 +88,54 @@ function c82321037.spop(e,tp,eg,ep,ev,re,r,rp)
 	end
 	g1:Merge(g2)
 	local rm=g1:IsExists(Card.IsAttribute,2,nil,ATTRIBUTE_WATER)
-	-- 执行破坏操作，若成功破坏了2张卡则继续处理
+	-- 将选中的2只怪兽以效果破坏，并判断实际破坏数量是否恰好为2
 	if Duel.Destroy(g1,REASON_EFFECT)==2 then
 		if not c:IsRelateToEffect(e) then return end
-		-- 将这张卡从手牌特殊召唤，若特殊召唤失败则结束效果处理
+		-- 将自身从手卡以表侧表示特殊召唤到自己场上，若失败则终止后续处理
 		if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)==0 then
 			return
 		end
-		-- 获取对方场上和墓地中可以被除外的魔法·陷阱卡
+		-- 收集对方场上及墓地中可被除外的魔法·陷阱卡
 		local rg=Duel.GetMatchingGroup(c82321037.rmfilter,tp,0,LOCATION_ONFIELD+LOCATION_GRAVE,nil)
-		-- 若破坏的2只怪兽都是水属性，且对方场上或墓地有可除外的魔陷，则询问玩家是否发动除外效果
+		-- 若先前选定的2只破坏怪兽均为水属性且存在可除外魔陷，询问是否除外
 		if rm and rg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(82321037,0)) then  --"是否选魔法·陷阱卡除外？"
-			-- 提示玩家选择要除外的卡
+			-- 向自己发送选择提示：请选择要除外的卡
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
 			local tg=rg:Select(tp,1,2,nil)
-			-- 在场上对被选择的卡片进行闪烁提示
+			-- 显示选中卡片的对象提示动画（不取对象效果的视觉提示）
 			Duel.HintSelection(tg)
-			-- 将选中的魔法·陷阱卡除外
+			-- 将选中的最多2张魔法·陷阱卡表侧除外；【真实缺陷 YGO402】本发动型效果的 Operation 调用了 Duel.Remove，但 e1:SetCategory 未包含 CATEGORY_REMOVE（虽为条件可选分支，按规范仍应在 e1 声明 CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON+CATEGORY_REMOVE，以免依赖分类检测的效果漏判）
 			Duel.Remove(tg,POS_FACEUP,REASON_EFFECT)
 		end
 	end
 end
--- 效果②的发动条件：这张卡被效果破坏的场合
+-- ②效果发动条件：这张卡因效果被破坏
 function c82321037.spcon2(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsReason(REASON_EFFECT)
 end
--- 过滤卡组中水属性以外的幻龙族怪兽，且该怪兽可以守备表示特殊召唤
+-- 筛选卡组中水属性以外且可以表侧守备表示特殊召唤的幻龙族怪兽
 function c82321037.thfilter(c,e,tp)
 	return c:IsNonAttribute(ATTRIBUTE_WATER) and c:IsRace(RACE_WYRM) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_DEFENSE)
 end
--- 效果②的发动准备与可行性检测，判断怪兽区域是否有空位，且卡组中是否存在满足条件的怪兽
+-- ②效果检查与信息设置：确认自己怪兽区有空位且卡组存在满足条件的怪兽，登记特殊召唤操作信息
 function c82321037.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在检测阶段，判断怪兽区域是否有空位
+	-- 检查自己怪兽区是否至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 判断卡组中是否存在满足条件的怪兽
+		-- 检查自己卡组是否存在至少1只水属性以外的幻龙族可特召怪兽
 		and Duel.IsExistingMatchingCard(c82321037.thfilter,tp,LOCATION_DECK,0,1,nil,e,tp) end
-	-- 设置连锁信息，表示此效果包含从卡组特殊召唤1只怪兽的操作
+	-- 设置特殊召唤操作信息，预计从卡组特殊召唤1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,0,LOCATION_DECK)
 end
--- 效果②的处理：从卡组将1只水属性以外的幻龙族怪兽守备表示特殊召唤
+-- ②效果处理：从自己卡组选择1只水属性以外的幻龙族怪兽守备表示特殊召唤
 function c82321037.spop2(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断怪兽区域是否有空位，若无则结束处理
+	-- 检查自己怪兽区是否仍有空位，没有则中止处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 提示玩家选择要特殊召唤的卡
+	-- 向自己发送选择提示：请选择要特殊召唤的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从卡组中选择1只满足条件的怪兽
+	-- 从自己卡组选择1只符合条件的水属性以外幻龙族怪兽
 	local g=Duel.SelectMatchingCard(tp,c82321037.thfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选中的怪兽以表侧守备表示特殊召唤
+		-- 将选中的怪兽以表侧守备表示特殊召唤到自己场上
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 	end
 end
