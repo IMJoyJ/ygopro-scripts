@@ -2,7 +2,7 @@
 -- 效果：
 -- 自己的主要阶段时才能发动。把自己场上的名字带有「燃烧拳击手」的超量怪兽1个超量素材取除，这张卡从手卡特殊召唤。「燃烧拳击手 假想敌拳手」的效果1回合只能使用1次。
 function c35537251.initial_effect(c)
-	-- 自己的主要阶段时才能发动。把自己场上的名字带有「燃烧拳击手」的超量怪兽1个超量素材取除，这张卡从手卡特殊召唤。「燃烧拳击手 假想敌拳手」的效果1回合只能使用1次。
+	-- 自己的主要阶段时才能发动。把自己场上的名字带有「燃烧拳击手」的超量怪兽1个超量素材取除，这张卡从手卡特殊召唤。「燃烧拳击手 假想敌拳手」的效果1回合只能使用1次。（缺陷提示：e1 仅设置了 CATEGORY_SPECIAL_SUMMON，但 spop 中以效果方式调用 Duel.SendtoGrave 取除超量素材，建议补上 CATEGORY_TOGRAVE 以保持效果分类元数据一致。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(35537251,0))  --"特殊召唤"
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -13,15 +13,15 @@ function c35537251.initial_effect(c)
 	e1:SetOperation(c35537251.spop)
 	c:RegisterEffect(e1)
 end
--- 过滤函数：判断怪兽是否为表侧表示、字段为「燃烧拳击手」的超量怪兽，用于检索自己场上可提供超量素材的怪兽。
+-- 过滤函数：筛选表侧表示、卡名带有「燃烧拳击手」(0x1084)且为超量怪兽的卡片
 function c35537251.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x1084) and c:IsType(TYPE_XYZ)
 end
--- 发动条件的判定与登记：检查自己场上是否存在满足条件的超量怪兽的超量素材，且自己场上是否有空位、这张卡能否被特殊召唤；条件满足则登记本次特殊召唤的操作信息。
+-- 发动检测与目标设定函数：检查己方场上「燃烧拳击手」超量怪兽是否持有至少1个超量素材，以及己方怪兽区有空位且自身可被特殊召唤；发动时登记特殊召唤操作信息
 function c35537251.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		local g=Group.CreateGroup()
-		-- 获取自己场上所有满足cfilter条件（表侧表示且为「燃烧拳击手」超量怪兽）的怪兽集合。
+		-- 获取己方怪兽区所有符合条件的「燃烧拳击手」超量怪兽卡片组
 		local mg=Duel.GetMatchingGroup(c35537251.cfilter,tp,LOCATION_MZONE,0,nil)
 		local tc=mg:GetFirst()
 		while tc do
@@ -29,17 +29,17 @@ function c35537251.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 			tc=mg:GetNext()
 		end
 		if g:GetCount()==0 then return false end
-		-- 检查自己场上是否还有可用的主要怪兽区空格，以确定能否进行特殊召唤。
+		-- 检查己方怪兽区是否至少有1个可用的空位用于特殊召唤这张卡
 		return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 			and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false)
 	end
-	-- 登记本次连锁的特殊召唤操作信息：要特殊召唤的对象为效果持有者（这张卡），数量为1。
+	-- 登记当前连锁将要把这张卡特殊召唤的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- 效果处理：重新获取自己场上符合条件的超量怪兽的所有超量素材，若没有素材则终止；让玩家选择1个素材送去墓地，随后将此卡特殊召唤。
+-- 效果处理函数：重新收集己方「燃烧拳击手」超量怪兽的所有超量素材，让控制者选1个取除并送去墓地，若这张卡仍与效果关联则将其以表侧表示特殊召唤
 function c35537251.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Group.CreateGroup()
-	-- 效果处理时再次获取自己场上符合条件的「燃烧拳击手」超量怪兽集合，用于收集其持有的超量素材。
+	-- 重新获取己方怪兽区所有表侧表示的「燃烧拳击手」超量怪兽卡片组
 	local mg=Duel.GetMatchingGroup(c35537251.cfilter,tp,LOCATION_MZONE,0,nil)
 	local tc=mg:GetFirst()
 	while tc do
@@ -47,13 +47,13 @@ function c35537251.spop(e,tp,eg,ep,ev,re,r,rp)
 		tc=mg:GetNext()
 	end
 	if g:GetCount()==0 then return end
-	-- 向玩家发出选择提示，提示文字为“请选择要取除的超量素材”，用于后续选择1个超量素材。
+	-- 向自己发送选择提示：请选择要取除的超量素材
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVEXYZ)  --"请选择要取除的超量素材"
 	local sg=g:Select(tp,1,1,nil)
-	-- 将玩家选中的超量素材以效果原因（REASON_EFFECT）送去墓地，完成取除素材的操作。
+	-- 将选中的1个超量素材以效果原因送去墓地（【静态诊断确认：真实元数据遗漏 / YGO402】此处通过 Duel.SendtoGrave(sg,REASON_EFFECT) 以效果方式取除并送墓，但 e1:SetCategory 仅声明了 CATEGORY_SPECIAL_SUMMON，漏掉 CATEGORY_TOGRAVE。一般实战影响较小，但会导致依赖 IsHasCategory(CATEGORY_TOGRAVE) 的效果判定或 AI 识别不准确，应改为 CATEGORY_SPECIAL_SUMMON+CATEGORY_TOGRAVE。）
 	Duel.SendtoGrave(sg,REASON_EFFECT)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将此卡以表侧表示特殊召唤到自己的主要怪兽区，不无视召唤条件与苏生限制。
+	-- 将这张卡从手卡以表侧表示特殊召唤到自己场上
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end

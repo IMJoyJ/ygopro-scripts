@@ -5,9 +5,9 @@
 -- ●从自己墓地把1只攻击力1500/守备力2100的怪兽特殊召唤。
 -- ●自己的场上（表侧表示）·墓地·除外状态的1只「维萨斯-斯塔弗罗斯特」和4只攻击力1500/守备力2100的怪兽回到卡组，把1只「维萨斯」同调怪兽当作同调召唤从额外卡组特殊召唤。
 local s,id,o=GetID()
--- 初始化卡片效果：登记关联卡名「维萨斯-斯塔弗罗斯特」，并注册1回合只能发动1张的魔法卡发动效果
+-- 卡片初始化函数：注册卡名记述与①发动效果。
 function s.initial_effect(c)
-	-- 记录该卡效果文上记载了「维萨斯-斯塔弗罗斯特」的卡名
+	-- 记录本卡卡文记载了「维萨斯-斯塔弗罗斯特」（56099748）的卡名。
 	aux.AddCodeList(c,56099748)
 	-- 这个卡名的卡在1回合只能发动1张。①：可以从以下效果选择1个发动。●从自己墓地把1只攻击力1500/守备力2100的怪兽特殊召唤。●自己的场上（表侧表示）·墓地·除外状态的1只「维萨斯-斯塔弗罗斯特」和4只攻击力1500/守备力2100的怪兽回到卡组，把1只「维萨斯」同调怪兽当作同调召唤从额外卡组特殊召唤。
 	local e1=Effect.CreateEffect(c)
@@ -18,115 +18,115 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
--- 过滤条件函数：筛选墓地中攻击力1500/守备力2100且可被通常特殊召唤的怪兽
+-- 苏生筛选条件：攻击力1500、守备力2100的怪兽，且可以被本效果特殊召唤。
 function s.spfilter(c,e,tp)
 	return c:IsAttack(1500) and c:IsDefense(2100) and c:IsType(TYPE_MONSTER)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 过滤条件函数：筛选卡名为「维萨斯-斯塔弗罗斯特」的卡
+-- 回卡组筛选条件1：卡号为56099748（「维萨斯-斯塔弗罗斯特」）的卡。
 function s.tdfilter1(c)
 	return c:IsCode(56099748)
 end
--- 过滤条件函数：筛选攻击力1500/守备力2100的怪兽
+-- 回卡组筛选条件2：攻击力1500且守备力2100的卡（因在场上/墓地/除外检查，此处判定当前攻守数值）。
 function s.tdfilter2(c)
 	return c:IsAttack(1500) and c:IsDefense(2100)
 end
--- 子集校验函数：检查所选5张卡返回卡组后额外卡组仍有可同调召唤的「维萨斯」怪兽，且这5张卡恰好能拆分为1只「维萨斯-斯塔弗罗斯特」与4只攻1500/守2100的怪兽
+-- 5张回卡组组合校验：确认将g移出后仍有可从额外卡组当作同调召唤特召的「维萨斯」同调怪兽，且g可拆分为1张「维萨斯-斯塔弗罗斯特」与4张攻击力1500/守备力2100的怪兽。
 function s.tdcheck(g,e,tp)
-	-- 检查当这组卡离场回到卡组后，额外卡组是否存在可用空位来特殊召唤「维萨斯」同调怪兽
+	-- 检查把卡片组g视为离场后，额外卡组是否仍存在可被当作同调召唤特殊召唤到场上的「维萨斯」同调怪兽。
 	if not Duel.IsExistingMatchingCard(s.synfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp,g) then return false end
 	local g1=g:Filter(s.tdfilter1,nil)
 	if #g1==1 and g:FilterCount(s.tdfilter2,g1)==4 then return true end
 	return g:CheckSubGroupEach({s.tdfilter1,s.tdfilter2,s.tdfilter2,s.tdfilter2,s.tdfilter2})
 end
--- 子集搜索剪枝函数：确保选取多个卡的组合时至少包含1只「维萨斯-斯塔弗罗斯特」
+-- CheckSubGroup的提前剪枝函数：确保选中的卡片组长度大于1时已包含至少1张「维萨斯-斯塔弗罗斯特」，加速枚举。
 function s.gcheck(g)
 	return #g==1 or g:IsExists(s.tdfilter1,1,nil)
 end
--- 过滤条件函数：筛选额外卡组中可当作同调召唤特殊召唤的「维萨斯」怪兽，并在指定离场卡组时校验额外怪兽区空位
+-- 额外卡组怪兽筛选条件：「维萨斯」（0x198）字段、可被本效果当作同调召唤特殊召唤，且（当提供g时）在g离场后额外卡组特召位置充足。
 function s.synfilter(c,e,tp,g)
 	return c:IsSetCard(0x198) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_SYNCHRO,tp,false,false)
-		-- 当未传入回卡组卡片组时跳过空格检查，否则确认那些卡离场后场上是否有空位供该同调怪兽出场
+		-- 检查在指定卡片组g离开怪兽区后，自己场上是否仍有可供该额外卡组怪兽特殊召唤的格子。
 		and (g==nil or Duel.GetLocationCountFromEx(tp,tp,g,c)>0)
 end
--- 过滤条件函数：筛选「维萨斯-斯塔弗罗斯特」或攻1500/守2100的怪兽，且为表侧表示（场上）或非里侧除外并能够返回卡组
+-- 回卡组候选卡筛选条件：满足条件1或条件2、为表侧表示（或在墓地）且可以返回卡组。
 function s.tdfilter(c)
 	return (s.tdfilter1(c) or s.tdfilter2(c)) and c:IsFaceupEx() and c:IsAbleToDeck()
 end
--- 效果发动检查与选项选择函数：分别判断两个分支效果的可发动性，让玩家选择要发动的效果分支并设置对应的Category与操作信息
+-- e1的目标函数：分别判定两个分支是否可行，让玩家选择要发动的分支并记录到Label，同时按分支动态设置Category与OperationInfo。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己主要怪兽区是否存在空位，作为第1个分支效果的条件之一
+	-- 判定分支1条件之一：自己怪兽区域至少有1个可用空格。
 	local b1=Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查自己墓地是否存在至少1只攻击力1500/守备力2100且可特殊召唤的怪兽
+		-- 判定分支1条件之二：自己墓地至少存在1只满足s.spfilter的怪兽。
 		and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp)
 	if chk==0 and b1 then return true end
-	-- 获取自己场上（表侧表示）·墓地·除外状态中所有符合回收条件的候补卡片组
+	-- 获取自己场上（表侧表示）、墓地及除外区中所有满足s.tdfilter的候选卡。
 	local g=Duel.GetMatchingGroup(s.tdfilter,tp,LOCATION_MZONE+LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
-	-- 设置子集组合检查时的附加剪枝函数，以优化筛选5张回收卡的性能
+	-- 为后续CheckSubGroup设置提前剪枝回调s.gcheck。
 	aux.GCheckAdditional=s.gcheck
-	-- 检查玩家是否不受“必须使用指定怪兽作为同调素材”的限制影响
+	-- 判定分支2条件之一：检查自己场上没有受到“必须作为同调素材”限制的怪兽。
 	local b2=aux.MustMaterialCheck(nil,tp,EFFECT_MUST_BE_SMATERIAL)
-		-- 检查自己额外卡组是否存在可当作同调召唤特殊召唤的「维萨斯」同调怪兽
+		-- 判定分支2条件之二：额外卡组至少存在1只满足s.synfilter的「维萨斯」同调怪兽。
 		and Duel.IsExistingMatchingCard(s.synfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp,nil)
 		and g:CheckSubGroup(s.tdcheck,5,5,e,tp)
-	-- 清除子集组合检查的附加剪枝函数，恢复默认状态
+	-- 清除aux.GCheckAdditional，避免影响其他脚本的SubGroup检查。
 	aux.GCheckAdditional=nil
 	if chk==0 then return b1 or b2 end
 	local op=0
 	if b1 and b2 then
-		-- 当两个效果分支均可发动时，让玩家在两个选项中选择1个发动
+		-- 两个分支均可发动时，让玩家在“从墓地特殊召唤”和“回收并同调召唤”之间选择1个。
 		op=Duel.SelectOption(tp,aux.Stringid(id,0),aux.Stringid(id,1))  --"从墓地特殊召唤/回收并同调召唤"
 	elseif b1 then
-		-- 当仅第1个效果分支可发动时，向玩家提示并选定第1个分支
+		-- 仅分支1可发动时，向玩家确认并选择“从墓地特殊召唤”（返回0）。
 		op=Duel.SelectOption(tp,aux.Stringid(id,0))  --"从墓地特殊召唤"
 	else
-		-- 当仅第2个效果分支可发动时，向玩家提示并选定第2个分支（选项索引加1以区分第1分支）
+		-- 仅分支2可发动时，向玩家确认并选择“回收并同调召唤”（返回结果+1得到1）。
 		op=Duel.SelectOption(tp,aux.Stringid(id,1))+1  --"回收并同调召唤"
 	end
 	e:SetLabel(op)
 	if op==0 then
 		e:SetCategory(CATEGORY_SPECIAL_SUMMON)
-		-- 向系统登记操作信息：将会从自己墓地特殊召唤1只怪兽
+		-- 登记分支1的操作信息：预计从自己墓地特殊召唤1只怪兽。
 		Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_GRAVE)
 	else
 		e:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TODECK)
-		-- 向系统登记操作信息：将会从自己额外卡组特殊召唤1只怪兽
+		-- 登记分支2的操作信息之一：预计从额外卡组特殊召唤1只怪兽。
 		Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
-		-- 向系统登记操作信息：将会使自己场上·墓地·除外状态的5张卡返回卡组
+		-- 登记分支2的操作信息之二：预计从自己场上、墓地或除外区让5张卡返回卡组。
 		Duel.SetOperationInfo(0,CATEGORY_TODECK,nil,5,tp,LOCATION_MZONE+LOCATION_GRAVE+LOCATION_REMOVED)
 	end
 end
--- 效果处理函数：根据发动时所选分支，从墓地特殊召唤1只攻1500/守2100的怪兽，或将5只指定怪兽回卡组洗切后从额外卡组同调召唤1只「维萨斯」怪兽
+-- e1的处理函数：按所选分支执行墓地苏生，或将5张卡洗回卡组后把1只「维萨斯」同调怪兽当作同调召唤从额外卡组特殊召唤。
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetLabel()==0 then
-		-- 向玩家发送选择提示：请选择要特殊召唤的卡
+		-- 向发动玩家发送选择提示：“请选择要特殊召唤的卡”。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-		-- 让玩家从自己墓地选择1只不受王家长眠之谷限制的攻击力1500/守备力2100的怪兽
+		-- 从自己墓地（应用王家长眠之谷过滤）选择1只满足s.spfilter的怪兽。
 		local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter),tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
 		if g:GetCount()>0 then
-			-- 将选择的墓地怪兽以表侧表示特殊召唤到自己场上
+			-- 将选中的怪兽以表侧表示特殊召唤到自己场上。
 			Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 		end
 	else
-		-- 效果处理时再次确认玩家不受“必须作为同调素材”的限制，若受限则中止处理
+		-- 处理时再次检查自己场上是否受“必须作为同调素材”效果限制，若受限则中止处理。
 		if not aux.MustMaterialCheck(nil,tp,EFFECT_MUST_BE_SMATERIAL) then return end
-		-- 获取自己场上·墓地·除外状态中所有不受王家长眠之谷限制且符合回收条件的候补卡片组
+		-- 获取自己场上、墓地及除外区中所有满足s.tdfilter且不受王家长眠之谷影响的候选卡。
 		local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(s.tdfilter),tp,LOCATION_MZONE+LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
-		-- 向玩家发送选择提示：请选择要返回卡组的卡
+		-- 向发动玩家发送选择提示：“请选择要返回卡组的卡”。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
 		local sg=g:SelectSubGroup(tp,s.tdcheck,false,5,5,e,tp)
 		if sg then
-			-- 向双方玩家展示所选将要返回卡组的5只怪兽
+			-- 为选中的5张要返回卡组的卡显示对象确认提示。
 			Duel.HintSelection(sg)
-			-- 将选择的5只怪兽作为效果返回持有者卡组并洗牌，若成功返回至少1张则继续后续处理
+			-- 将选中的5张卡洗回持有者卡组；若至少成功返回1张，则继续执行后续特殊召唤。
 			if Duel.SendtoDeck(sg,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)~=0 then
-				-- 向玩家发送选择提示：请选择要特殊召唤的卡
+				-- 向发动玩家发送选择提示：“请选择要特殊召唤的卡”。
 				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-				-- 让玩家从自己额外卡组选择1只符合条件的「维萨斯」同调怪兽
+				-- 从额外卡组选择1只满足s.synfilter的「维萨斯」同调怪兽。
 				local tg=Duel.SelectMatchingCard(tp,s.synfilter,tp,LOCATION_EXTRA,0,1,1,nil,e,tp,nil)
 				local tc=tg:GetFirst()
 				if tc then
-					-- 将选择的「维萨斯」同调怪兽以表侧表示当作同调召唤特殊召唤到自己场上
+					-- 【真实缺陷/YGO395】直接以 SUMMON_TYPE_SYNCHRO 当作同调召唤特殊召唤，但未在召唤前调用 tc:SetMaterial(nil)。经核查 ocgcore（operations.cpp:2787），仅正规召唤手续会清空 material_cards，Duel.SpecialSummon 不会自动清空；若目标怪兽曾被正规同调召唤后返回额外卡组，其 tc:GetMaterial() 会残留旧素材引用。建议在 SpecialSummon 前补充 tc:SetMaterial(nil)。
 					Duel.SpecialSummon(tc,SUMMON_TYPE_SYNCHRO,tp,tp,false,false,POS_FACEUP)
 					tc:CompleteProcedure()
 				end

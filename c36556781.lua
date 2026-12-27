@@ -5,10 +5,10 @@
 -- ①：这张卡同调召唤成功时，以自己墓地1只「龙骑兵团」调整为对象才能发动。那只怪兽当作装备卡使用给这张卡装备。
 -- ②：把给这张卡装备的自己场上1张装备卡送去墓地，以对方墓地最多2张卡为对象才能发动。那些卡除外。这个效果在对方回合也能发动。
 function c36556781.initial_effect(c)
-	-- 为这张卡添加同调召唤手续，要求素材为「龙骑兵团」调整1只＋调整以外的怪兽1只以上（即记载的召素材条件）。
+	-- 指定同调召唤素材：1只「龙骑兵团」(0x29)调整＋调整以外的怪兽1只以上
 	aux.AddSynchroProcedure(c,aux.FilterBoolFunction(Card.IsSetCard,0x29),aux.NonTuner(nil),1)
 	c:EnableReviveLimit()
-	-- 这个卡名的①②的效果1回合各能使用1次。①：这张卡同调召唤成功时，以自己墓地1只「龙骑兵团」调整为对象才能发动。那只怪兽当作装备卡使用给这张卡装备。
+	-- ①：这张卡同调召唤成功时，以自己墓地1只「龙骑兵团」调整为对象才能发动。那只怪兽当作装备卡使用给这张卡装备。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(36556781,0))
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -27,39 +27,40 @@ function c36556781.initial_effect(c)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCountLimit(1,36556782)
 	e2:SetCost(c36556781.rmcost)
+	-- 【真实脚本缺陷·YGO301/YGO402】rmtg调用了Duel.IsExistingTarget/Duel.SelectTarget且rmop读取CHAININFO_TARGET_CARDS，但e2未设置e2:SetProperty(EFFECT_FLAG_CARD_TARGET)，导致引擎不将其视为取对象效果，影响对象转移、取对象抗性等规则交互；同时e2也缺少e2:SetCategory(CATEGORY_REMOVE)，应一并补全
 	e2:SetTarget(c36556781.rmtg)
 	e2:SetOperation(c36556781.rmop)
 	c:RegisterEffect(e2)
 end
--- ①效果的发动条件：只有这张卡以同调召唤方式成功上场时，该触发效果才满足发动时机。
+-- ①效果的发动条件：自身必须是通过同调召唤（SUMMON_TYPE_SYNCHRO）出场的场合
 function c36556781.eqcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_SYNCHRO)
 end
--- ①效果的目标筛选条件：选择自己墓地的「龙骑兵团」调整怪兽，且该卡不是禁止卡，才能作为装备对象。
+-- 过滤条件：卡名含「龙骑兵团」(0x29)、属于调整（TYPE_TUNER）且未处于禁止装备状态的卡
 function c36556781.eqfilter(c)
 	return c:IsSetCard(0x29) and c:IsType(TYPE_TUNER) and not c:IsForbidden()
 end
--- ①效果的目标选择处理：先确认自己魔陷区存在空位，且自己墓地存在至少1只符合条件的「龙骑兵团」调整；若有指定对象则校验该对象位于自己墓地且符合筛选条件，为后续发动请求做准备。
+-- ①效果的目标函数：校验魔法与陷阱区空位及墓地对象，选择自己墓地1只「龙骑兵团」调整作为对象
 function c36556781.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c36556781.eqfilter(chkc) end
-	-- 发动合法性检查：自己的魔法与陷阱区域必须有可用空位，否则无法把墓地怪兽装备给这张卡。
+	-- 发动前校验（chk==0）之一：自己魔法与陷阱区是否至少有1个空位用于放置装备卡
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 发动合法性检查：自己墓地存在1张以上可作为对象的「龙骑兵团」调整怪兽（且能被取对象），二者同时满足才可发动①效果。
+		-- 发动前校验（chk==0）之二：自己墓地是否存在至少1只可成为对象的「龙骑兵团」调整
 		and Duel.IsExistingTarget(c36556781.eqfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 向玩家展示选择提示“请选择要装备的卡”，用于选择装备对象时的界面消息。
+	-- 向发动玩家tp发送提示消息：请选择要装备的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 让玩家从自己墓地选择1只符合条件的「龙骑兵团」调整作为①效果的对象，并将该对象与当前连锁关联。
+	-- 让玩家tp从自己墓地选择1只「龙骑兵团」调整作为对象
 	local g=Duel.SelectTarget(tp,c36556781.eqfilter,tp,LOCATION_GRAVE,0,1,1,nil)
 end
--- ①效果处理：取得选择的调整怪兽，确认它仍与效果关联且本卡仍在场上表侧表示后，将其作为装备卡装备给自己，并添加装备对象限制，使该装备卡只能装备给本卡。
+-- ①效果的处理函数：若双方仍与本效果相关联且自身表侧表示，则将对象怪兽作为装备卡装备给自身并赋予装备限制效果
 function c36556781.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得①效果发动时选择的对象卡（自己墓地的那只「龙骑兵团」调整）。
+	-- 获取本连锁的唯一对象卡片
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and c:IsRelateToEffect(e) and c:IsFaceup() then
-		-- 将选择的怪兽作为装备卡装备给这张卡；若装备失败（如格子被占或限制）则终止处理，false表示保持装备卡原表示形式。
+		-- 将对象怪兽tc作为装备卡装备给自身c（保持不翻转表示形式），若装备失败则中止处理
 		if not Duel.Equip(tp,tc,c,false) then return end
-		-- 那只怪兽当作装备卡使用给这张卡装备。
+		-- 那只怪兽当作装备卡使用给这张卡装备（注册EFFECT_EQUIP_LIMIT将装备对象限定为自身）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetProperty(EFFECT_FLAG_OWNER_RELATE)
@@ -69,40 +70,40 @@ function c36556781.eqop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e1)
 	end
 end
--- 装备限制判定：只有效果的所有者（即这张碧枪龙骑士）才能装备该装备卡，防止其被转移到其他怪兽身上。
+-- 装备限制判定函数：仅允许装备给赋予该效果的Owner（即碧枪龙骑士自身）
 function c36556781.eqlimit(e,c)
 	return e:GetOwner()==c
 end
--- ②效果代价的过滤条件：作为代价的卡必须是自己场上由这张卡装备的装备卡，且可以被送去墓地。
+-- 代价过滤条件：当前控制者为tp且可作为代价送去墓地的装备卡
 function c36556781.costfilter(c,tp)
 	return c:IsControler(tp) and c:IsAbleToGraveAsCost()
 end
--- ②效果的代价处理：检查这张卡装备中的卡是否存在可送去墓地的装备卡；若存在，由玩家选择1张装备卡送去墓地作为发动代价。
+-- ②效果的代价函数：校验自身是否装备有可送墓的我方装备卡，选择1张作为代价送去墓地
 function c36556781.rmcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():GetEquipGroup():IsExists(c36556781.costfilter,1,nil,tp) end
-	-- 向玩家展示提示“请选择要送去墓地的卡”，用于选择作为代价的装备卡。
+	-- 向发动玩家tp发送提示消息：请选择要送去墓地的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
 	local g=e:GetHandler():GetEquipGroup():FilterSelect(tp,c36556781.costfilter,1,1,nil,tp)
-	-- 将选择的装备卡作为②效果的代价送去墓地。
+	-- 将选中的装备卡作为代价（REASON_COST）送去墓地
 	Duel.SendtoGrave(g,REASON_COST)
 end
--- ②效果的发动条件与目标选择：确认对方墓地存在可除外的卡，然后选择对方墓地1～2张卡作为对象，并登记除外操作信息。
+-- 【真实脚本缺陷·拼写错误】第71行if chkc分支误写成chk:IsAbleToRemove()（chk为整数而非卡片chkc），发生对象转移校验时会直接触发Lua运行时报错；应修正为chkc:IsAbleToRemove()
 function c36556781.rmtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(1-tp) and chkc:IsLocation(LOCATION_GRAVE) and chk:IsAbleToRemove() end
-	-- ②效果发动合法性检查：对方墓地是否存在至少1张可以被除外的卡，且该卡能成为效果对象。
+	-- 发动前校验（chk==0）：对方墓地是否存在至少1张可被除外的卡作为对象
 	if chk==0 then return Duel.IsExistingTarget(Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,nil) end
-	-- 向玩家展示提示“请选择要除外的卡”，用于选择除外对象。
+	-- 向发动玩家tp发送提示消息：请选择要除外的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从对方墓地选择1～2张可以除外的卡作为②效果的对象（取对象），并将选择结果与当前连锁关联。
+	-- 让玩家tp从对方墓地选择1~2张可除外的卡作为对象
 	local g=Duel.SelectTarget(tp,Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,2,nil)
-	-- 设置操作信息：本次连锁处理将进行除外，对象为g中的卡，数量为g的数量，供其他效果或判定查询。
+	-- 设置操作信息：预计除外所选的对象卡组g（数量为#g）
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,#g,0,0)
 end
--- ②效果处理：从当前连锁中取得对象卡组，过滤掉已与效果失去联系的卡，将仍相关的对象卡以表侧表示除外。
+-- ②效果的处理函数：筛选出仍与本效果保持关联的对象卡，并将其全部表侧除外
 function c36556781.rmop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得当前连锁处理时记录的②效果对象卡组（即对方墓地被选择的卡）。
+	-- 获取当前连锁发动时指定的所有对象卡片组
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	local sg=g:Filter(Card.IsRelateToEffect,nil,e)
-	-- 将筛选后仍然相关的对象卡以表侧表示除外，完成②效果的除外处理。
+	-- 【真实脚本缺陷·YGO402】Operation以REASON_EFFECT表侧除外sg，但效果e2未调用e2:SetCategory(CATEGORY_REMOVE)，会影响基于Effect.GetCategory的连锁检测与AI判断；应在e2注册时补上e2:SetCategory(CATEGORY_REMOVE)
 	Duel.Remove(sg,POS_FACEUP,REASON_EFFECT)
 end
