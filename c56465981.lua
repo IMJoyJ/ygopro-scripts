@@ -4,7 +4,7 @@
 -- ①：从卡组把1只「相剑」怪兽加入手卡。自己场上有同调怪兽存在的场合，也能作为代替把1只幻龙族怪兽加入手卡。
 -- ②：这张卡被除外的场合，以自己场上1只「相剑」怪兽或者幻龙族怪兽为对象才能发动。那只怪兽的等级直到回合结束时上升或者下降1星。
 function c56465981.initial_effect(c)
-	-- ①：从卡组把1只「相剑」怪兽加入手卡。自己场上有同调怪兽存在的场合，也能作为代替把1只幻龙族怪兽加入手卡。
+	-- 这个卡名的①②的效果1回合各能使用1次。①：从卡组把1只「相剑」怪兽加入手卡。自己场上有同调怪兽存在的场合，也能作为代替把1只幻龙族怪兽加入手卡。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(56465981,0))
 	e1:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
@@ -25,67 +25,68 @@ function c56465981.initial_effect(c)
 	e2:SetOperation(c56465981.lvop)
 	c:RegisterEffect(e2)
 end
--- 过滤卡组中可以加入手卡的「相剑」怪兽，若满足check条件（场上有同调怪兽）则也可以是幻龙族怪兽
+-- ①效果过滤函数：筛选可加入手卡的「相剑」怪兽；若传入check为true（自己场上有同调怪兽），也可筛选幻龙族怪兽
 function c56465981.thfilter(c,check)
 	return c:IsType(TYPE_MONSTER) and c:IsAbleToHand()
 		and ((check and c:IsRace(RACE_WYRM)) or c:IsSetCard(0x16b))
 end
--- 过滤自己场上表侧表示的同调怪兽
+-- 同调怪兽检测过滤器：筛选表侧表示的同调怪兽
 function c56465981.checkfilter(c)
 	return c:IsType(TYPE_SYNCHRO) and c:IsFaceup()
 end
--- ①号效果的发动准备与合法性检测
+-- ①效果目标检查函数：根据自己场上是否有表侧同调怪兽检查卡组中是否存在可检索怪兽，并设置加手卡操作信息
 function c56465981.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
-		-- 检查自己场上是否存在表侧表示的同调怪兽
+		-- 检查自己怪兽区是否存在表侧表示的同调怪兽
 		local check=Duel.IsExistingMatchingCard(c56465981.checkfilter,tp,LOCATION_MZONE,0,1,nil)
-		-- 检查卡组中是否存在可加入手卡的「相剑」怪兽（若场上有同调怪兽，则也可以是幻龙族怪兽）
+		-- 检查自己卡组中是否存在满足thfilter条件的「相剑」怪兽或（check成立时）幻龙族怪兽
 		return Duel.IsExistingMatchingCard(c56465981.thfilter,tp,LOCATION_DECK,0,1,nil,check)
 	end
-	-- 设置连锁处理的操作信息为：从卡组将1张卡加入手卡
+	-- 设置当前连锁的操作信息：从自己卡组把1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- ①号效果的执行处理
+-- ①效果处理函数：重新判定同调怪兽条件，从卡组选择1只满足条件的怪兽加入手卡并展示
 function c56465981.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上是否存在表侧表示的同调怪兽
+	-- 效果处理时重新检查自己怪兽区是否存在表侧表示的同调怪兽
 	local check=Duel.IsExistingMatchingCard(c56465981.checkfilter,tp,LOCATION_MZONE,0,1,nil)
-	-- 提示玩家选择要加入手牌的卡
+	-- 向自己弹出提示：请选择要加入手牌的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从卡组选择1张满足条件的怪兽卡
+	-- 从自己卡组中选择1只符合条件的「相剑」怪兽或幻龙族怪兽
 	local g=Duel.SelectMatchingCard(tp,c56465981.thfilter,tp,LOCATION_DECK,0,1,1,nil,check)
 	if g:GetCount()>0 then
-		-- 将选择的卡因效果加入手卡
+		-- 将所选的怪兽以效果原因加入自己手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 给对方玩家确认加入手卡的卡
+		-- 将加入手卡的怪兽向对方玩家展示确认
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 过滤场上表侧表示、等级大于0的「相剑」怪兽或幻龙族怪兽
+-- ②效果过滤函数：筛选自己场上表侧表示、具有等级（等级大于0）的「相剑」怪兽或幻龙族怪兽
 function c56465981.lvfilter(c)
 	return (c:IsSetCard(0x16b) or (c:IsType(TYPE_MONSTER) and c:IsRace(RACE_WYRM))) and c:IsFaceup() and c:GetLevel()>0
 end
--- ②号效果的发动准备、合法性检测及选择对象
+-- ②效果目标函数：取自己场上1只符合条件的怪兽为对象（注意chkc校验存在缺失控制者限定的缺陷）
 function c56465981.lvtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【真实脚本缺陷/YGO304】卡文②明确限定「以自己场上1只「相剑」怪兽或者幻龙族怪兽为对象」，chk==0与SelectTarget也均限定单侧tp，但此行chkc校验漏掉了chkc:IsControler(tp)；发生对象转移效果时，引擎可能误判对方场上符合条件的怪兽为合法目标，应改为if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c56465981.lvfilter(chkc) end
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c56465981.lvfilter(chkc) end
-	-- 在效果发动时，检查场上是否存在可作为对象的「相剑」怪兽或幻龙族怪兽
+	-- 发动前检查：确认自己怪兽区存在可成为对象的「相剑」怪兽或幻龙族怪兽
 	if chk==0 then return Duel.IsExistingTarget(c56465981.lvfilter,tp,LOCATION_MZONE,0,1,nil) end
-	-- 提示玩家选择效果的对象
+	-- 向自己弹出提示：请选择效果的对象
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)  --"请选择效果的对象"
-	-- 让玩家选择1只符合条件的怪兽作为效果的对象
+	-- 取自己怪兽区1只符合lvfilter条件的怪兽作为效果对象
 	Duel.SelectTarget(tp,c56465981.lvfilter,tp,LOCATION_MZONE,0,1,1,nil)
 end
--- ②号效果的执行处理
+-- ②效果处理函数：让玩家选择等级上升或下降1星（等级1时仅可选上升），并给对象怪兽附加持续到回合结束时的等级变化效果
 function c56465981.lvop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中被选择的对象怪兽
+	-- 获取当前连锁指定的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		local sel=0
 		local lvl=1
 		if tc:IsLevel(1) then
-			-- 若对象怪兽等级为1，则玩家只能选择“等级上升”选项
+			-- 对象怪兽当前等级为1时，只能选择「等级上升」选项
 			sel=Duel.SelectOption(tp,aux.Stringid(56465981,2))  --"等级上升"
 		else
-			-- 若对象怪兽等级大于1，则让玩家选择“等级上升”或“等级下降”
+			-- 对象怪兽当前等级不为1时，让玩家在「等级上升」和「等级下降」之间选择
 			sel=Duel.SelectOption(tp,aux.Stringid(56465981,2),aux.Stringid(56465981,3))  --"等级上升/等级下降"
 		end
 		if sel==1 then
