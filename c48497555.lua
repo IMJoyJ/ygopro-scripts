@@ -4,8 +4,9 @@
 -- ①：对方场上的已是表侧表示存在的魔法·陷阱卡把那个效果发动时才能发动。那张卡破坏。发动后这张卡不送去墓地，直接盖放。
 -- ②：这张卡被送去墓地的场合，以自己墓地1只「废品」怪兽为对象才能发动。那只怪兽守备表示特殊召唤。
 function c48497555.initial_effect(c)
-	-- ①：对方场上的已是表侧表示存在的魔法·陷阱卡把那个效果发动时才能发动。那张卡破坏。发动后这张卡不送去墓地，直接盖放。
+	-- 这个卡名的①的效果1回合只能使用1次。①：对方场上的已是表侧表示存在的魔法·陷阱卡把那个效果发动时才能发动。那张卡破坏。发动后这张卡不送去墓地，直接盖放。（注：SetCategory误含CATEGORY_NEGATE，详见第8行诊断）
 	local e1=Effect.CreateEffect(c)
+	-- 【真实缺陷 / YGO402】卡文①效果为「那张卡破坏。发动后这张卡不送去墓地，直接盖放」，并不包含「那个发动无效」；activate 中也只执行了 `Duel.Destroy(eg,REASON_EFFECT)`，未调用任何无效函数。此处却声明了 `CATEGORY_NEGATE`（疑似复制无效系陷阱模板残留），属误写/多余分类。影响：可能导致依赖 `CATEGORY_NEGATE` 判定的效果或工具误判此卡为无效发动的效果。正确思路：移除 `CATEGORY_NEGATE`，改为 `e1:SetCategory(CATEGORY_DESTROY+CATEGORY_SSET)`
 	e1:SetCategory(CATEGORY_NEGATE+CATEGORY_DESTROY+CATEGORY_SSET)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_CHAINING)
@@ -14,7 +15,7 @@ function c48497555.initial_effect(c)
 	e1:SetTarget(c48497555.target)
 	e1:SetOperation(c48497555.activate)
 	c:RegisterEffect(e1)
-	-- ②：这张卡被送去墓地的场合，以自己墓地1只「废品」怪兽为对象才能发动。那只怪兽守备表示特殊召唤。
+	-- 这个卡名的②的效果1回合只能使用1次。②：这张卡被送去墓地的场合，以自己墓地1只「废品」怪兽为对象才能发动。那只怪兽守备表示特殊召唤。
 	local e2=Effect.CreateEffect(c)
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -25,58 +26,58 @@ function c48497555.initial_effect(c)
 	e2:SetOperation(c48497555.spop)
 	c:RegisterEffect(e2)
 end
--- 发动条件判定：仅在对方场上的表侧表示的魔法·陷阱卡发动其效果（非该卡作为魔法·陷阱卡的通常发动）时，本卡的发动条件成立。
+-- ①效果的发动条件函数：检查发动效果的卡是否在场上且由对方控制，并且该效果类型为魔法·陷阱的效果发动（不含卡片本身发动）
 function c48497555.condition(e,tp,eg,ep,ev,re,r,rp)
 	local rc=re:GetHandler()
 	return rc:IsOnField() and rc:IsControler(1-tp) and re:IsActiveType(TYPE_SPELL+TYPE_TRAP) and not re:IsHasType(EFFECT_TYPE_ACTIVATE)
 end
--- 发动时的合法性检查：若对方发动的效果的那张魔法·陷阱卡可以被破坏，则满足发动条件，并将破坏对象信息登记为连锁中的那张卡。
+-- ①效果的目标检查函数：检查引发连锁的对方魔法·陷阱卡是否可被破坏，并设置破坏操作信息
 function c48497555.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return re:GetHandler():IsDestructable() end
-	-- 设置连锁操作信息：声明本次效果处理将破坏1张卡，即对方发动效果的那张魔法·陷阱卡（eg），用于其他效果连锁时的判定。
+	-- 设置操作信息：以效果破坏eg中引发连锁的对方魔法·陷阱卡
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,eg,1,0,0)
 end
--- 效果处理：若对方那张魔法·陷阱卡仍与效果关联则将其破坏；之后若本卡仍与效果关联且可变为里侧表示，则错开时点，取消本卡因发动而送去墓地的处理，直接将其变为里侧表示盖放，并触发盖放时点。
+-- ①效果的效果处理函数：若对方魔法·陷阱仍与连锁关联则破坏它，之后中断效果并使这张卡不送墓直接重新盖放
 function c48497555.activate(e,tp,eg,ep,ev,re,r,rp)
 	if re:GetHandler():IsRelateToEffect(re) then
-		-- 以效果破坏对方发动效果的那张魔法·陷阱卡（eg）。
+		-- 以效果破坏eg中的对方魔法·陷阱卡
 		Duel.Destroy(eg,REASON_EFFECT)
 	end
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) and c:IsCanTurnSet() then
-		-- 中断当前效果的连续处理，使接下来的盖放操作与之前的破坏处理分为不同时点，以正确触发时点（避免错过时点）。
+		-- 中断效果处理，使「破坏」与「重新盖放」视为不同时处理
 		Duel.BreakEffect()
 		c:CancelToGrave()
-		-- 将本卡变为里侧表示，即直接盖放到魔法与陷阱区域。
+		-- 将这张卡的表示形式变为里侧表示（盖放）
 		Duel.ChangePosition(c,POS_FACEDOWN)
-		-- 手动触发一次“放置魔法·陷阱卡”的事件时点，让其他卡能够对这次盖放进行响应。
+		-- 手动触发这张卡盖放完成时的EVENT_SSET事件
 		Duel.RaiseEvent(c,EVENT_SSET,e,REASON_EFFECT,tp,tp,0)
 	end
 end
--- 筛选条件：自己墓地的卡名含有「废品」字段、且可以被表侧守备表示特殊召唤的怪兽（同时检查苏生限制）。
+-- ②效果的特殊召唤过滤器：筛选自己墓地中属于「废品」（0x43）字段且可守备表示特殊召唤的怪兽
 function c48497555.spfilter(c,e,tp)
 	return c:IsSetCard(0x43) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_DEFENSE)
 end
--- 特殊召唤效果的目标判定：若是在检查已选对象则要求该卡是自己墓地的「废品」怪兽且可表侧守备特殊召唤；若是在发动合法性检查则要求自己场上有空位且墓地存在至少1只符合条件的对象。
+-- ②效果的对象处理函数：校验转对象时的chkc合法性、确认己方怪兽区有空位且墓地存在符合条件的「废品」怪兽
 function c48497555.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c48497555.spfilter(chkc,e,tp) end
-	-- 发动合法性检查：确认自己场上有可用的主要怪兽区域空格，用于放置特殊召唤的怪兽。
+	-- 检查自己怪兽区是否至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 同时确认自己墓地存在至少1只符合条件的「废品」怪兽，可以作为特殊召唤的对象。
+		-- 并且检查自己墓地是否存在至少1只可守备表示特殊召唤的「废品」怪兽作为对象
 		and Duel.IsExistingTarget(c48497555.spfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 向玩家显示选择提示：请选择要特殊召唤的卡。
+	-- 提示玩家选择要特殊召唤的怪兽
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从自己墓地选择1只符合条件的「废品」怪兽，并将其登记为本次连锁的对象（取对象）。
+	-- 让玩家从自己墓地选择1只「废品」怪兽作为对象
 	local g=Duel.SelectTarget(tp,c48497555.spfilter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 登记操作信息：本次效果将特殊召唤1只怪兽，对象为已选择的g。
+	-- 设置操作信息：将对象怪兽g特殊召唤
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 效果处理：取得对象怪兽，若该对象仍与效果关联，则将其以表侧守备表示特殊召唤到自己场上。
+-- ②效果的效果处理函数：确认对象仍与效果关联后将其以表侧守备表示特殊召唤
 function c48497555.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时的对象怪兽（即发动时选择的那1只墓地「废品」怪兽）。
+	-- 获取发动时指定的墓地对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧守备表示特殊召唤到其持有者（也是使用者tp）的场上；检查召唤条件和苏生限制。
+		-- 将对象怪兽以表侧守备表示特殊召唤到自己怪兽区
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE)
 	end
 end

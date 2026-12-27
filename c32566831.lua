@@ -3,7 +3,7 @@
 -- 「红玉之宝札」在1回合只能发动1张。
 -- ①：从手卡把1只7星「真红眼」怪兽送去墓地才能发动。自己从卡组抽2张。那之后，可以从卡组把1只7星「真红眼」怪兽送去墓地。
 function c32566831.initial_effect(c)
-	-- 「红玉之宝札」在1回合只能发动1张。①：从手卡把1只7星「真红眼」怪兽送去墓地才能发动。自己从卡组抽2张。那之后，可以从卡组把1只7星「真红眼」怪兽送去墓地。
+	-- 「红玉之宝札」在1回合只能发动1张。①：从手卡把1只7星「真红眼」怪兽送去墓地才能发动。自己从卡组抽2张。那之后，可以从卡组把1只7星「真红眼」怪兽送去墓地。（脚本缺陷/YGO402：e1:SetCategory仅设置了CATEGORY_DRAW，遗漏了后段可选堆墓所需的CATEGORY_TOGRAVE）
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DRAW)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -15,48 +15,48 @@ function c32566831.initial_effect(c)
 	e1:SetOperation(c32566831.activate)
 	c:RegisterEffect(e1)
 end
--- 定义代价筛选函数：满足「真红眼」字段、等级为7、且可以作为代价送去墓地的怪兽，用于从手卡选择代价。
+-- 筛选手卡中可作为代价送去墓地的7星「真红眼」怪兽（0x3b为「真红眼」字段）
 function c32566831.cfilter(c)
 	return c:IsSetCard(0x3b) and c:IsLevel(7) and c:IsAbleToGraveAsCost()
 end
--- 代价函数：先检查发动时是否存在可丢弃的代价怪兽；若满足，则从手卡选择1只7星「真红眼」怪兽丢弃作为发动代价。
+-- 效果发动代价处理函数：检查并从手卡把1只7星「真红眼」怪兽送去墓地
 function c32566831.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价合法性检查：自己的手卡中是否存在至少1只满足「真红眼」字段、7星且可作为代价送去墓地的怪兽。
+	-- 检查自己手卡中是否存在至少1只满足条件的7星「真红眼」怪兽可作为代价送去墓地
 	if chk==0 then return Duel.IsExistingMatchingCard(c32566831.cfilter,tp,LOCATION_HAND,0,1,nil) end
-	-- 实际执行代价：从手卡选择1只满足条件的「真红眼」7星怪兽，以代价理由丢弃去墓地。
+	-- 从自己手卡选择1只7星「真红眼」怪兽作为发动代价（REASON_COST）送去墓地
 	Duel.DiscardHand(tp,c32566831.cfilter,1,1,REASON_COST,nil)
 end
--- 目标设定函数：设定效果抽取的对象玩家为自己、抽卡数为2，并登记抽卡分类的操作信息。
+-- 效果发动检测与目标/操作信息设置函数：检查自己能否抽2张卡，并设置抽卡对象玩家与参数
 function c32566831.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动合法性检查：自己当前是否可以进行2张抽卡（不受“不能抽卡”效果影响）。
+	-- 检查自己是否可以通过效果抽2张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,2) end
-	-- 将当前连锁的效果对象玩家设为发动者自身，用于后续抽卡处理。
+	-- 将当前连锁的对象玩家设置为发动者tp（因效果设置了EFFECT_FLAG_PLAYER_TARGET）
 	Duel.SetTargetPlayer(tp)
-	-- 将当前连锁的效果参数设为2，表示这次效果要抽取的卡数为2。
+	-- 将当前连锁的对象参数设置为2（表示抽卡数量）
 	Duel.SetTargetParam(2)
-	-- 登记抽卡的操作信息：分类为抽卡，抽取玩家为tp，预计抽取2张，提供给相关效果检测（如星尘龙等）。
+	-- 设置操作信息：预计自己抽2张卡（CATEGORY_DRAW）
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,2)
 end
--- 定义送墓筛选函数：满足「真红眼」字段、等级为7、且可以送去墓地的怪兽，用于从卡组选择追加送墓的卡。
+-- 筛选卡组中可被效果送去墓地的7星「真红眼」怪兽
 function c32566831.tgfilter(c)
 	return c:IsSetCard(0x3b) and c:IsLevel(7) and c:IsAbleToGrave()
 end
--- 效果处理函数：执行抽2张；若抽卡成功且卡组存在符合条件的「真红眼」7星怪兽，则由玩家选择是否将1只送去墓地。
+-- 效果处理函数：先让对象玩家抽2张卡；若抽卡成功且卡组有7星「真红眼」怪兽，则可任意选择再把其中1只送去墓地
 function c32566831.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 从当前连锁中取得之前设定的对象玩家和参数，即抽卡玩家p和抽卡数量d。
+	-- 从当前连锁信息中取出对象玩家p与对象参数d（抽卡数量）
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
-	-- 让玩家p以效果原因抽d张卡，返回实际抽到的卡数dr。
+	-- 让玩家p以效果（REASON_EFFECT）从卡组抽d张（2张）卡，并记录实际抽卡数量dr
 	local dr=Duel.Draw(p,d,REASON_EFFECT)
-	-- 获取玩家p卡组中所有满足「真红眼」字段、7星且可以送去墓地的怪兽集合。
+	-- 获取玩家p卡组中所有可被效果送去墓地的7星「真红眼」怪兽组成卡片组g
 	local g=Duel.GetMatchingGroup(c32566831.tgfilter,p,LOCATION_DECK,0,nil)
-	-- 仅当实际抽卡数不为0、卡组存在可选怪兽且玩家选择“是”时，才执行追加从卡组送墓的处理。
+	-- 若实际抽到了卡（dr~=0）且卡组仍有符合条件的怪兽，则询问玩家p是否从卡组把1只7星「真红眼」怪兽送去墓地
 	if dr~=0 and g:GetCount()>0 and Duel.SelectYesNo(p,aux.Stringid(32566831,0)) then  --"是否从卡组把1只7星「真红眼」怪兽送去墓地？"
-		-- 中断当前效果处理，使后续的送墓处理与抽卡处理视为不同时处理，避免错过时点。
+		-- 中断效果处理，使之后的堆墓与之前的抽2张视为不同时处理（与官方FAQ一致）
 		Duel.BreakEffect()
-		-- 显示卡片选择提示“请选择要送去墓地的卡”，供玩家从卡组选择要送去墓地的怪兽。
+		-- 向玩家p弹出提示「请选择要送去墓地的卡」
 		Duel.Hint(HINT_SELECTMSG,p,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
 		local sg=g:Select(p,1,1,nil)
-		-- 将玩家选择的怪兽以效果原因送去墓地。
+		-- 将玩家p选中的1只7星「真红眼」怪兽以效果送去墓地（脚本缺陷/YGO402：本行调用了Duel.SendtoGrave，但e1:SetCategory仅写了CATEGORY_DRAW未包含CATEGORY_TOGRAVE，会导致依赖IsHasCategory(CATEGORY_TOGRAVE)的效果判定遗漏；应补全为CATEGORY_DRAW+CATEGORY_TOGRAVE）
 		Duel.SendtoGrave(sg,REASON_EFFECT)
 	end
 end

@@ -11,9 +11,10 @@ function c29253591.initial_effect(c)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
 	e1:SetValue(c29253591.synlimit)
 	c:RegisterEffect(e1)
-	-- ①：把场上的这张卡作为同调素材的场合，可以把这张卡的等级当作4星使用。
+	-- ①：把场上的这张卡作为同调素材的场合，可以把这张卡的等级当作4星使用。（注：第15行e2:SetRange(LOCATION_MZONE)缺少EFFECT_FLAG_SINGLE_RANGE，范围限制不会生效，见id=3说明）
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
+	-- 【脚本缺陷 YGO302】单卡永续效果 e2（EFFECT_TYPE_SINGLE + EFFECT_SYNCHRO_LEVEL）设置了 SetRange(LOCATION_MZONE)，但未设置 EFFECT_FLAG_SINGLE_RANGE。核实 ocgcore（effect.cpp 第64-69、148-153行），EFFECT_TYPE_SINGLE 仅在带有 EFFECT_FLAG_SINGLE_RANGE 时才会检查 in_range、STATUS_EFFECT_ENABLED 与场上表侧表示状态，因此此处 SetRange(LOCATION_MZONE) 实际上完全不会生效，可能偏离卡文「把场上的这张卡作为同调素材的场合」的限定并在非场上或无效状态判定时产生不一致。正确写法：为 e2 添加 e2:SetProperty(EFFECT_FLAG_SINGLE_RANGE)。
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCode(EFFECT_SYNCHRO_LEVEL)
 	e2:SetValue(c29253591.slevel)
@@ -28,30 +29,30 @@ function c29253591.initial_effect(c)
 	e3:SetOperation(c29253591.spop)
 	c:RegisterEffect(e3)
 end
--- 定义限制判定函数：若候选同调素材不是「龙骑兵团」怪兽，则返回 true 使其不能作为同调素材，从而实现非「龙骑兵团」同调召唤不能使用的限制；若素材不存在则返回 false。
+-- 定义同调素材限制值函数：若目标同调怪兽卡名不含「龙骑兵团」(0x29)，则返回true禁止将此卡作为素材
 function c29253591.synlimit(e,c)
 	if not c then return false end
 	return not c:IsSetCard(0x29)
 end
--- 定义同调等级计算函数：返回的数值中，高16位为4，表示作为同调素材时等级当作4星；低16位保留原等级，供其他效果或判定使用。
+-- 定义同调等级调整值函数：将当前等级打包到低16位、替代等级4打包到高16位，使同调召唤时可选择原等级或4星
 function c29253591.slevel(e,c)
-	-- 读取这张卡当前的等级，并经过系统上限保护处理，赋值给变量lv。
+	-- 使用aux.GetCappedLevel获取此卡当前受安全上限约束的等级
 	local lv=aux.GetCappedLevel(e:GetHandler())
 	return (4<<16)+lv
 end
--- 发动效果的目标判定函数：取得效果所属卡c；在发动条件检查（chk==0）时，判断自己场上是否有空位、c是否处于装备状态且能够被特殊召唤，满足才允许发动。
+-- 定义②效果的发动检查：确认自己怪兽区有空位、此卡处于装备状态（GetEquipTarget非空）且可以被特殊召唤
 function c29253591.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 在发动条件检查（chk==0）时，确认自己主要怪兽区存在空格、这张卡有装备对象且能够被特殊召唤，全部满足才返回true以允许发动。
+	-- 检查自己主要/额外怪兽区是否至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and c:GetEquipTarget() and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 效果发动后登记操作信息：向系统宣告即将特殊召唤这张卡，数量为1，供其他卡的效果进行响应或检测。
+	-- 登记当前连锁的特殊召唤操作信息（目标为这张卡自身）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
--- 效果处理函数：若这张卡仍与当前效果保持关联（未因离场等原因失效），则将其特殊召唤；否则不处理。
+-- 定义②效果的处理逻辑：若此卡仍与当前效果关联，则将其表侧表示特殊召唤到自己场上
 function c29253591.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧表示特殊召唤到tp的场上，召唤类型为0，由tp操作，并正常检查召唤条件与苏生限制（nocheck、nolimit均为false）。
+	-- 将这张卡以表侧表示特殊召唤到自己场上
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end

@@ -4,9 +4,9 @@
 -- ①：把自己场上1只怪兽解放才能发动。从卡组把1只「哥布林」怪兽特殊召唤。这个效果特殊召唤的怪兽在这个回合不能攻击。
 -- ②：自己或对方的怪兽的攻击宣言时，把墓地的这张卡除外，把自己场上的「哥布林」超量怪兽的超量素材任意数量取除才能发动。对方场上的全部怪兽的攻击力直到回合结束时下降取除数量×1000。
 local s,id,o=GetID()
--- 创建并注册这张卡的①②两个效果：e1为①效果的魔法卡发动效果（自己场上1只怪兽解放后从卡组特殊召唤「哥布林」怪兽），e2为②效果的墓地诱发效果（攻击宣言时除外自身并取除超量素材，降低对方全场怪兽攻击力）；分别设置各自的发动时机、次数限制、代价、发动条件和处理函数。
+-- 初始化卡片脚本，注册①从卡组特召「哥布林」怪兽的发动效果e1，以及②在攻击宣言时从墓地除外并取除超量素材降低对方全员攻击力的诱发效果e2
 function s.initial_effect(c)
-	-- 这个卡名的①②的效果1回合各能使用1次。①：把自己场上1只怪兽解放才能发动。从卡组把1只「哥布林」怪兽特殊召唤。这个效果特殊召唤的怪兽在这个回合不能攻击。
+	-- 这个卡名的①②的效果1回合各能使用1次。①：把自己场上1只怪兽解放才能发动。从卡组把1只「哥布林」怪兽特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))  --"特殊召唤"
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -17,7 +17,7 @@ function s.initial_effect(c)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
-	-- ②：自己或对方的怪兽的攻击宣言时，把墓地的这张卡除外，把自己场上的「哥布林」超量怪兽的超量素材任意数量取除才能发动。对方场上的全部怪兽的攻击力直到回合结束时下降取除数量×1000。
+	-- 这个卡名的①②的效果1回合各能使用1次。②：自己或对方的怪兽的攻击宣言时，把墓地的这张卡除外，把自己场上的「哥布林」超量怪兽的超量素材任意数量取除才能发动。对方场上的全部怪兽的攻击力直到回合结束时下降取除数量×1000。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))  --"攻击力下降"
 	e2:SetCategory(CATEGORY_ATKCHANGE)
@@ -30,41 +30,41 @@ function s.initial_effect(c)
 	e2:SetOperation(s.atkop)
 	c:RegisterEffect(e2)
 end
--- ①效果的发动代价处理：先检查能否支付（自己场上有可解放的怪兽且解放后仍有空余怪兽区），然后选择1只怪兽解放作为COST。
+-- 定义①效果的发动代价：检查并选择解放自己场上1只解放后能腾出怪兽区空位的怪兽
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 合法性检查：确认自己场上存在至少1只满足解放条件的怪兽（通过costfilter过滤），即是否能够支付解放代价。
+	-- 检查自己场上是否存在至少1只满足s.costfilter的可解放怪兽
 	if chk==0 then return Duel.CheckReleaseGroup(tp,s.costfilter,1,nil,tp) end
-	-- 选择要解放的1只怪兽（使用costfilter过滤，要求解放后自己场上仍有空位）作为发动代价。
+	-- 让玩家从自己场上选择1只满足s.costfilter的怪兽
 	local g=Duel.SelectReleaseGroup(tp,s.costfilter,1,1,nil,tp)
-	-- 将选择的怪兽解放（REASON_COST，作为代价处理）。
+	-- 以代价原因解放所选怪兽
 	Duel.Release(g,REASON_COST)
 end
--- ①效果的解放代价过滤器：检查候选怪兽被解放后，自己场上是否仍有可用的怪兽区域（这是为了确保解放后能够进行后续的特殊召唤）。
+-- 定义解放怪兽的过滤条件：确认解放该怪兽后自己怪兽区至少有1个空位
 function s.costfilter(c,tp)
-	-- 判断解放该怪兽后，自己场上至少还有1个怪兽区可用。
+	-- 检查解放卡片c后自己场上可用怪兽区数量是否大于0
 	return Duel.GetMZoneCount(tp,c)>0
 end
--- ①效果的特殊召唤过滤器：候选卡必须属「哥布林」系列，并且能够被玩家tp以效果形式特殊召唤（不检查召唤条件，不检查苏生限制）。
+-- 定义特召怪兽的过滤条件：卡名含有「哥布林」(0xac)且能以通常条件特殊召唤
 function s.spfilter(c,e,tp)
 	return c:IsSetCard(0xac) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- ①效果发动时的目标选择条件：检查卡组中是否存在至少1只符合spfilter的「哥布林」怪兽，并设置本次特殊召唤的操作信息。
+-- 定义①效果的发动检查与目标信息：检查卡组是否存在可特召的「哥布林」怪兽并登记特殊召唤操作信息
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 合法性检查：确认卡组中存在至少1只可被特殊召唤的「哥布林」怪兽。
+	-- 检查自己卡组是否存在至少1只满足s.spfilter的怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_DECK,0,1,nil,e,tp) end
-	-- 登记操作信息：本次连锁将进行1只怪兽的特殊召唤，特殊召唤来源为卡组。
+	-- 登记当前连锁的特殊召唤操作信息（预计从自己卡组特召1只怪兽）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_DECK)
 end
--- ①效果处理时的实际执行：若能空出怪兽区，则从卡组选择1只符合条件的「哥布林」怪兽特殊召唤；成功召唤后，为该怪兽附加‘这个回合不能攻击’的永续效果（持续到回合结束）。
+-- 定义①效果的处理逻辑：确认怪兽区有空位后从卡组选择1只「哥布林」怪兽特殊召唤，并赋予其这个回合不能攻击的限制
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 如果自己场上没有可用怪兽区，则不能进行特殊召唤，效果处理直接结束。
+	-- 处理时再次检查自己怪兽区是否仍有空位，若无空位则中断处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 显示让玩家选择要特殊召唤的卡片的提示消息。
+	-- 向自己发送选择特殊召唤卡片的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从卡组选择1只满足spfilter条件的「哥布林」怪兽。
+	-- 让玩家从自己卡组选择1只满足s.spfilter的怪兽
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	local tc=g:GetFirst()
-	-- 若选择到了怪兽，则将其以表侧表示特殊召唤（先执行SpecialSummonStep预处理，判断是否成功）。
+	-- 若存在所选怪兽则尝试分步将其表侧表示特殊召唤到自己场上
 	if tc and Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP) then
 		-- 这个效果特殊召唤的怪兽在这个回合不能攻击。
 		local e1=Effect.CreateEffect(e:GetHandler())
@@ -73,41 +73,41 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e1)
 	end
-	-- 完成特殊召唤步骤（Duel.SpecialSummonComplete），结束本次特殊召唤处理并触发相关时点。
+	-- 完成分步特殊召唤流程并触发相关时点
 	Duel.SpecialSummonComplete()
 end
--- ②效果的素材来源怪兽过滤器：自己场上表侧表示的「哥布林」超量怪兽（拥有超量素材）。
+-- 定义己方「哥布林」超量怪兽的过滤条件：表侧表示、卡名含「哥布林」(0xac)且为超量怪兽
 function s.atkfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0xac) and c:IsType(TYPE_XYZ)
 end
--- ②效果的发动代价处理：收集自己场上所有「哥布林」超量怪兽及其所有超量素材；检查存在可取素材且能将墓地这张卡除外；实际除外自身，让玩家选择任意数量的素材送入墓地作为取除代价，记录取除数量；最后为被取除素材的超量怪兽触发取除素材时点。
+-- 定义②效果的发动代价：收集自己场上「哥布林」超量怪兽的全部超量素材，除外墓地的这张卡后选择至少1个素材送墓并记录取除数量，再手动触发去素材事件（但第90行存在漏发全局EVENT_DETACH_MATERIAL的真实缺陷）
 function s.atkcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取自己场上所有满足atkfilter条件的「哥布林」超量怪兽的集合。
+	-- 获取自己场上满足s.atkfilter条件的「哥布林」超量怪兽卡片组
 	local mg=Duel.GetMatchingGroup(s.atkfilter,tp,LOCATION_MZONE,0,nil)
 	local xg=Group.FromCards()
 	local cg=Group.FromCards()
-	-- 遍历这些超量怪兽，逐一收集它们附带的超量素材。
+	-- 遍历自己场上的「哥布林」超量怪兽以收集持有素材的怪兽及素材卡组
 	for tc in aux.Next(mg) do
 		local og=tc:GetOverlayGroup()
 		if og:GetCount()>0 then
 			cg:AddCard(tc)
-			-- 遍历当前超量怪兽的所有超量素材，将其加入总素材集合xg，以便后续选择。
+			-- 遍历当前超量怪兽持有的所有超量素材并加入候选组xg
 			for oc in aux.Next(og) do
 				xg:AddCard(oc)
 			end
 		end
 	end
-	-- 合法性检查：确认存在至少1个可取的超量素材，并且能支付‘把墓地的这张卡除外’的代价。
+	-- 发动检查：确认场上存在可取除的超量素材，且墓地的这张卡可以作为代价除外
 	if chk==0 then return xg:GetCount()>0 and aux.bfgcost(e,tp,eg,ep,ev,re,r,rp,chk) end
-	-- 实际把墓地中的这张卡除外作为发动代价。
+	-- 执行aux.bfgcost，将墓地的这张卡以代价原因表侧表示除外
 	aux.bfgcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 让玩家从所有可选超量素材中任意选择1至全部数量的素材（任意数量），作为本次取除的素材。
+	-- 让玩家从候选超量素材组xg中任意选择1张以上要取除的素材
 	local sg=xg:FilterSelect(tp,aux.TRUE,1,xg:GetCount(),nil)
 	local tg=Group.CreateGroup()
-	-- 遍历之前记录的所有拥有素材的超量怪兽（cg），用于确定哪些怪兽实际被取除了素材。
+	-- 遍历持有素材的「哥布林」超量怪兽以找出本次被取除素材的怪兽
 	for tc in aux.Next(cg) do
 		local vg=tc:GetOverlayGroup()
-		-- 遍历玩家已选择的素材，判断是否属于当前怪兽的超量素材。
+		-- 遍历玩家选择要取除的素材卡，判断其是否属于当前超量怪兽
 		for c in aux.Next(sg) do
 			if vg:IsContains(c) then
 				tg:AddCard(tc)
@@ -115,26 +115,26 @@ function s.atkcost(e,tp,eg,ep,ev,re,r,rp,chk)
 			end
 		end
 	end
-	-- 将选中的超量素材送入墓地（即取除超量素材），并记录实际送入的素材数量。
+	-- 将选中的超量素材以代价原因送去墓地，并记录实际送墓数量
 	local at=Duel.SendtoGrave(sg,REASON_COST)
-	-- 遍历所有被取除了素材的超量怪兽（tg），逐一触发它们相关的取除素材时点。
+	-- 遍历本次被取除过素材的「哥布林」超量怪兽，逐一触发去素材单体事件
 	for tc in aux.Next(tg) do
-		-- 为每只被取除素材的超量怪兽触发EVENT_DETACH_MATERIAL事件，使依赖取除素材的诱发效果能够正确发动。
+		-- 【脚本缺陷 YGO365】手动补发单体事件 Duel.RaiseSingleEvent(tc,EVENT_DETACH_MATERIAL,e,0,0,0,0)，但缺少配套的全局事件 Duel.RaiseEvent(tg,EVENT_DETACH_MATERIAL,...)；ocgcore 正规去素材流程（operations.cpp）会在 GLOBALFLAG_DETACH_EVENT 下同时触发单体事件和全局事件，漏发全局事件会导致监听全局去除超量素材时点的其他效果无法触发，且原因/玩家参数均被写死为0。正确思路：在循环后补充 Duel.RaiseEvent(tg,EVENT_DETACH_MATERIAL,e,REASON_COST,tp,0,0) 并完善参数。
 		Duel.RaiseSingleEvent(tc,EVENT_DETACH_MATERIAL,e,0,0,0,0)
 	end
 	e:SetLabel(at)
 end
--- ②效果的发动条件函数：在攻击宣言时，确认对方场上有表侧表示怪兽存在（用于后续降低其攻击力）。
+-- 定义②效果的发动检查：确认对方场上存在表侧表示怪兽
 function s.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 合法性检查：确认对方场上有至少1只表侧表示怪兽。
+	-- 检查对方场上是否存在至少1只表侧表示怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsFaceup,tp,0,LOCATION_MZONE,1,nil) end
 end
--- ②效果处理时的实际执行：根据cost阶段记录在e上的取除素材数量，将对方场上全部表侧表示怪兽的攻击力下降（数量×1000），直到回合结束。
+-- 定义②效果的处理逻辑：按记录的取除素材数量×1000，使对方场上全部表侧表示怪兽的攻击力直到回合结束时下降
 function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local atk=e:GetLabel()*1000
-	-- 获取对方场上所有表侧表示怪兽的集合。
+	-- 获取对方场上所有表侧表示怪兽卡片组
 	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
-	-- 遍历对方场上的表侧表示怪兽，逐只附加攻击力下降效果。
+	-- 遍历对方场上所有表侧表示怪兽并逐一施加下降攻击力的效果
 	for tc in aux.Next(g) do
 		-- 对方场上的全部怪兽的攻击力直到回合结束时下降取除数量×1000。
 		local e1=Effect.CreateEffect(e:GetHandler())

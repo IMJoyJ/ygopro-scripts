@@ -3,7 +3,7 @@
 -- 这个卡名在规则上也当作「转生炎兽」卡使用。这个卡名的卡在1回合只能发动1张，这张卡发动的回合，自己不是炎属性怪兽不能召唤·特殊召唤。
 -- ①：对方场上的卡数量比自己场上的卡多的场合，以对方场上1只连接怪兽为对象才能发动。自己抽出那只怪兽的连接标记的数量。
 function c46898368.initial_effect(c)
-	-- 这个卡名在规则上也当作「转生炎兽」卡使用。这个卡名的卡在1回合只能发动1张，这张卡发动的回合，自己不是炎属性怪兽不能召唤·特殊召唤。①：对方场上的卡数量比自己场上的卡多的场合，以对方场上1只连接怪兽为对象才能发动。自己抽出那只怪兽的连接标记的数量。
+	-- 这个卡名的卡在1回合只能发动1张。①：对方场上的卡数量比自己场上的卡多的场合，以对方场上1只连接怪兽为对象才能发动。自己抽出那只怪兽的连接标记的数量。
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DRAW)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -15,27 +15,27 @@ function c46898368.initial_effect(c)
 	e1:SetTarget(c46898368.target)
 	e1:SetOperation(c46898368.activate)
 	c:RegisterEffect(e1)
-	-- 为这张卡注册一个自定义活动计数器（代号46898368），统计玩家进行“召唤”操作后不符合过滤器的次数，用于后续自肃检测。
+	-- 注册召唤类型的自定义活动计数器（代号46898368），配合c46898368.counterfilter记录本回合是否召唤过非炎属性怪兽
 	Duel.AddCustomActivityCounter(46898368,ACTIVITY_SUMMON,c46898368.counterfilter)
-	-- 为这张卡注册一个自定义活动计数器（代号46898368），统计玩家进行“特殊召唤”操作后不符合过滤器的次数，用于后续自肃检测。
+	-- 注册特殊召唤类型的自定义活动计数器（代号46898368），配合c46898368.counterfilter记录本回合是否特殊召唤过非炎属性怪兽；【诊断确认-YGO346】因counterfilter未校验c:IsFaceup()且ocgcore的card::get_attribute()不检查里侧表示，里侧特召的炎属性怪兽不会被计入违规，建议补充c:IsFaceup()
 	Duel.AddCustomActivityCounter(46898368,ACTIVITY_SPSUMMON,c46898368.counterfilter)
 end
--- 计数器过滤器：判断一只怪兽是否为炎属性；若为炎属性则返回true，不会被计数；若非炎属性则返回false，会使对应召唤/特殊召唤计数增加。
+-- 自定义活动计数器过滤函数：返回怪兽是否为炎属性；【脚本缺陷-YGO346】缺少and c:IsFaceup()，导致里侧守备表示特召的炎属性怪兽（规则上不具备公开属性）也返回true而漏计，使玩家在错误情况下仍可发动本卡
 function c46898368.counterfilter(c)
 	return c:IsAttribute(ATTRIBUTE_FIRE)
 end
--- 效果发动条件判断函数：仅在满足规则条件时才允许发动。
+-- 效果发动条件函数：检查对方场上的卡数量是否多于自己场上的卡数量
 function c46898368.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 返回对方场上的卡数量是否多于我方场上的卡数量，即对方场上的卡数>自己场上的卡数。
+	-- 对比双方场上（怪兽区+魔法陷阱区）的卡片总数，判断对方场上是否比自己场上更多
 	return Duel.GetFieldGroupCount(tp,0,LOCATION_ONFIELD)>Duel.GetFieldGroupCount(tp,LOCATION_ONFIELD,0)
 end
--- 效果发动cost函数：检查本回合是否没有进行过非炎属性怪兽的召唤/特殊召唤，若满足则支付cost并设置本回合的召唤/特殊召唤自肃效果。
+-- 发动代价函数：检查本回合是否未召唤·特殊召唤过非炎属性怪兽，并施加本回合的炎属性召唤·特召誓约限制
 function c46898368.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在cost检查阶段确认本回合自定义召唤计数为0，即本回合尚未召唤过非炎属性怪兽。
+	-- 发动前检查本回合召唤计数器（非炎属性）是否为0
 	if chk==0 then return Duel.GetCustomActivityCount(46898368,tp,ACTIVITY_SUMMON)==0
-		-- 同时确认本回合自定义特殊召唤计数也为0，即本回合尚未特殊召唤过非炎属性怪兽；二者都满足时cost才合法。
+		-- 同时检查本回合特殊召唤计数器（非炎属性）是否为0
 		and Duel.GetCustomActivityCount(46898368,tp,ACTIVITY_SPSUMMON)==0 end
-	-- 这个卡名在规则上也当作「转生炎兽」卡使用。这个卡名的卡在1回合只能发动1张，这张卡发动的回合，自己不是炎属性怪兽不能召唤·特殊召唤。①：对方场上的卡数量比自己场上的卡多的场合，以对方场上1只连接怪兽为对象才能发动。自己抽出那只怪兽的连接标记的数量。
+	-- 这张卡发动的回合，自己不是炎属性怪兽不能召唤·特殊召唤。
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
@@ -43,47 +43,47 @@ function c46898368.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	e1:SetTargetRange(1,0)
 	e1:SetTarget(c46898368.splimit)
-	-- 将“不能召唤非炎属性怪兽”的永续效果注册给当前玩家tp，使其在本回合生效。
+	-- 向己方玩家tp注册e1（本回合不能召唤非炎属性怪兽的誓约效果）
 	Duel.RegisterEffect(e1,tp)
 	local e2=e1:Clone()
 	e2:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
-	-- 将“不能特殊召唤非炎属性怪兽”的永续效果注册给当前玩家tp，使其在本回合生效。
+	-- 向己方玩家tp注册e2（本回合不能特殊召唤非炎属性怪兽的誓约效果）
 	Duel.RegisterEffect(e2,tp)
 end
--- 自肃限制函数：若怪兽不是炎属性，则返回true，表示该怪兽不能进行召唤/特殊召唤。
+-- 誓约限制目标过滤函数：返回非炎属性怪兽（true表示禁止召唤/特殊召唤）
 function c46898368.splimit(e,c)
 	return not c:IsAttribute(ATTRIBUTE_FIRE)
 end
--- 取对象时的过滤器函数：筛选出符合条件的对象卡，作为效果的对象候补。
+-- 对象过滤函数：检查对方怪兽是否是表侧表示的连接怪兽，且己方可以抽出等于其连接标记数量的卡
 function c46898368.filter(c,tp)
-	-- 对象卡需同时满足：表侧表示、是连接怪兽、并且玩家tp可以抽取该怪兽连接标记数量的卡。
+	-- 同时判断表侧表示、属于连接怪兽、以及玩家tp能否按其连接标记数抽卡
 	return c:IsFaceup() and c:IsType(TYPE_LINK) and Duel.IsPlayerCanDraw(tp,c:GetLink())
 end
--- 效果发动时的目标选择处理函数：选择对方场上的1只连接怪兽作为对象，并记录抽卡玩家与抽卡数量。
+-- 取对象及操作信息设置函数：验证/选择对方场上1只符合条件的连接怪兽为对象，并记录抽卡玩家与预计抽卡数量
 function c46898368.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and c46898368.filter(chkc,tp) end
-	-- 在目标选择检查阶段确认对方场上存在至少1只符合filter条件的连接怪兽，可以作为效果对象。
+	-- 发动前检查对方怪兽区是否存在至少1只可作为对象的连接怪兽（且己方能按其连接数抽卡）
 	if chk==0 then return Duel.IsExistingTarget(c46898368.filter,tp,0,LOCATION_MZONE,1,nil,tp) end
-	-- 给玩家tp显示“请选择效果的对象”的卡片选择提示。
+	-- 向玩家tp发送选择对象提示信息（"请选择效果的对象"）
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)  --"请选择效果的对象"
-	-- 让玩家tp从对方场上选择1只符合filter条件的连接怪兽，并将其设为当前连锁的效果对象。
+	-- 让玩家tp选择对方怪兽区1只符合c46898368.filter的连接怪兽作为效果对象
 	local g=Duel.SelectTarget(tp,c46898368.filter,tp,0,LOCATION_MZONE,1,1,nil,tp)
 	local lk=g:GetFirst():GetLink()
-	-- 将当前连锁的对象玩家设置为tp，即抽卡玩家是发动者自己。
+	-- 将当前连锁的对象玩家设置为己方tp
 	Duel.SetTargetPlayer(tp)
-	-- 将当前连锁的对象参数设置为所选怪兽的连接标记数量lk，用于决定抽卡张数。
+	-- 将当前连锁的对象参数设置为所选连接怪兽的连接标记数lk
 	Duel.SetTargetParam(lk)
-	-- 设置本次操作信息：为抽卡效果，预计使玩家tp抽lk张卡，供其他效果或规则检测使用。
+	-- 设置当前连锁的抽卡操作信息（玩家tp预计抽lk张卡）
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,lk)
 end
--- 效果处理函数：若对象卡仍与效果关联，则让对象玩家根据那只怪兽的连接标记数量抽卡。
+-- 效果处理函数：确认对象怪兽仍与效果有关联后，让对象玩家抽出等于该怪兽连接标记数量的卡
 function c46898368.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果处理时的第一张对象卡，即被选择的那只连接怪兽。
+	-- 获取当前连锁指定的对象连接怪兽tc
 	local tc=Duel.GetFirstTarget()
 	if not tc:IsRelateToEffect(e) then return end
-	-- 从当前连锁信息中取得对象玩家（即抽卡玩家，通常是发动者tp）。
+	-- 从当前连锁信息中取出对象玩家p
 	local p=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER)
 	local d=tc:GetLink()
-	-- 执行抽卡：让玩家p以效果原因抽d张卡。
+	-- 让玩家p因效果原因抽d张卡（d为对象怪兽的连接标记数）
 	Duel.Draw(p,d,REASON_EFFECT)
 end

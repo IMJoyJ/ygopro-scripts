@@ -2,7 +2,7 @@
 -- 效果：
 -- 从自己墓地里除外至多2张魔法卡。以此效果每除外1张卡，这张卡的攻击力就上升300点直到对方回合结束。此效果1回合只能使用1次。
 function c47829960.initial_effect(c)
-	-- 从自己墓地里除外至多2张魔法卡。以此效果每除外1张卡，这张卡的攻击力就上升300点直到对方回合结束。此效果1回合只能使用1次。
+	-- 从自己墓地里除外至多2张魔法卡。以此效果每除外1张卡，这张卡的攻击力就上升300点直到对方回合结束。此效果1回合只能使用1次。（【静态诊断/真实缺陷 YGO402】：e1 的 SetCategory 仅写了 CATEGORY_ATKCHANGE，遗漏了实际包含的除外效果分类 CATEGORY_REMOVE，应改为 CATEGORY_ATKCHANGE+CATEGORY_REMOVE。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(47829960,0))  --"攻击上升"
 	e1:SetCategory(CATEGORY_ATKCHANGE)
@@ -13,25 +13,25 @@ function c47829960.initial_effect(c)
 	e1:SetOperation(c47829960.operation)
 	c:RegisterEffect(e1)
 end
--- 过滤条件：用于选择自己墓地中“是魔法卡且能够被除外”的卡片。
+-- 筛选函数：判定卡片是否为魔法卡且可以被除外
 function c47829960.filter(c)
 	return c:IsType(TYPE_SPELL) and c:IsAbleToRemove()
 end
--- 发动阶段的目标判定：检查自己墓地是否存在至少1张满足过滤条件的魔法卡，若存在则允许发动，并登记效果信息（除外分类，对象为自己墓地，预计1张）。实际除外数量由效果处理时的选择决定（1~2张）。
+-- 对象处理函数：检查自己墓地是否存在至少1张可除外的魔法卡，并登记除外操作信息
 function c47829960.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时点判定：若自己墓地不存在至少1张可除外的魔法卡，则效果不能发动（chk==0时返回false）。
+	-- 发动条件检测：检查自己墓地是否存在至少1张满足条件的可除外魔法卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c47829960.filter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 将本次连锁的操作信息登记为“除外”分类，目标为自己墓地的卡，登记数量为1，供其他卡牌效果（如星尘龙等）的发动判定使用。
+	-- 设置连锁操作信息：登记将自己墓地1张卡除外（CATEGORY_REMOVE）
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,1,tp,LOCATION_GRAVE)
 end
--- 效果处理：从自己墓地选择1~2张不受王家长眠之谷影响的魔法卡并除外；若除外成功且此卡仍表侧表示且与效果关联，则此卡的攻击力上升除外数量×300点，持续到对方回合结束。
+-- 效果处理函数：从自己墓地选择1至2张受王谷过滤的魔法卡除外，并按实际除外数量为自身施加持续到对方回合结束的攻击力上升效果
 function c47829960.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 给玩家tp显示选择卡片的提示消息，内容为“请选择要除外的卡”。
+	-- 向发动方发送选择要除外卡片的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从自己墓地选择1~2张满足过滤条件（魔法卡、可除外、且不受王家长眠之谷影响）的卡。
+	-- 让发动方从自己墓地选择1至2张满足条件且不被王家长眠之谷禁止除外的魔法卡
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c47829960.filter),tp,LOCATION_GRAVE,0,1,2,nil)
 	if #g>0 then
-		-- 将选中的卡以表侧表示除外（因为效果除外），返回实际被除外的数量，用于计算攻击力上升值。
+		-- 【静态诊断/真实缺陷 YGO402】：以效果原因将所选魔法卡表侧除外并返回实际除外数量。但所属效果 e1 的 SetCategory 未包含 CATEGORY_REMOVE（仅写了 CATEGORY_ATKCHANGE），与 target 中的 SetOperationInfo(0,CATEGORY_REMOVE,...) 及此处的 Duel.Remove 不一致，会导致依赖 Effect.GetCategory 检测除外分类的效果无法正确识别，应补写 CATEGORY_REMOVE。
 		local count=Duel.Remove(g,POS_FACEUP,REASON_EFFECT)
 		local c=e:GetHandler()
 		if count>0 and c:IsFaceup() and c:IsRelateToEffect(e) then

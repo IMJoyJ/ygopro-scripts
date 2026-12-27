@@ -11,10 +11,11 @@ function c38173725.initial_effect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetProperty(EFFECT_FLAG_UNCOPYABLE)
 	e1:SetCode(EFFECT_SUMMON_PROC)
+	-- 设置e1的作用区域为手卡。【静态误报/引擎合法惯用法说明】ocgcore的effect::is_available()仅在设置了EFFECT_FLAG_SINGLE_RANGE时才检查SetRange，因此该行范围限制确实不生效；但EFFECT_SUMMON_PROC是召唤规则效果，通常只在手卡通常召唤流程中被filter_effect/check_summon_procedure判定，此处无需也应避免随意添加EFFECT_FLAG_SINGLE_RANGE（否则会额外触发STATUS_EFFECT_ENABLED等状态检查）。
 	e1:SetRange(LOCATION_HAND)
 	e1:SetCondition(c38173725.ntcon)
 	c:RegisterEffect(e1)
-	-- 这个卡名的②的效果1回合只能使用1次。②：这张卡召唤·特殊召唤成功的场合，以自己墓地1只8星以下的机械族怪兽为对象才能发动。那只怪兽守备表示特殊召唤。这个效果特殊召唤的怪兽的等级变成9星，效果无效化。
+	-- ②：这张卡召唤·特殊召唤成功的场合，以自己墓地1只8星以下的机械族怪兽为对象才能发动。那只怪兽守备表示特殊召唤。这个效果特殊召唤的怪兽的等级变成9星，效果无效化。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(38173725,1))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -38,54 +39,54 @@ function c38173725.initial_effect(c)
 	e4:SetTarget(c38173725.splimit)
 	c:RegisterEffect(e4)
 end
--- 无解放召唤规则效果的条件判定：c==nil时不额外限制（交由系统判断）；实际召唤要求最低解放数minc为0（不解放），此卡等级不低于5星，自己场上没有怪兽，且自己主要怪兽区有空位。
+-- e1的召唤规则条件函数：允许在自己场上没有怪兽时不用解放通常召唤这张卡。
 function c38173725.ntcon(e,c,minc)
 	if c==nil then return true end
 	return minc==0 and c:IsLevelAbove(5)
-		-- 检查自己主要怪兽区不存在任何怪兽，满足“自己场上没有怪兽”的条件。
+		-- 检查自己怪兽区域的卡片数量是否为0。
 		and Duel.GetFieldGroupCount(c:GetControler(),LOCATION_MZONE,0)==0
-		-- 检查自己主要怪兽区有可用的空格，确保这张卡可以不解放召唤到场上。
+		-- 检查自己怪兽区域是否有可用的空格。
 		and Duel.GetLocationCount(c:GetControler(),LOCATION_MZONE)>0
 end
--- 筛选可特殊召唤的对象：等级8以下、机械族，且可以通过本效果由当前玩家以表侧守备表示特殊召唤（同时满足苏生限制等条件）。
+-- e2的苏生对象过滤函数：筛选等级8以下、机械族且能被守备表示特殊召唤的怪兽。
 function c38173725.spfilter(c,e,tp)
 	return c:IsLevelBelow(8) and c:IsRace(RACE_MACHINE) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_DEFENSE)
 end
--- 取对象效果的目标判定：连锁处理时确认对象仍是自己墓地的满足筛选条件的机械族怪兽；发动时确认自己主要怪兽区有空位，并且墓地存在至少1只这样的怪兽可作为对象。
+-- e2的目标函数：检查空格与对象并从自己墓地选择1只符合条件的怪兽作为对象。
 function c38173725.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c38173725.spfilter(chkc,e,tp) end
-	-- 发动条件之一：自己主要怪兽区有空格，才能把对象怪兽特殊召唤到场上。
+	-- 发动检查：确认自己怪兽区域存在可用的空格。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 发动条件之二：自己墓地存在至少1只满足spfilter筛选条件、且能被本效果取为对象的机械族怪兽。
+		-- 发动检查：确认自己墓地存在至少1只符合条件的取对象目标怪兽。
 		and Duel.IsExistingTarget(c38173725.spfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 向玩家显示选择提示：请选择要特殊召唤的卡。
+	-- 向自己发送选择特殊召唤卡片的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从自己墓地的筛选结果中选择1只机械族怪兽，并设为这个取对象效果的对象。
+	-- 让自己从自己墓地选择1只符合条件的怪兽作为效果对象。
 	local g=Duel.SelectTarget(tp,c38173725.spfilter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 将当前连锁的操作信息登记为：特殊召唤已选定的1只怪兽，供效果处理及后续判定使用。
+	-- 登记当前连锁将要特殊召唤该对象怪兽的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 效果处理：取得对象怪兽；若对象仍与效果关联且可以特殊召唤，则先以表侧守备表示执行特殊召唤步骤；随后让该怪兽的效果无效化、等级变成9星，最后调用SpecialSummonComplete完成特殊召唤并触发召唤成功时点。
+-- e2的处理函数：将对象怪兽守备表示特殊召唤，并赋予其效果无效化与等级变为9星的效果。
 function c38173725.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得当前连锁中本效果登记的对象卡（此前从墓地选择的机械族怪兽）。
+	-- 获取当前连锁指定的苏生对象怪兽。
 	local tc=Duel.GetFirstTarget()
-	-- 确认对象卡仍与这个效果有联系，并且能够被当前玩家以表侧守备表示特殊召唤；成立则执行该怪兽的特殊召唤步骤。
+	-- 若对象怪兽仍与效果关联，则将其表侧守备表示特殊召唤（分步处理）。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE) then
-		-- 效果无效化。
+		-- 无效该怪兽的效果（EFFECT_DISABLE，离场或变为里侧时重置）。
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_DISABLE)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e1)
-		-- 效果无效化。
+		-- 无效该怪兽已发动的效果（EFFECT_DISABLE_EFFECT，离场或变为里侧时重置）。
 		local e2=Effect.CreateEffect(c)
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_DISABLE_EFFECT)
 		e2:SetValue(RESET_TURN_SET)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e2)
-		-- 这个效果特殊召唤的怪兽的等级变成9星。
+		-- 将该怪兽的等级变更为9星（离场或变为里侧时重置）。
 		local e3=Effect.CreateEffect(c)
 		e3:SetType(EFFECT_TYPE_SINGLE)
 		e3:SetCode(EFFECT_CHANGE_LEVEL)
@@ -93,10 +94,10 @@ function c38173725.spop(e,tp,eg,ep,ev,re,r,rp)
 		e3:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e3)
 	end
-	-- 结束分批特殊召唤处理，使前面SpecialSummonStep的怪兽正式特殊召唤成功，并触发召唤成功时的各类时点。
+	-- 结束分步特殊召唤流程并正式完成特殊召唤结算。
 	Duel.SpecialSummonComplete()
 end
--- 自肃限制的判定函数：被特殊召唤的怪兽位于额外卡组，且不是机械族超量怪兽时返回真，即禁止这次特殊召唤；自己从额外卡组只能特殊召唤机械族超量怪兽。
+-- e4的特殊召唤限制目标函数：禁止从额外卡组特殊召唤机械族超量怪兽以外的怪兽。
 function c38173725.splimit(e,c,sump,sumtype,sumpos,targetp,se)
 	return c:IsLocation(LOCATION_EXTRA) and not (c:IsRace(RACE_MACHINE) and c:IsType(TYPE_XYZ))
 end

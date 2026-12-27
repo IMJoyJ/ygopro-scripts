@@ -11,19 +11,19 @@ function c24268052.initial_effect(c)
 	e1:SetOperation(c24268052.operation)
 	c:RegisterEffect(e1)
 end
--- 该效果的发动条件：仅在对方回合的战斗伤害计算时且自己将受到战斗伤害的场合才能发动。
+-- 发动条件：确认当前为对方回合且本次战斗中自己预计受到的战斗伤害大于0
 function c24268052.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 当前回合玩家不是自己（即对方回合），并且自己本次战斗受到的战斗伤害数值大于0，两者同时满足时条件成立。
+	-- 检查当前回合玩家不是自己且自己本次战斗受到的伤害大于0
 	return Duel.GetTurnPlayer()~=tp and Duel.GetBattleDamage(tp)>0
 end
--- 发动时的处理函数：进行可发动性检查（自己能否抽1张卡），并登记抽卡的操作信息；本效果不取对象。
+-- 效果的目标检查与操作信息设置：确认自己可以抽1张卡，并无条件声明抽1张卡的 CATEGORY_DRAW 操作信息
 function c24268052.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 若为发动时的检查（chk==0），则返回自己能否抽1张卡，作为能否发动该效果的条件。
+	-- 发动条件检查：确认自己可以效果抽1张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end
-	-- 设置操作信息，将本次连锁的效果分类标记为抽卡（CATEGORY_DRAW），表示处理时自己将抽1张卡。
+	-- [脚本缺陷/YGO316] 此处顶层无条件声明了 CATEGORY_DRAW 操作信息，但效果 e1 完全省略了 SetCategory（应补充 e1:SetCategory(CATEGORY_DRAW)），会导致依赖 Effect.IsHasCategory(CATEGORY_DRAW) 的连锁检测或 AI 判定漏判。
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- 效果处理函数：先给本方玩家附加一个避免战斗伤害的领域效果（使那次对自己的战斗伤害变为0），然后自己抽1张卡。
+-- 效果的处理：注册持续至伤害步骤结束的玩家持续效果使那次战斗对自己的战斗伤害变成0，然后从自己卡组抽1张卡
 function c24268052.operation(e,tp,eg,ep,ev,re,r,rp)
 	-- 那次战斗发生的对自己的战斗伤害变成0，从自己卡组抽1张卡。
 	local e1=Effect.CreateEffect(e:GetHandler())
@@ -32,8 +32,8 @@ function c24268052.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
 	e1:SetTargetRange(1,0)
 	e1:SetReset(RESET_PHASE+PHASE_DAMAGE)
-	-- 将避免战斗伤害的效果注册到本方玩家，使该玩家在本次伤害步骤中不受战斗伤害。
+	-- 将回避战斗伤害的玩家持续效果 e1 注册给玩家 tp（持续至本次伤害步骤结束）
 	Duel.RegisterEffect(e1,tp)
-	-- 以效果原因让本方玩家抽1张卡。
+	-- 让玩家 tp 以效果原因（REASON_EFFECT）从自己卡组抽1张卡
 	Duel.Draw(tp,1,REASON_EFFECT)
 end

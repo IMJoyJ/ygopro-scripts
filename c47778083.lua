@@ -2,7 +2,7 @@
 -- 效果：
 -- 丢弃1张手卡。双方从对方墓地选择1只4星以下的怪兽在自己场上特殊召唤。这个效果特殊召唤的怪兽在下个回合的结束阶段时破坏。
 function c47778083.initial_effect(c)
-	-- 丢弃1张手卡。双方从对方墓地选择1只4星以下的怪兽在自己场上特殊召唤。
+	-- 丢弃1张手卡。双方从对方墓地选择1只4星以下的怪兽在自己场上特殊召唤。这个效果特殊召唤的怪兽在下个回合的结束阶段时破坏。（【静态诊断/真实缺陷 YGO316】：e1 的 SetCategory 仅写了 CATEGORY_SPECIAL_SUMMON，遗漏了效果丢弃手卡对应的 CATEGORY_HANDES；且延时破坏全局效果 e1 的 SetReset 误含无效的 RESET_EVENT+RESETS_STANDARD。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -12,58 +12,58 @@ function c47778083.initial_effect(c)
 	e1:SetOperation(c47778083.operation)
 	c:RegisterEffect(e1)
 end
--- 判断卡片是否满足条件：4星以下且能够被效果特殊召唤。
+-- 筛选函数：判定卡片是否为4星以下且能以效果特殊召唤到指定玩家场上的怪兽
 function c47778083.filter(c,e,tp)
 	return c:IsLevelBelow(4) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 发动时的目标选择函数：检查发动条件，并让双方玩家各选择对方墓地1只可特殊召唤的4星以下怪兽作为对象。
+-- 发动前检查与取对象函数：校验手卡数及双方对方墓地是否存在可特召目标与双方怪兽区空位，并让双方按当前回合玩家优先顺序各选1只对象
 function c47778083.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return false end
 	if chk==0 then
-		-- 检查自己手牌数量不为0，确保有手卡可以丢弃作为发动代价。
+		-- 检查发动方手卡数量是否不为0
 		return Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)~=0
-			-- 检查自己的对方墓地存在至少1只满足条件的4星以下怪兽，可供自己选择为特殊召唤对象。
+			-- 检查对方墓地是否存在至少1只满足条件的4星以下怪兽可作为发动方的特召对象
 			and Duel.IsExistingTarget(c47778083.filter,tp,0,LOCATION_GRAVE,1,nil,e,tp)
-			-- 检查自己的主要怪兽区有空位，可以特殊召唤怪兽到自己场上。
+			-- 检查发动方主怪兽区是否有至少1个空位
 			and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-			-- 检查对方的对方墓地存在至少1只满足条件的4星以下怪兽，可供对方选择为特殊召唤对象。
+			-- 检查发动方墓地是否存在至少1只满足条件的4星以下怪兽可作为对方的特召对象
 			and Duel.IsExistingTarget(c47778083.filter,1-tp,0,LOCATION_GRAVE,1,nil,e,1-tp)
-			-- 检查对方的主要怪兽区有空位，可以特殊召唤怪兽到对方场上。
+			-- 检查对方主怪兽区是否有至少1个空位
 			and Duel.GetLocationCount(1-tp,LOCATION_MZONE,1-tp)>0
 	end
 	local tg=Group.CreateGroup()
-	-- 依次遍历当前回合玩家和对方玩家，让双方各自选择要特殊召唤的怪兽。
+	-- 按当前回合玩家优先、对方玩家在后的顺序依次遍历双方玩家
 	for p in aux.TurnPlayers() do
-		-- 提示当前玩家选择要特殊召唤的卡片。
+		-- 向当前玩家发送选择要特殊召唤卡片的提示信息
 		Duel.Hint(HINT_SELECTMSG,p,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-		-- 让玩家p从对方墓地选择1张满足条件的怪兽卡，并设为这张卡的效果对象。
+		-- 让当前玩家从对方墓地选择1只满足条件的4星以下怪兽作为本连锁的对象
 		local g=Duel.SelectTarget(p,c47778083.filter,p,0,LOCATION_GRAVE,1,1,nil,e,p)
 		tg:Merge(g)
 	end
-	-- 将本次效果的操作信息设置为特殊召唤，对象为已选择的两只怪兽，数量为2。
+	-- 设置连锁操作信息：登记将所选的双方对象怪兽特殊召唤（CATEGORY_SPECIAL_SUMMON，数量2）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,tg,2,0,0)
 end
--- 效果处理：丢弃1张手卡作为代价，将之前选择的两只怪兽分别特殊召唤到各自玩家的场上，并记录这些怪兽，准备在下个回合结束阶段将其破坏。
+-- 效果处理函数：先丢弃1张手卡，再将仍与连锁保持联系的对象分别特殊召唤到对方玩家场上，并注册下个回合结束阶段破坏的延时效果
 function c47778083.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 丢弃1张手卡作为发动代价；若未能成功丢弃（如手卡数量不足），则效果不处理。
+	-- 【静态诊断/真实缺陷 YGO316】：让发动方以效果原因丢弃1张手卡，若实际丢弃数量为0则终止处理。但所属效果 e1 的 SetCategory 未包含 CATEGORY_HANDES（仅设置了 CATEGORY_SPECIAL_SUMMON），且 target 中也未设置 CATEGORY_HANDES 的操作信息，会导致依赖效果分类判断丢弃手卡的效果无法正确识别，应补设 CATEGORY_HANDES。
 	if Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_EFFECT+REASON_DISCARD)==0 then return end
-	-- 取得当前连锁中与这个效果关联的对象卡组，即双方选择的那两只怪兽。
+	-- 获取当前连锁中所有仍然保持联系的对象卡片组
 	local tg=Duel.GetTargetsRelateToChain()
 	if #tg==0 then return end
 	local c=e:GetHandler()
 	local fid=c:GetFieldID()
 	local sg=Group.CreateGroup()
-	-- 再次遍历双方玩家，逐个处理对应怪兽的特殊召唤。
+	-- 按当前回合玩家优先的顺序依次遍历双方玩家
 	for p in aux.TurnPlayers() do
 		local tc=tg:Filter(Card.IsControler,nil,1-p):GetFirst()
-		-- 若存在属于对方玩家的对象怪兽，则将其以表侧表示特殊召唤到当前玩家p场上；成功则为其附加标记以跟踪。
+		-- 若存在属于对方墓地的对象卡，则分步将其以表侧表示特殊召唤到该玩家场上
 		if tc and Duel.SpecialSummonStep(tc,0,p,p,false,false,POS_FACEUP) then
 			tc:RegisterFlagEffect(47778083,RESET_EVENT+RESETS_STANDARD,0,1,fid)
 			tg:RemoveCard(tc)
 			sg:AddCard(tc)
 		end
 	end
-	-- 结束整个特殊召唤处理流程，统一触发特殊召唤成功的时点。
+	-- 完成全部特殊召唤步骤的统一处理与时点结算
 	Duel.SpecialSummonComplete()
 	if #sg==0 then return end
 	sg:KeepAlive()
@@ -74,21 +74,22 @@ function c47778083.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetCode(EVENT_PHASE+PHASE_END)
 	e1:SetCondition(c47778083.descon)
 	e1:SetOperation(c47778083.desop)
-	-- 记录本次效果的标识fid和当前回合数，用于判断“下个回合”并进行精准破坏。
+	-- 在效果标签中记录本批次标识 fid 与当前回合数，用于区分是否已进入下个回合
 	e1:SetLabel(fid,Duel.GetTurnCount())
 	e1:SetLabelObject(sg)
+	-- 【静态诊断/真实缺陷 YGO334】：该 e1 是通过 Duel.RegisterEffect 注册的全局效果，引擎对全局效果的 Reset 仅响应 RESET_PHASE / RESET_CHAIN，此处包含的 RESET_EVENT+RESETS_STANDARD 属于无效标志会被引擎忽略（历史遗留误写），应简化为 e1:SetReset(RESET_PHASE+PHASE_END,2)。
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,2)
-	-- 将结束阶段破坏怪兽的效果注册到场上，由玩家tp控制。
+	-- 将延时破坏效果注册为由发动方持有的全局场地区域效果
 	Duel.RegisterEffect(e1,tp)
 end
--- 筛选函数：判断怪兽是否带有本次效果赋予的标记，用于确定哪些怪兽应被破坏。
+-- 过滤函数：筛选仍带有本批次对应 fid 标记的卡片
 function c47778083.desfilter(c,fid)
 	return c:GetFlagEffectLabel(47778083)==fid
 end
--- 触发条件函数：在非当回合的结束阶段，若仍存在本次特殊召唤的怪兽，则允许破坏；若已不存在，则清理并重置效果。
+-- 延时破坏效果的触发条件函数：跳过发动当回合，并检查受标记的怪兽是否仍有存活在场的；若已全部离场则释放卡片组并重置自身效果
 function c47778083.descon(e,tp,eg,ep,ev,re,r,rp)
 	local fid,turnc=e:GetLabel()
-	-- 若当前回合仍是特殊召唤的那个回合，则尚未到“下个回合”，不触发破坏。
+	-- 若当前回合数仍等于发动时的回合数，则返回 false 不触发破坏
 	if Duel.GetTurnCount()==turnc then return false end
 	local g=e:GetLabelObject()
 	if not g:IsExists(c47778083.desfilter,1,nil,fid) then
@@ -97,11 +98,11 @@ function c47778083.descon(e,tp,eg,ep,ev,re,r,rp)
 		return false
 	else return true end
 end
--- 破坏处理：在结束阶段将之前特殊召唤且仍存在的怪兽全部破坏。
+-- 延时破坏效果的处理函数：筛出本批次仍带有对应 fid 标记的怪兽并将其破坏
 function c47778083.desop(e,tp,eg,ep,ev,re,r,rp)
 	local fid,turnc=e:GetLabel()
 	local g=e:GetLabelObject()
 	local tg=g:Filter(c47778083.desfilter,nil,fid)
-	-- 将这些怪兽以效果原因破坏。
+	-- 以效果原因破坏筛选出的这批特殊召唤怪兽
 	Duel.Destroy(tg,REASON_EFFECT)
 end

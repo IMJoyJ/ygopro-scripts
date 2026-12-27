@@ -3,7 +3,7 @@
 -- 「狂战士之魂」在1回合只能发动1张。
 -- ①：自己场上的怪兽直接攻击给与对方1500以下的伤害时，把手卡全部丢弃才能发动。自己卡组最上面的卡翻开，那是怪兽的场合，那只怪兽送去墓地，给与对方500伤害。那之后，直到怪兽以外被翻开为止让这个效果重复（最多7次）。翻开的卡是怪兽以外的场合，那张卡回到卡组最上面。
 function c15381252.initial_effect(c)
-	-- 「狂战士之魂」在1回合只能发动1张。①：自己场上的怪兽直接攻击给与对方1500以下的伤害时，把手卡全部丢弃才能发动。自己卡组最上面的卡翻开，那是怪兽的场合，那只怪兽送去墓地，给与对方500伤害。那之后，直到怪兽以外被翻开为止让这个效果重复（最多7次）。翻开的卡是怪兽以外的场合，那张卡回到卡组最上面。
+	-- 「狂战士之魂」在1回合只能发动1张。①：自己场上的怪兽直接攻击给与对方1500以下的伤害时，把手卡全部丢弃才能发动。自己卡组最上面的卡翻开，那是怪兽的场合，那只怪兽送去墓地，给与对方500伤害。那之后，直到怪兽以外被翻开为止让这个效果重复（最多7次）。翻开的卡是怪兽以外的场合，那张卡回到卡组最上面。（注：e1 的 SetCategory 仅写了 CATEGORY_DECKDES，漏标了 CATEGORY_DAMAGE，涉及伤害分类检测时可能漏判）
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DECKDES)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -15,48 +15,48 @@ function c15381252.initial_effect(c)
 	e1:SetOperation(c15381252.activate)
 	c:RegisterEffect(e1)
 end
--- 发动条件判定函数：确认本次战斗伤害是由自己场上怪兽直接攻击造成、对方受到1500以下伤害，且满足无攻击对象的直接攻击条件。
+-- 发动条件检查：确认自己场上的怪兽直接攻击给与对方1500以下战斗伤害。
 function c15381252.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 依次检查四个条件：受到伤害的是对方、造成伤害的怪兽控制者为自己、伤害数值不超过1500、攻击目标为空（即直接攻击）。
+	-- 判定受伤玩家为对方（ep~=tp）、造成伤害的怪兽控制者为自己（eg:GetFirst():GetControler()==tp）、战斗伤害在1500以下（ev<=1500）且为直接攻击（Duel.GetAttackTarget()==nil）。
 	return ep~=tp and eg:GetFirst():GetControler()==tp and ev<=1500 and Duel.GetAttackTarget()==nil
 end
--- 代价函数：发动前检查手牌中除去本卡后是否仍有卡且全部可以丢弃；确认后实际将全部手牌丢弃作为发动代价。
+-- 发动代价检查与支付：确认自己有除本卡外的手卡且全部可丢弃，并在发动时将手卡全部丢弃。
 function c15381252.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
-		-- 取得发动者手牌中的全部卡，并移除本卡自身，用于检查是否存在可丢弃的手牌以及是否全部满足丢弃条件。
+		-- 获取自己手卡组，用于发动可行性检查（随后会移除本卡自身）。
 		local g=Duel.GetFieldGroup(tp,LOCATION_HAND,0)
 		g:RemoveCard(e:GetHandler())
 		return g:GetCount()>0 and g:FilterCount(Card.IsDiscardable,nil)==g:GetCount()
 	end
-	-- 再次取得发动者手牌中的全部卡，此时本卡已在场上发动，因此这些手牌就是要全部丢弃的代价对象。
+	-- 获取自己手卡组（发动时本卡已置于场上，故此处不包含本卡自身）。
 	local g=Duel.GetFieldGroup(tp,LOCATION_HAND,0)
-	-- 将整个手牌组作为代价丢弃送入墓地，丢弃原因标记为代价与丢弃。
+	-- 作为发动代价将自己全部手卡丢弃至墓地（REASON_COST+REASON_DISCARD）。
 	Duel.SendtoGrave(g,REASON_COST+REASON_DISCARD)
 end
--- 目标函数：本效果发动时不取对象，只需确认自己卡组顶端有卡可被翻出并处理（即能否从卡组顶端丢弃卡）。
+-- 发动对象与可行性检查：确认自己是否可以把卡组顶端1张卡送去墓地。
 function c15381252.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查阶段返回是否可以从卡组顶端丢弃1张卡，以此保证效果处理时能够翻卡并执行后续操作。
+	-- 发动时检查自己是否满足将卡组最上面1张卡送去墓地的条件。
 	if chk==0 then return Duel.IsPlayerCanDiscardDeck(tp,1) end
 end
--- 效果处理函数：反复翻开卡组顶端，最多重复7次；每次翻到怪兽则将其送墓并给予500伤害，翻到非怪兽或无法继续时终止。
+-- 效果处理：重复最多8次（初次1次+重复最多7次）翻开卡组最上面1张卡，若是怪兽则送去墓地并给与对方500伤害；翻出非怪兽或无法继续送墓/对方LP归零时停止。
 function c15381252.activate(e,tp,eg,ep,ev,re,r,rp)
 	local count=8
-	-- 循环继续条件：剩余重复次数大于0、自己卡组顶端仍能丢弃卡、对方LP仍大于0。
+	-- 循环条件：剩余次数大于0、自己仍可将卡组顶端1张卡送去墓地且对方基本分大于0。
 	while count>0 and Duel.IsPlayerCanDiscardDeck(tp,1) and Duel.GetLP(1-tp)>0 do
-		-- 从第2次重复开始中断当前效果处理，使每次翻卡、送墓和伤害作为独立连锁事件处理，避免时点被合并（对应“那之后”逐次重复）。
+		-- 从第2次翻牌起调用 Duel.BreakEffect()，使每次翻牌与伤害视为非同时处理。
 		if count<8 then Duel.BreakEffect() end
-		-- 向双方玩家确认自己卡组最上方1张卡，将其公开。
+		-- 向双方确认（翻开）自己卡组最上面1张卡。
 		Duel.ConfirmDecktop(tp,1)
-		-- 取得自己卡组最上方1张卡的组对象，用于判断翻开的是否为怪兽卡。
+		-- 获取自己卡组最上面1张卡的卡片组。
 		local g=Duel.GetDecktopGroup(tp,1)
 		local tc=g:GetFirst()
 		if tc:IsType(TYPE_MONSTER) then
-			-- 禁止这次从卡组取卡后触发自动洗牌检查，因为翻开的卡只是确认后置于原处或送墓，不应洗切卡组。
+			-- 禁用紧接着一次操作后的自动洗切卡组检查，保持卡组顺序。
 			Duel.DisableShuffleCheck()
-			-- 如果翻开的卡是怪兽，则将其以效果送墓，并附带翻开（REASON_REVEAL）原因，供相关卡片连锁响应。
+			-- 将翻开的怪兽以效果与翻开原因送去墓地。
 			Duel.SendtoGrave(tc,REASON_EFFECT+REASON_REVEAL)
 			if tc:IsLocation(LOCATION_GRAVE) then
-				-- 对该卡的控制者的对方造成500点效果伤害。
+				-- 给与对方500效果伤害。【诊断YGO402核实】第7行 e1:SetCategory(CATEGORY_DECKDES) 未包含 CATEGORY_DAMAGE（且 target 未设置相应 OperationInfo），虽然翻出怪兽才造成伤害，但卡文明确包含伤害效果，漏标 CATEGORY_DAMAGE 会导致涉及效果分类的检测/AI 可能漏判，建议补为 CATEGORY_DECKDES+CATEGORY_DAMAGE。
 				Duel.Damage(1-tp,500,REASON_EFFECT)
 				count=count-1
 			else count=0 end

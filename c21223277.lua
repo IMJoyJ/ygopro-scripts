@@ -4,10 +4,10 @@
 -- ①：这张卡超量召唤成功时，以自己墓地最多3张「圣剑」装备魔法卡为对象才能发动（同名卡最多1张）。那些卡给这张卡装备。
 -- ②：1回合1次，把这张卡1个超量素材取除才能发动。选最多有自己场上的「圣剑」装备魔法卡数量的场上的魔法·陷阱卡破坏。
 function c21223277.initial_effect(c)
-	-- 为阿托利斯添加超量召唤手续：素材为等级4且持有「圣骑士」字段（0x107a）的怪兽×2
+	-- 注册超量召唤手续：以2只4星「圣骑士」怪兽为超量素材
 	aux.AddXyzProcedure(c,aux.FilterBoolFunction(Card.IsSetCard,0x107a),4,2)
 	c:EnableReviveLimit()
-	-- ①：这张卡超量召唤成功时，以自己墓地最多3张「圣剑」装备魔法卡为对象才能发动（同名卡最多1张）。那些卡给这张卡装备。
+	-- ①：这张卡超量召唤成功时，以自己墓地最多3张「圣剑」装备魔法卡为对象才能发动（同名卡最多1张）。那些卡给这张卡装备。（脚本缺陷[YGO382]：filter与operation未校验not c:IsForbidden()，禁止令生效时墓地被禁止的「圣剑」仍可被取对象并装备）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(21223277,0))  --"装备"
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -29,89 +29,89 @@ function c21223277.initial_effect(c)
 	e2:SetOperation(c21223277.desop)
 	c:RegisterEffect(e2)
 end
--- 效果②的发动条件：这张卡为超量召唤成功时才能发动（通过判断召唤类型为超量召唤）。
+-- 定义①效果的发动条件函数：检查这张卡是否通过超量召唤方式特殊召唤
 function c21223277.condition(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_XYZ)
 end
--- 墓地中可作为对象的「圣剑」装备魔法卡的筛选条件：卡名含「圣剑」字段、能够成为效果对象、场上没有同名卡、且能够装备给阿托利斯。
+-- 定义①效果的对象过滤函数filter：判断是否为「圣剑」卡、能否成为效果对象、是否满足场上同名唯一性且能装备给ec（脚本缺陷[YGO382]：缺少not c:IsForbidden()校验，无法拦截被禁止令宣言的「圣剑」卡）
 function c21223277.filter(c,e,tp,ec)
 	return c:IsSetCard(0x207a) and c:IsCanBeEffectTarget(e) and c:CheckUniqueOnField(tp) and c:CheckEquipTarget(ec)
 end
--- 效果①的发动时点与对象选择：超量召唤成功时，从墓地选择1～最多3张符合条件的「圣剑」装备魔法卡（同名卡最多1张）作为对象，并设置操作信息。
+-- 定义①效果的target函数：检查魔陷区空位与可选目标，从自己墓地选择1至min(空位数,3)张卡名各不相同的「圣剑」卡作为对象并登记离墓操作信息
 function c21223277.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(tp) and chkc:IsLocation(LOCATION_GRAVE) and c21223277.filter(chkc,e,tp,e:GetHandler()) end
 	if chk==0 then
-		-- 检查我方魔陷区是否有空位，若无空位则不能发动。
+		-- 发动可行性校验：确认自己魔陷区至少有1个可用空位
 		if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return false end
-		-- 检查墓地是否存在至少1张满足条件的「圣剑」装备魔法卡，作为发动的前提。
+		-- 检查自己墓地是否存在至少1张满足filter条件的「圣剑」卡
 		return Duel.IsExistingMatchingCard(c21223277.filter,tp,LOCATION_GRAVE,0,1,nil,e,tp,e:GetHandler())
 	end
-	-- 获取我方魔陷区当前可用空格数，用于限制最多可选的数量。
+	-- 获取自己魔陷区当前可用的空位数量ft
 	local ft=Duel.GetLocationCount(tp,LOCATION_SZONE)
-	-- 获取墓地中所有满足条件的「圣剑」装备魔法卡，作为候选组。
+	-- 获取自己墓地所有满足filter条件的「圣剑」卡组成卡片组g
 	local g=Duel.GetMatchingGroup(c21223277.filter,tp,LOCATION_GRAVE,0,nil,e,tp,e:GetHandler())
-	-- 向玩家弹出选择提示：请选择要装备的卡。
+	-- 向己方发送选择提示：“请选择要装备的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 从候选组中通过同名卡最多1张的过滤（aux.dncheck），选择1到min(空位,3)张卡作为装备对象。
+	-- 让己方从g中选择1至min(ft,3)张卡名互不相同的卡作为装备对象组g1
 	local g1=g:SelectSubGroup(tp,aux.dncheck,false,1,math.min(ft,3))
-	-- 将选中的卡设置为当前连锁的对象（取对象效果）。
+	-- 将选出的卡片组g1设为当前连锁的对象
 	Duel.SetTargetCard(g1)
-	-- 设置操作信息：这些卡将从墓地离开，用于关联涉及墓地的效果（如王家长眠之谷）。
+	-- 登记操作信息：本次连锁涉及将g1从墓地移出（CATEGORY_LEAVE_GRAVE）
 	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,g1,g1:GetCount(),0,0)
 end
--- 效果①的结算处理：将选择的「圣剑」装备魔法卡实际装备给阿托利斯；若魔陷区空格不足或本卡不在场上/与效果无关则处理失败。
+-- 定义①效果的处理函数operation：确认魔陷区空位与自身表侧在场状态后，逐张将与效果保持联系的对象卡装备给自身并触发EquipComplete（脚本缺陷[YGO382]：循环内调用Duel.Equip前未检查not tc:IsForbidden()）
 function c21223277.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 处理时再次计算我方魔陷区可用空格数，用于判断能否全部装备。
+	-- 重新获取处理时自己魔陷区当前可用的空位数量ft
 	local ft=Duel.GetLocationCount(tp,LOCATION_SZONE)
-	-- 取出连锁对象中的卡，并过滤出仍然与本次效果相关的卡。
+	-- 获取当前连锁的对象卡片组并过滤出仍与效果e保持联系的卡
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
 	if ft<g:GetCount() then return end
 	local c=e:GetHandler()
 	if c:IsFacedown() or not c:IsRelateToEffect(e) then return end
 	local tc=g:GetFirst()
 	while tc do
-		-- 将一张「圣剑」装备魔法卡装备给阿托利斯，使用分解步骤（is_step=true）。
+		-- 将对象卡tc作为己方的装备卡表侧装备给c，is_step=true以便最后统一调用EquipComplete（脚本缺陷[YGO382]：真实缺陷，缺少not c:IsForbidden()校验；ocgcore的field::equip与card_check_equip_target均不检查STATUS_FORBIDDEN，导致禁止令生效时墓地被禁止的「圣剑」仍可被装备，违背禁止令裁定fid=14185/14310）
 		Duel.Equip(tp,tc,c,true,true)
 		tc=g:GetNext()
 	end
-	-- 完成所有装备操作，触发装备成功相关时点。
+	-- 在所有分步装备完成后统一触发装备相关时点与事件
 	Duel.EquipComplete()
 end
--- 效果②的发动代价：从阿托利斯身上取除1个超量素材（作为COST）。
+-- 定义②效果的发动代价函数descost：检查并取除这张卡的1个超量素材作为cost
 function c21223277.descost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- 统计己方场上表侧表示存在的「圣剑」装备魔法卡数量的过滤条件。
+-- 定义计数过滤函数cfilter：判断是否为自己场上表侧表示的「圣剑」装备魔法卡
 function c21223277.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x207a) and c:IsType(TYPE_EQUIP) and c:IsType(TYPE_SPELL)
 end
--- 可被破坏的对象的过滤条件：场上的魔法·陷阱卡。
+-- 定义破坏过滤函数desfilter：判断是否为魔法卡或陷阱卡
 function c21223277.desfilter(c)
 	return c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
--- 效果②的发动条件：己方场上有「圣剑」装备魔法卡，且双方场上存在至少1张可破坏的魔法陷阱卡。
+-- 定义②效果的target函数destg：检查自己场上是否存在「圣剑」装备魔法卡且场上存在可破坏的魔法·陷阱卡，并登记破坏操作信息
 function c21223277.destg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查己方魔陷区是否至少有1张表侧表示的「圣剑」装备魔法卡。
+	-- 检查自己魔陷区是否存在至少1张满足cfilter的表侧「圣剑」装备魔法卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c21223277.cfilter,tp,LOCATION_SZONE,0,1,nil)
-		-- 同时检查场上是否存在至少1张可被破坏的魔法陷阱卡。
+		-- 检查双方场上是否存在至少1张满足desfilter的魔法·陷阱卡
 		and Duel.IsExistingMatchingCard(c21223277.desfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil) end
-	-- 获取场上所有魔法陷阱卡，用于设置破坏的操作信息。
+	-- 获取双方场上所有魔法·陷阱卡组成卡片组g
 	local g=Duel.GetMatchingGroup(c21223277.desfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil)
-	-- 设置操作信息：本次效果会破坏场上的魔法陷阱卡（数量为至少1，实际数量处理时再决定）。
+	-- 设置操作信息：预计破坏g中的至少1张卡
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
--- 效果②的结算处理：计算己方场上「圣剑」装备魔法卡数量作为最大可破坏数量，选择场上1～该数量的魔法陷阱卡破坏。
+-- 定义②效果的处理函数desop：统计自己场上「圣剑」装备魔法卡数量ct，选最多ct张场上的魔法·陷阱卡破坏
 function c21223277.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 计算己方场上表侧「圣剑」装备魔法卡的数量，作为最多可破坏的卡数。
+	-- 统计处理时自己魔陷区表侧表示的「圣剑」装备魔法卡数量ct
 	local ct=Duel.GetMatchingGroupCount(c21223277.cfilter,tp,LOCATION_SZONE,0,nil)
 	if ct==0 then return end
-	-- 向玩家弹出选择提示：请选择要破坏的卡。
+	-- 向己方发送选择提示：“请选择要破坏的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 选择场上1到ct张魔法陷阱卡（不取对象，由发动者效果处理时选择）。
+	-- 让己方从双方场上选择1至ct张魔法·陷阱卡
 	local g=Duel.SelectMatchingCard(tp,c21223277.desfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,ct,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡以效果原因破坏。
+		-- 将选出的魔法·陷阱卡以效果原因破坏
 		Duel.Destroy(g,REASON_EFFECT)
 	end
 end

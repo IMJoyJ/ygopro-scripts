@@ -5,7 +5,7 @@
 -- ②：和「圣天树」连接怪兽成为连接状态的这张卡在和对方怪兽进行战斗的攻击宣言时才能发动。那次战斗发生的对自己的战斗伤害变成一半。
 -- ③：这张卡被战斗破坏时才能发动。那次伤害步骤结束后战斗阶段结束。
 function c28168762.initial_effect(c)
-	-- 为这张卡添加连接召唤手续：以1只植物族通常怪兽作为连接素材。
+	-- 为这张卡添加连接召唤手续：使用1只满足mfilter条件的怪兽作为连接素材
 	aux.AddLinkProcedure(c,c28168762.mfilter,1,1)
 	c:EnableReviveLimit()
 	-- ①：自己场上的「圣天树」连接怪兽因效果从场上离开的场合发动。这张卡破坏。
@@ -36,46 +36,46 @@ function c28168762.initial_effect(c)
 	e3:SetOperation(c28168762.op)
 	c:RegisterEffect(e3)
 end
--- 连接素材过滤：判定素材是否为植物族通常怪兽。
+-- 定义连接素材过滤条件：植物族的通常怪兽
 function c28168762.mfilter(c)
 	return c:IsLinkType(TYPE_NORMAL) and c:IsLinkRace(RACE_PLANT)
 end
--- 判定离场怪兽是否为表侧表示、由自己控制且因效果从怪兽区离开的「圣天树」连接怪兽。
+-- 定义触发条件过滤函数：卡片离场前为自己场上表侧表示、属于「圣天树」(0x2158)系列的连接怪兽，且因效果从怪兽区域离开
 function c28168762.cfilter(c,tp)
 	return c:IsPreviousPosition(POS_FACEUP) and c:IsPreviousControler(tp) and c:IsReason(REASON_EFFECT)
 		and bit.band(c:GetPreviousTypeOnField(),TYPE_LINK)~=0 and c:IsPreviousSetCard(0x2158) and c:IsPreviousLocation(LOCATION_MZONE)
 end
--- 效果①的发动条件：存在满足条件的「圣天树」连接怪兽因效果离场。
+-- 判断触发事件涉及的卡片组eg中是否存在满足cfilter条件的卡
 function c28168762.descon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(c28168762.cfilter,1,nil,tp)
 end
--- 效果①的发动目标处理：无对象，设置可发动并登记破坏本卡的操作信息。
+-- 目标函数：必发效果总是返回true，并设置破坏自身的操作信息
 function c28168762.destg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 登记效果处理时本卡将被破坏的操作信息。
+	-- 设置操作信息：预计破坏e:GetHandler()这张卡本身（数量1）
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,e:GetHandler(),1,0,0)
 end
--- 效果①处理：若本卡仍与该效果关联，则将其破坏。
+-- 处理函数：若这张卡仍与效果有联系，则以效果原因破坏自身
 function c28168762.desop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 以效果原因将本卡破坏。
+		-- 以效果原因破坏这张卡本身
 		Duel.Destroy(c,REASON_EFFECT)
 	end
 end
--- 过滤函数：判断场上是否存在与本卡处于互相连接状态的「圣天树」连接怪兽。
+-- 定义过滤条件：表侧表示的「圣天树」(0x2158)连接怪兽，且与ec互相或单向处于连接状态
 function c28168762.filter(c,ec)
 	return c:IsFaceup() and c:IsSetCard(0x2158) and c:IsType(TYPE_LINK) and (c:GetLinkedGroup():IsContains(ec) or ec:GetLinkedGroup():IsContains(c))
 end
--- 效果②的发动条件：本卡正与对方怪兽进行战斗攻击宣言，且场上存在与本卡连接的「圣天树」连接怪兽。
+-- 判断②效果发动条件：这张卡与对方怪兽处于战斗中，且场上存在与这张卡成为连接状态的「圣天树」连接怪兽
 function c28168762.dmcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前战斗中的双方怪兽：a为tp方怪兽，d为对方怪兽。
+	-- 获取自己场上正在进行战斗的怪兽a以及对方的战斗怪兽d
 	local a,d=Duel.GetBattleMonster(tp)
 	local c=e:GetHandler()
-	-- 确认攻击方是本卡且存在攻击对象，并存在满足连接条件的「圣天树」连接怪兽。
+	-- 确认存在对方战斗怪兽d且自己的战斗怪兽为这张卡本身，同时场上存在与这张卡处于连接状态的「圣天树」连接怪兽
 	return d and a==c and Duel.IsExistingMatchingCard(c28168762.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil,c)
 end
--- 效果②处理：给本方玩家设置战斗伤害减半的效果，持续到伤害步骤结束。
+-- 处理函数：注册一个持续到伤害步骤结束的全局效果，将本次战斗中自己受到的战斗伤害减半
 function c28168762.dmop(e,tp,eg,ep,ev,re,r,rp)
 	-- 那次战斗发生的对自己的战斗伤害变成一半。
 	local e1=Effect.CreateEffect(e:GetHandler())
@@ -85,23 +85,24 @@ function c28168762.dmop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetTargetRange(1,0)
 	e1:SetValue(HALF_DAMAGE)
 	e1:SetReset(RESET_PHASE+PHASE_DAMAGE)
-	-- 将战斗伤害减半效果注册到决斗中。
+	-- 为玩家tp注册上述战斗伤害减半的全局效果e1
 	Duel.RegisterEffect(e1,tp)
 end
--- 效果③处理：创建一个持续效果，在连锁结束时跳过战斗阶段。
+-- 处理函数：注册一个在连锁串结束时触发的全局持续效果用于结束战斗阶段（注意：第79行SetReset包含无效的RESET_EVENT+RESETS_STANDARD，且第77行SetRange在全局效果上也无实际作用）
 function c28168762.op(e,tp,eg,ep,ev,re,r,rp)
-	-- ③：这张卡被战斗破坏时才能发动。那次伤害步骤结束后战斗阶段结束。
+	-- 那次伤害步骤结束后战斗阶段结束。
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e1:SetCode(EVENT_CHAIN_END)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetOperation(c28168762.skipop)
+	-- [确认缺陷/YGO334] Duel.RegisterEffect注册的全局效果仅响应RESET_PHASE/RESET_CHAIN，不响应卡片级RESET_EVENT；此处RESET_EVENT+RESETS_STANDARD会被引擎忽略属无效冗余标志，但因同时包含RESET_PHASE+PHASE_DAMAGE，实战中仍会在伤害步骤结束时重置不会永久残留，正确写法应改为e1:SetReset(RESET_PHASE+PHASE_DAMAGE)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_DAMAGE)
-	-- 将跳过战斗阶段的辅助效果注册到决斗中。
+	-- 为玩家tp注册上述用于结束战斗阶段的全局持续效果e1
 	Duel.RegisterEffect(e1,tp)
 end
--- 执行跳过战斗阶段的操作。
+-- 执行跳过当前回合玩家的战斗阶段操作，从而结束战斗阶段
 function c28168762.skipop(e,tp,eg,ep,ev,re,r,rp)
-	-- 令当前回合玩家跳过战斗阶段，结束战斗阶段。
+	-- 跳过当前回合玩家的战斗阶段，重置标志为本次战斗步骤结束
 	Duel.SkipPhase(Duel.GetTurnPlayer(),PHASE_BATTLE,RESET_PHASE+PHASE_BATTLE_STEP,1)
 end

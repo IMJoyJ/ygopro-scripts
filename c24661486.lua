@@ -25,35 +25,36 @@ end
 c24661486.mentioned_counter={
 	[0x1015]=true,
 }
--- 发动代价：确认手卡存在可丢弃的卡后，丢弃1张手卡作为效果的发动代价
+-- ①效果的发动代价函数：检查并支付丢弃1张手卡的Cost
 function c24661486.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己手卡是否存在至少1张可以丢弃的卡（自身除外），确认能否支付发动代价
+	-- 发动前检查自己手卡是否存在除自身外至少1张可丢弃的卡
 	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsDiscardable,tp,LOCATION_HAND,0,1,e:GetHandler()) end
-	-- 让发动玩家选择并丢弃1张手卡，作为效果的发动代价
+	-- 让发动玩家从手卡选择并丢弃1张可丢弃的卡作为发动代价
 	Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_COST+REASON_DISCARD)
 end
--- 选择场上1只可以放置冰指示物的表侧表示怪兽作为效果对象，并设置放置指示物的操作信息
+-- ①效果的对象选择与操作信息设置函数（存在YGO304缺陷：chkc分支缺少位置限定）
 function c24661486.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【脚本缺陷/YGO304】对象转移校验仅检查chkc:IsCanAddCounter(0x1015,1)而缺少chkc:IsLocation(LOCATION_MZONE)。ocgcore中card::is_can_add_counter无loc参数时仅检查LOCATION_ONFIELD与POS_FACEUP，且冰指示物(0x1015)含COUNTER_WITHOUT_PERMIT标志可置于任意表侧卡上；实战中被暗迁士等效果转对象时可能非法转至魔陷区的表侧卡。应改为chkc:IsLocation(LOCATION_MZONE) and chkc:IsCanAddCounter(0x1015,1)
 	if chkc then return chkc:IsCanAddCounter(0x1015,1) end
-	-- 检查双方场上是否存在至少1只能放置冰指示物且可以成为当前效果对象的表侧表示怪兽
+	-- 发动前检查双方怪兽区是否存在至少1只可放置1个冰指示物的表侧表示怪兽
 	if chk==0 then return Duel.IsExistingTarget(Card.IsCanAddCounter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil,0x1015,1) end
-	-- 向发动玩家发出选卡提示：请选择表侧表示的卡
+	-- 向发动玩家提示选择表侧表示的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 让发动玩家从双方场上选择1只能放置冰指示物的表侧表示怪兽作为本效果的对象
+	-- 让发动玩家从双方怪兽区选择1只可放置冰指示物的怪兽作为效果对象
 	local g=Duel.SelectTarget(tp,Card.IsCanAddCounter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil,0x1015,1)
-	-- 设置当前连锁的操作信息为放置1个指示物（CATEGORY_COUNTER），供其他效果的发动检测使用
+	-- 记录操作信息：放置1个指示物（目标与玩家由结算时决定）
 	Duel.SetOperationInfo(0,CATEGORY_COUNTER,nil,1,0,0)
 end
--- 取得效果对象，若对象仍与本效果相关且能放置冰指示物，则在其上放置1个冰指示物
+-- ①效果的结算函数：给仍与效果相关联且可放置冰指示物的对象怪兽放置1个冰指示物
 function c24661486.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得当前连锁处理的效果对象卡
+	-- 获取本连锁选择的唯一对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) and tc:IsCanAddCounter(0x1015,1) then
 		tc:AddCounter(0x1015,1)
 	end
 end
--- 永续效果值函数：根据场上的冰指示物数量计算这张卡的攻击力上升数值
+-- ②效果的攻击力加成数值计算函数
 function c24661486.atkval(e,c)
-	-- 返回场上冰指示物数量×300，作为这张卡的攻击力上升数值
+	-- 统计双方场上全部冰指示物的总数并乘以300，作为这张卡上升的攻击力
 	return Duel.GetCounter(0,1,1,0x1015)*300
 end

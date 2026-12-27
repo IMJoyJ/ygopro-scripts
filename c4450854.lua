@@ -3,7 +3,7 @@
 -- 「隐藏的机壳」在1回合只能发动1张。
 -- ①：从自己的额外卡组把最多3只表侧表示的「机壳」灵摆怪兽加入手卡。
 function c4450854.initial_effect(c)
-	-- 「隐藏的机壳」在1回合只能发动1张。①：从自己的额外卡组把最多3只表侧表示的「机壳」灵摆怪兽加入手卡。
+	-- 「隐藏的机壳」在1回合只能发动1张。①：从自己的额外卡组把最多3只表侧表示的「机壳」灵摆怪兽加入手卡。（注：存在YGO402缺陷，e1漏写了e1:SetCategory(CATEGORY_TOHAND)）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
@@ -12,27 +12,27 @@ function c4450854.initial_effect(c)
 	e1:SetOperation(c4450854.activate)
 	c:RegisterEffect(e1)
 end
--- 筛选额外卡组中表侧表示、字段为「机壳」的灵摆怪兽，且不存在“不能加入手卡”的限制，满足可被加入手卡的条件。
+-- 过滤函数：筛选表侧表示、属于「机壳」字段(0xaa)、类型为灵摆怪兽且可加入手卡的卡
 function c4450854.filter(c)
 	return c:IsFaceup() and c:IsSetCard(0xaa) and c:IsType(TYPE_PENDULUM) and c:IsAbleToHand()
 end
--- 作为发动时的目标判定与操作信息设定：检查额外卡组是否存在符合条件的卡，若存在则登记本次效果将额外卡组的卡加入手卡的操作类别，供后续连锁判定使用。
+-- 发动目标函数：检查自己额外卡组是否存在至少1只满足filter条件的表侧「机壳」灵摆怪兽，并设置加入手卡操作信息
 function c4450854.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 非效果处理时的发动条件检查：自己额外卡组中存在至少1张满足filter的卡时，效果才允许发动。
+	-- 检查自己额外卡组是否存在至少1只满足filter条件的表侧「机壳」灵摆怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c4450854.filter,tp,LOCATION_EXTRA,0,1,nil) end
-	-- 设置当前连锁的操作信息：把本次效果登记为“从自己额外卡组将卡加入手卡”，预计处理1张（实际可选1~3张），位置为额外卡组。
+	-- 设置当前连锁的加入手卡操作信息（预计从自己额外卡组加入手卡1张）
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_EXTRA)
 end
--- 效果处理时的实际操作：从自己额外卡组选择1~3张满足filter的卡，将其加入持有者手卡，并向对方展示这些卡。
+-- 效果处理函数：从自己额外卡组选择1~3只表侧表示「机壳」灵摆怪兽加入手卡并给对方确认
 function c4450854.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 向玩家显示“请选择要加入手牌的卡”的选择提示，引导其进行卡片选择。
+	-- 向控制者发送提示信息：请选择要加入手牌的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 从自己的额外卡组选择1~3张满足filter的卡（效果处理时选择，不取对象），作为将要加入手卡的卡。
+	-- 让控制者从自己额外卡组选择1~3只表侧表示的「机壳」灵摆怪兽
 	local g=Duel.SelectMatchingCard(tp,c4450854.filter,tp,LOCATION_EXTRA,0,1,3,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡加入其持有者的手卡，送入原因记为效果（REASON_EFFECT）。
+		-- 【真实缺陷/YGO402】此处以REASON_EFFECT将额外卡组的卡加入手卡，且target内已调用SetOperationInfo(0,CATEGORY_TOHAND,...)，但e1在initial_effect中完全未调用SetCategory(CATEGORY_TOHAND)。这会导致依赖GetCategory()判定回手卡分类的效果无法识别本效果。正确做法应在e1注册时补充e1:SetCategory(CATEGORY_TOHAND)。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 向对方玩家展示被加入手卡的卡牌，用于确认这些卡被实际加入了手卡。
+		-- 将加入手卡的卡片组g给对方确认观看
 		Duel.ConfirmCards(1-tp,g)
 	end
 end

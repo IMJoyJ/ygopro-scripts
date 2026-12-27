@@ -5,7 +5,7 @@
 -- ③：装备怪兽被战斗·效果破坏的场合，可以作为代替把自己场上1个魔力指示物取除。
 function c1118137.initial_effect(c)
 	c:EnableCounterPermit(0x1)
-	-- 装备魔法的发动：以场上1只表侧表示怪兽为对象，把这张卡作为装备卡装备给它
+	-- 装备魔法发动的标准取对象装备效果：选择场上1只表侧表示怪兽作为对象并将自身装备
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_EQUIP)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -25,7 +25,7 @@ function c1118137.initial_effect(c)
 	e2:SetTarget(c1118137.cttg)
 	e2:SetOperation(c1118137.ctop)
 	c:RegisterEffect(e2)
-	-- ②：装备怪兽的攻击力上升这张卡的魔力指示物数量×500。
+	-- ②：装备怪兽的攻击力上升这张卡的魔力指示物数量×500。（注：e4克隆本效果使守备力同样上升）
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_EQUIP)
 	e3:SetCode(EFFECT_UPDATE_ATTACK)
@@ -41,7 +41,7 @@ function c1118137.initial_effect(c)
 	e5:SetTarget(c1118137.desreptg)
 	e5:SetOperation(c1118137.desrepop)
 	c:RegisterEffect(e5)
-	-- 装备对象的限制：这张卡只能作为装备卡装备给1只怪兽（装备魔法的基本装备规则）
+	-- 设定装备对象限制为任意表侧表示怪兽（Value为1），且该限制不能被无效
 	local e6=Effect.CreateEffect(c)
 	e6:SetType(EFFECT_TYPE_SINGLE)
 	e6:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
@@ -52,61 +52,61 @@ end
 c1118137.mentioned_counter={
 	[0x1]=true,
 }
--- 发动时以双方怪兽区域1只表侧表示怪兽为对象作为装备对象，并设置把这张卡装备给它的操作信息
+-- 发动时的取对象校验及设置：选择场上1只表侧表示怪兽并声明装备操作信息
 function c1118137.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsFaceup() end
-	-- 检查双方怪兽区域是否存在可以成为对象的表侧表示怪兽
+	-- 发动时检查双方怪兽区域是否存在至少1只表侧表示怪兽
 	if chk==0 then return Duel.IsExistingTarget(Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
-	-- 向玩家发送选择提示：“请选择要装备的卡”
+	-- 向发动玩家提示“请选择要装备的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 选择双方怪兽区域1只表侧表示怪兽作为装备对象并设为连锁对象
+	-- 取对象选择双方怪兽区域的1只表侧表示怪兽
 	Duel.SelectTarget(tp,Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
-	-- 设置操作信息：本次连锁把这张卡作为装备卡装备（CATEGORY_EQUIP，数量1）
+	-- 设置连锁操作信息：预计装备这张卡本身
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,e:GetHandler(),1,0,0)
 end
--- 效果处理：取得对象怪兽，若这张卡和对象怪兽都仍与效果关联且对象表侧表示，则把这张卡装备给它
+-- 装备效果处理函数：确认自身与对象均与效果保持联系且对象仍表侧表示时执行装备
 function c1118137.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得当前连锁的对象卡（要装备的怪兽）
+	-- 获取发动时取对象的目标怪兽
 	local tc=Duel.GetFirstTarget()
 	if e:GetHandler():IsRelateToEffect(e) and tc:IsRelateToEffect(e) and tc:IsFaceup() then
-		-- 把这张卡作为装备卡装备给对象怪兽
+		-- 将这张卡作为装备卡装备给目标怪兽
 		Duel.Equip(tp,e:GetHandler(),tc)
 	end
 end
--- 发动条件：判断进行攻击宣言的攻击方或攻击对象是否为装备怪兽（即装备怪兽进行战斗的攻击宣言时）
+-- ①效果的发动条件：判断攻击怪兽或被攻击怪兽是否为装备怪兽
 function c1118137.ctcon(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetHandler():GetEquipTarget()
-	-- 攻击宣言的攻击方或攻击对象是装备怪兽时返回真
+	-- 检查攻击者或攻击目标是否等于装备对象tc（【诊断核查/YGO330】tc来自GetEquipTarget()未判空；若tc为nil且发生直接攻击导致GetAttackTarget()也为nil，Lua中nil==nil会误判为true。但本卡为纯装备魔法，无对象时会按规则破坏送墓，常规OCG中暂无可触发场景，属防御性修正，规范写法为return tc and (Duel.GetAttacker()==tc or Duel.GetAttackTarget()==tc)）
 	return Duel.GetAttacker()==tc or Duel.GetAttackTarget()==tc
 end
--- 对象函数：必发效果无需确认，设置操作信息为给这张卡放置1个魔力指示物
+-- ①效果的target函数：必发效果始终返回true并声明放置指示物的操作信息
 function c1118137.cttg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：给这张卡放置1个魔力指示物（CATEGORY_COUNTER）
+	-- 设置连锁操作信息：预计放置1个魔力指示物(0x1)
 	Duel.SetOperationInfo(0,CATEGORY_COUNTER,nil,1,0,0x1)
 end
--- 效果处理：若这张卡仍与效果关联，给这张卡放置1个魔力指示物
+-- ①效果处理函数：若自身仍与效果有联系，则给这张卡放置1个魔力指示物(0x1)
 function c1118137.ctop(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetHandler():IsRelateToEffect(e) then
 		e:GetHandler():AddCounter(0x1,1)
 	end
 end
--- 攻击力上升数值：这张卡的魔力指示物数量×500（守备力上升效果复用同一函数）
+-- ②效果的数值计算函数：返回这张卡上魔力指示物(0x1)的数量×500
 function c1118137.atkval(e,c)
 	return e:GetHandler():GetCounter(0x1)*500
 end
--- 代替破坏的对象函数：装备怪兽被战斗·效果破坏且本次破坏尚未被代替时，检查能否取除1个魔力指示物作为代替
+-- ③效果的替代破坏检查函数：chk==0时确认装备怪兽因战斗或效果即将被破坏（且非替代原因），以及自己场上存在可取除的魔力指示物
 function c1118137.desreptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	local tg=c:GetEquipTarget()
 	if chk==0 then return tg and tg:IsReason(REASON_BATTLE+REASON_EFFECT) and not tg:IsReason(REASON_REPLACE)
-		-- 并且能以效果原因取除自己场上1个魔力指示物
+		-- 检查自己场上是否存在至少1个可因效果取除的魔力指示物(0x1)
 		and Duel.IsCanRemoveCounter(tp,1,0,0x1,1,REASON_EFFECT) end
-	-- 询问玩家是否取除1个魔力指示物来代替装备怪兽的破坏
+	-- 弹出提示让玩家选择是否适用这张卡的破坏替代效果（96为替代破坏默认提示）
 	return Duel.SelectEffectYesNo(tp,c,96)
 end
--- 效果处理：取除自己场上1个魔力指示物，代替装备怪兽的破坏
+-- ③效果的替代破坏执行函数：从自己场上取除1个魔力指示物
 function c1118137.desrepop(e,tp,eg,ep,ev,re,r,rp)
-	-- 以效果·代替破坏为原因取除自己场上1个魔力指示物
+	-- 以效果替代原因从自己场上取除1个魔力指示物(0x1)
 	Duel.RemoveCounter(tp,1,0,0x1,1,REASON_EFFECT+REASON_REPLACE)
 end

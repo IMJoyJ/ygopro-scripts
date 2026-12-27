@@ -4,7 +4,7 @@
 -- ●将对方场上1张怪兽卡弹回对方卡组最上面。
 -- ●将对方卡组最上面1张卡送去墓地。
 function c48768179.initial_effect(c)
-	-- 这张卡对对方造成战斗伤害时，可以从下列效果中选择1项发动：●将对方场上1张怪兽卡弹回对方卡组最上面。●将对方卡组最上面1张卡送去墓地。
+	-- 这张卡对对方造成战斗伤害时，可以从下列效果中选择1项发动：●将对方场上1张怪兽卡弹回对方卡组最上面。●将对方卡组最上面1张卡送去墓地。【真实缺陷/YGO316】：第9行 SetCategory 写为 CATEGORY_TODECK+CATEGORY_TOGRAVE，而第43行第二个选项的 SetOperationInfo 声明的是 CATEGORY_DECKDES，导致 SetCategory 漏标了 CATEGORY_DECKDES（涉及卡组送墓分类的效果检测可能会漏检）。正确思路：将 SetCategory 改为 CATEGORY_TODECK+CATEGORY_DECKDES。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(48768179,0))  --"选择一个效果发动"
 	e1:SetCategory(CATEGORY_TODECK+CATEGORY_TOGRAVE)
@@ -15,62 +15,62 @@ function c48768179.initial_effect(c)
 	e1:SetOperation(c48768179.operation)
 	c:RegisterEffect(e1)
 end
--- 判定本次战斗伤害的承受者为对方（ep≠tp），即本卡对对方造成战斗伤害时才满足诱发条件。
+-- 发动条件：受到战斗伤害的玩家不是自己（即这张卡给与对方战斗伤害）
 function c48768179.condition(e,tp,eg,ep,ev,re,r,rp)
 	return ep~=tp
 end
--- 效果发动前的目标阶段处理：先做合法性检查，确保两个可选效果中至少有一个能执行；同时为后续选择菜单准备条件。
+-- 目标函数：根据两个选项的合法性让玩家选择要发动的效果，并设置对应的取对象属性与操作信息
 function c48768179.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsOnField() and chkc:IsAbleToDeck() end
-	-- 在效果发动合法性检查中，判断对方玩家是否能够把卡组最上面1张卡送去墓地（即送墓选项是否可行）。
+	-- 检查对方是否可以把卡组最上面1张卡送去墓地
 	if chk==0 then return Duel.IsPlayerCanDiscardDeck(1-tp,1)
-		-- 在效果发动合法性检查中，判断对方场上是否存在1张可以被返回卡组的怪兽卡（即弹回选项是否可行）。
+		-- 或检查对方场上是否存在可成为对象并能返回卡组的怪兽
 		or Duel.IsExistingTarget(Card.IsAbleToDeck,tp,0,LOCATION_MZONE,1,nil) end
 	local op=0
-	-- 向操作玩家发出选择提示，将“选择一个效果发动”的提示信息写入缓存，用于接下来显示选项菜单。
+	-- 向操作玩家发出选择一个效果发动的提示
 	Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(48768179,0))  --"选择一个效果发动"
-	-- 检查对方场上是否存在1张可返回卡组的怪兽卡，以确定“弹回对方场上1张怪兽卡”这一选项是否可选。
+	-- 检查对方场上是否存在可成为对象并能返回卡组的怪兽
 	if Duel.IsExistingTarget(Card.IsAbleToDeck,tp,0,LOCATION_MZONE,1,nil)
-		-- 同时检查对方是否能把卡组最上面1张卡送去墓地，以确定“将对方卡组最上面1张卡送去墓地”这一选项是否可选。
+		-- 且检查对方是否可以把卡组最上面1张卡送去墓地
 		and Duel.IsPlayerCanDiscardDeck(1-tp,1) then
-		-- 当两个选项都可用时，弹出选择菜单让玩家选择发动哪个效果，返回的序号存入op（0为弹回怪兽，1为送墓）。
+		-- 两个选项均满足时，让玩家在弹回对方怪兽到卡组顶和堆墓对方卡组顶1张之间选择1项
 		op=Duel.SelectOption(tp,aux.Stringid(48768179,1),aux.Stringid(48768179,2))  --"将对方场上1张怪兽卡弹回对方牌组最上面。/将对方牌组最上面1张卡送去墓地。"
-	-- 如果送墓选项可用而弹回选项不可用，则进入只能选择送墓的分支。
+	-- 若只有堆墓选项可用，则自动提示并选择第二个选项
 	elseif Duel.IsPlayerCanDiscardDeck(1-tp,1) then
-		-- 因为只有送墓选项可用，直接调用SelectOption让玩家确认该选项，并将op设为1。
+		-- 仅显示将对方卡组最上面1张卡送去墓地的选项提示
 		Duel.SelectOption(tp,aux.Stringid(48768179,2))  --"将对方牌组最上面1张卡送去墓地。"
 		op=1
 	else
-		-- 因为只有弹回选项可用，直接调用SelectOption让玩家确认该选项，并将op设为0。
+		-- 仅显示将对方场上1张怪兽卡弹回对方卡组最上面的选项提示
 		Duel.SelectOption(tp,aux.Stringid(48768179,1))  --"将对方场上1张怪兽卡弹回对方牌组最上面。"
 		op=0
 	end
 	e:SetLabel(op)
 	if op==0 then
-		-- 选择“弹回怪兽”后，向玩家发出“请选择要返回卡组的卡”的提示，将选择目标卡片的提示信息写入缓存。
+		-- 向操作玩家发出选择要返回卡组的卡的提示
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
-		-- 从对方场上主要怪兽区选择1张可返回卡组的怪兽卡作为效果处理时的对象，同时将该卡登记为当前连锁的对象。
+		-- 让玩家选择对方场上1只可返回卡组的怪兽作为效果对象
 		local g=Duel.SelectTarget(tp,Card.IsAbleToDeck,tp,0,LOCATION_MZONE,1,1,nil)
-		-- 设置本次连锁的操作信息：把选中的对象卡返回卡组（CATEGORY_TODECK），数量为1。
+		-- 设置操作信息：将对象怪兽返回卡组
 		Duel.SetOperationInfo(0,CATEGORY_TODECK,g,1,0,0)
 		e:SetProperty(EFFECT_FLAG_CARD_TARGET)
 	else
-		-- 设置本次连锁的操作信息：将对方卡组最上面1张卡送去墓地（CATEGORY_DECKDES），数量为1。
+		-- 设置操作信息：将对方卡组最上面1张卡送去墓地。【真实缺陷/YGO316】：此处声明了 CATEGORY_DECKDES，但第9行 e1:SetCategory 只写了 CATEGORY_TODECK+CATEGORY_TOGRAVE 而未包含 CATEGORY_DECKDES。实际影响：依赖 SetCategory 判断 CATEGORY_DECKDES 的效果无法正确识别本效果的卡组送墓分类。正确思路：将 e1:SetCategory 补全为 CATEGORY_TODECK+CATEGORY_DECKDES（或包含 CATEGORY_DECKDES）。
 		Duel.SetOperationInfo(0,CATEGORY_DECKDES,0,0,1-tp,1)
 		e:SetProperty(0)
 	end
 end
--- 效果处理函数：根据之前在target中选择的选项实际执行对应处理；若选项为0则弹回对象怪兽，否则舍弃对方卡组顶端1张。
+-- 处理函数：根据所选选项执行弹回对方怪兽到卡组最上面，或将对方卡组最上面1张卡送去墓地
 function c48768179.operation(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetLabel()==0 then
-		-- 取得效果处理时与本次连锁关联的对象卡（即之前选择的对方场上怪兽）。
+		-- 获取发动时指定的对方怪兽对象
 		local tc=Duel.GetFirstTarget()
 		if tc and tc:IsRelateToEffect(e) then
-			-- 将该对象卡弹回其持有者卡组的最顶端（SEQ_DECKTOP表示卡组最上面）。
+			-- 将对象怪兽以效果返回其持有者卡组最上面
 			Duel.SendtoDeck(tc,nil,SEQ_DECKTOP,REASON_EFFECT)
 		end
 	else
-		-- 将对方卡组最上面1张卡送去墓地。
+		-- 以效果将对方卡组最上面1张卡送去墓地
 		Duel.DiscardDeck(1-tp,1,REASON_EFFECT)
 	end
 end

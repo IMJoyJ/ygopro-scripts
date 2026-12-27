@@ -11,26 +11,27 @@ function c31531170.initial_effect(c)
 	e1:SetOperation(c31531170.activate)
 	c:RegisterEffect(e1)
 end
--- 效果发动的目标处理：确认可发动条件（本回合未使用过本效果或存在其他额外灵摆召唤效果、对方灵摆区域有2张卡），选择对方灵摆区域的2张卡并设置为连锁对象。
+-- ①效果的发动检查与取对象：确认本回合自己尚有灵摆召唤机会（或有额外灵摆召唤效果），且对方灵摆区存在2张可作为对象的卡，并将那2张卡设为连锁对象
 function c31531170.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return false end
-	-- 初始化灵摆召唤使用记录表，若全局标记 aux.PendulumChecklist 尚不存在则置0，用于记录已使用过该额外灵摆召唤手续的玩家。
+	-- 若全局灵摆召唤记录变量aux.PendulumChecklist尚未初始化则置为0
 	if not aux.PendulumChecklist then aux.PendulumChecklist=0 end
-	-- 发动合法性判定：我方本回合尚未通过此卡使用过额外灵摆召唤（或已有其他额外灵摆召唤效果存在），且对方灵摆区域存在至少2张卡可作为对象。
+	-- 发动合法性检查：自己本回合尚未进行过通常灵摆召唤或受额外灵摆召唤效果影响，且对方灵摆区存在2张可成为对象的卡
 	if chk==0 then return (aux.PendulumChecklist&(0x1<<tp)==0 or Duel.IsPlayerAffectedByEffect(tp,EFFECT_EXTRA_PENDULUM_SUMMON)) and Duel.IsExistingTarget(nil,tp,0,LOCATION_PZONE,2,nil) end
-	-- 获取对方灵摆区域当前存在的所有卡，组成一个卡片组 g。
+	-- 获取对方灵摆区的所有卡（此时为2张）
 	local g=Duel.GetFieldGroup(tp,0,LOCATION_PZONE)
-	-- 将卡片组 g 设置为当前连锁的对象（广义对象，即取对象效果指定的对象）。
+	-- 将获取到的对方灵摆区2张卡设为当前连锁的对象
 	Duel.SetTargetCard(g)
 end
--- 效果处理时：确认两张对象卡仍与效果关联且在对方灵摆区域；以其中1张卡为持有者注册一个额外的灵摆召唤手续效果，并互相用FlagEffect记录对方卡的FieldID作为配对标记。
+-- ①效果的处理函数：获取对方左右灵摆区当前的卡并校验仍与本效果联系，为左侧灵摆卡注册供双方可用的额外灵摆召唤规则效果，并在两张卡上分别记录对方的FieldID以绑定组合
 function c31531170.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取对方灵摆区域左位（序号0）的卡作为第一张对象卡 tc1。
+	-- 取得对方灵摆区序号0（左刻度）的当前卡片
 	local tc1=Duel.GetFieldCard(1-tp,LOCATION_PZONE,0)
-	-- 获取对方灵摆区域右位（序号1）的卡作为第二张对象卡 tc2。
+	-- 取得对方灵摆区序号1（右刻度）的当前卡片
 	local tc2=Duel.GetFieldCard(1-tp,LOCATION_PZONE,1)
+	-- [真实脚本缺陷 / YGO330] 未对Duel.GetFieldCard返回的tc1与tc2判空即直接调用:IsRelateToEffect(e)。由于本卡为可被连锁的魔法卡，若对方在连锁中用旋风等效果将任一灵摆区的卡破坏或移走，对应的GetFieldCard将返回nil，此处会抛出attempt to index a nil value引发Lua运行时崩溃。正确写法应先判空：if not tc1 or not tc2 or not tc1:IsRelateToEffect(e) or not tc2:IsRelateToEffect(e) then return end。
 	if not tc1:IsRelateToEffect(e) or not tc2:IsRelateToEffect(e) then return end
-	-- 这个回合自己灵摆召唤的场合，可以用对方一组灵摆刻度来灵摆召唤。那个场合，不是从额外卡组中不能把怪兽灵摆召唤。
+	-- 那2张卡在对方的灵摆区域存在，这个回合自己灵摆召唤的场合，可以用对方一组灵摆刻度来灵摆召唤。那个场合，不是从额外卡组中不能把怪兽灵摆召唤。
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetDescription(1163)
 	e1:SetType(EFFECT_TYPE_FIELD)
@@ -45,58 +46,58 @@ function c31531170.activate(e,tp,eg,ep,ev,re,r,rp)
 	tc1:RegisterFlagEffect(31531170,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,tc2:GetFieldID())
 	tc2:RegisterFlagEffect(31531170,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,tc1:GetFieldID())
 end
--- 额外灵摆召唤手续的判定条件：确认存在可灵摆召唤的额外怪兽，且对方灵摆区域右位卡与标记配对一致，刻度区间有效，且我方有足够的额外灵摆召唤区域。
+-- 赋予对方左灵摆卡的灵摆召唤手续判定条件：校验自己尚有灵摆召唤次数、对方右灵摆卡仍为发动时绑定的同一张卡、额外怪兽格有空位，且额外卡组存在满足刻度区间的怪兽
 function c31531170.pendcon(e,c,og)
 	if c==nil then return true end
 	local tp=e:GetOwnerPlayer()
-	-- 取得当前玩家受到的所有额外灵摆召唤效果（EFFECT_EXTRA_PENDULUM_SUMMON）列表，用于后续判断是否已有其他同类召唤手续。
+	-- 收集玩家tp当前受到的所有额外灵摆召唤(EFFECT_EXTRA_PENDULUM_SUMMON)效果
 	local eset={Duel.IsPlayerAffectedByEffect(tp,EFFECT_EXTRA_PENDULUM_SUMMON)}
-	-- 如果本回合已经使用过本卡的额外灵摆召唤手续，且场上没有其他额外灵摆召唤效果，则不能再使用该灵摆召唤手续，判定失败。
+	-- 若tp本回合已使用过通常灵摆召唤且没有可用的额外灵摆召唤效果，则返回false
 	if aux.PendulumChecklist&(0x1<<tp)~=0 and #eset==0 then return false end
-	-- 获取对方灵摆区域右位（序号1）的卡，作为一组灵摆刻度的右刻度来源。
+	-- 获取对方灵摆区序号1（右刻度）的当前卡片
 	local rpz=Duel.GetFieldCard(1-tp,LOCATION_PZONE,1)
 	if rpz==nil or rpz:GetFieldID()~=c:GetFlagEffectLabel(31531170) then return false end
 	local lscale=c:GetLeftScale()
 	local rscale=rpz:GetRightScale()
 	if lscale>rscale then lscale,rscale=rscale,lscale end
-	-- 计算我方额外卡组的灵摆怪兽能够特殊召唤到的可用区域数量（针对额外灵摆召唤的空位限制）。
+	-- 计算tp能从额外卡组特殊召唤怪兽的可用格子数
 	local ft=Duel.GetLocationCountFromEx(tp,tp,nil,TYPE_PENDULUM)
 	if ft<=0 then return false end
 	if og then
-		-- 当存在候选组 og 时，检查其中是否有至少1只怪兽满足灵摆召唤条件（刻度区间内、可灵摆召唤，且满足其他限制）。
+		-- 若传入候选集合og，检查og中是否存在满足灵摆刻度及召唤条件的怪兽
 		return og:IsExists(aux.PConditionFilter,1,nil,e,tp,lscale,rscale,eset)
 	else
-		-- 当没有指定候选组时，检查我方额外卡组表侧表示中是否存在至少1只满足该刻度区间且可灵摆召唤的灵摆怪兽。
+		-- 检查tp的额外卡组中是否存在至少1只满足灵摆刻度及召唤条件的怪兽
 		return Duel.IsExistingMatchingCard(aux.PConditionFilter,tp,LOCATION_EXTRA,0,1,nil,e,tp,lscale,rscale,eset)
 	end
 end
--- 执行额外灵摆召唤：根据可用数量和限制，选择要灵摆召唤的怪兽；若选择了其他额外灵摆召唤效果则消耗其使用次数，否则在本回合标记中记入已使用本卡手续；将选择的怪兽加入灵摆召唤组并展示作为刻度的两张卡。
+-- 借用对方灵摆刻度进行灵摆召唤的具体处理：仅限从额外卡组筛选并让玩家选择怪兽，消耗通常或额外灵摆召唤次数后加入待召唤组sg并提示双方
 function c31531170.pendop(e,tp,eg,ep,ev,re,r,rp,c,sg,og)
 	local tp=e:GetOwnerPlayer()
-	-- 取得当前玩家可用的额外灵摆召唤效果列表，用于选择使用哪一个效果进行灵摆召唤。
+	-- 收集玩家tp当前受到的所有额外灵摆召唤效果
 	local eset={Duel.IsPlayerAffectedByEffect(tp,EFFECT_EXTRA_PENDULUM_SUMMON)}
-	-- 获取对方灵摆区域右位的卡，作为一组灵摆刻度的右刻度来源。
+	-- 获取对方灵摆区序号1（右刻度）的当前卡片
 	local rpz=Duel.GetFieldCard(1-tp,LOCATION_PZONE,1)
 	local lscale=c:GetLeftScale()
 	local rscale=rpz:GetRightScale()
 	if lscale>rscale then lscale,rscale=rscale,lscale end
-	-- 计算可特殊召唤的额外灵摆怪兽可用区域数量，即本次最多能灵摆召唤的数量上限（未考虑其他限制时）。
+	-- 计算tp能从额外卡组特殊召唤怪兽的可用格子数
 	local ft=Duel.GetLocationCountFromEx(tp,tp,nil,TYPE_PENDULUM)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if Duel.IsPlayerAffectedByEffect(tp,59822133) then ft=1 end
-	-- 若场上有“召唤之门”效果适用，则获取其记录的每回合从额外卡组特殊召唤的剩余次数上限 c29724053[tp]，用于限制本次灵摆召唤数量。
+	-- 检测「召唤之门」(29724053)是否生效，若生效则读取本回合剩余的额外卡组特召上限
 	local ect=c29724053 and Duel.IsPlayerAffectedByEffect(tp,29724053) and c29724053[tp]
 	if ect~=nil then ft=math.min(ft,ect) end
 	local tg=nil
 	if og then
-		-- 从候选组 og 中筛选出位于额外卡组且满足灵摆召唤条件的怪兽，作为可召唤目标组。
+		-- 若传入候选集合og，仅筛选其中位于额外卡组(LOCATION_EXTRA)且符合灵摆召唤条件的怪兽
 		tg=og:Filter(Card.IsLocation,nil,LOCATION_EXTRA):Filter(aux.PConditionFilter,nil,e,tp,lscale,rscale,eset)
 	else
-		-- 没有指定候选组时，从额外卡组中筛选所有满足灵摆召唤条件且可灵摆召唤的怪兽作为目标组。
+		-- 获取tp额外卡组中所有符合灵摆刻度及召唤条件的怪兽
 		tg=Duel.GetMatchingGroup(aux.PConditionFilter,tp,LOCATION_EXTRA,0,nil,e,tp,lscale,rscale,eset)
 	end
 	local ce=nil
-	-- 判断当前玩家本回合是否尚未使用过“共鸣的振动”的额外灵摆召唤手续，b1 为真表示未使用。
+	-- 判定tp本回合是否仍保有常规的1次灵摆召唤机会
 	local b1=aux.PendulumChecklist&(0x1<<tp)==0
 	local b2=#eset>0
 	if b1 and b2 then
@@ -104,7 +105,7 @@ function c31531170.pendop(e,tp,eg,ep,ev,re,r,rp,c,sg,og)
 		for _,te in ipairs(eset) do
 			table.insert(options,te:GetDescription())
 		end
-		-- 当本效果和另一个额外灵摆召唤效果都可用时，让玩家选择使用哪一个额外灵摆召唤效果。
+		-- 当同时拥有常规灵摆召唤和额外灵摆召唤时，让玩家选择本次使用哪一种次数
 		local op=Duel.SelectOption(tp,table.unpack(options))
 		if op>0 then
 			ce=eset[op]
@@ -114,28 +115,28 @@ function c31531170.pendop(e,tp,eg,ep,ev,re,r,rp,c,sg,og)
 		for _,te in ipairs(eset) do
 			table.insert(options,te:GetDescription())
 		end
-		-- 当本回合已使用过本卡效果但存在其他额外灵摆召唤效果时，让玩家选择要使用的那个额外灵摆召唤效果。
+		-- 当常规灵摆召唤已用尽但存在多个额外灵摆召唤效果时，让玩家选择要使用哪一个效果
 		local op=Duel.SelectOption(tp,table.unpack(options))
 		ce=eset[op+1]
 	end
-	-- 向玩家显示“请选择要特殊召唤的卡”的提示，并准备进入灵摆怪兽选择。
+	-- 提示玩家选择要特殊召唤（灵摆召唤）的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从目标组 tg 中选择最多 ft 张满足特定额外灵摆召唤过滤条件的怪兽，作为本次灵摆召唤的素材。
+	-- 从额外卡组候选怪兽tg中选择0至ft只符合所选次数规则ce的怪兽
 	local g=tg:FilterSelect(tp,aux.PConditionExtraFilterSpecific,0,ft,nil,e,tp,lscale,rscale,ce)
 	if #g==0 then return end
 	if ce then
-		-- 向双方展示所选择的额外灵摆召唤效果对应原卡的卡图动画，提示效果来源。
+		-- 若消耗了额外灵摆召唤效果ce，显示该效果来源卡的发动动画
 		Duel.Hint(HINT_CARD,0,ce:GetOwner():GetOriginalCode())
 		ce:UseCountLimit(tp)
 	else
-		-- 将当前玩家标记为已使用过本卡的额外灵摆召唤手续，防止本回合再次使用（将对应玩家位写入 aux.PendulumChecklist）。
+		-- 若消耗的是常规灵摆召唤次数，将tp对应的标志位置1
 		aux.PendulumChecklist=aux.PendulumChecklist|(0x1<<tp)
 	end
-	-- 展示本卡（共鸣的振动）的卡图，作为本次灵摆召唤手续的动画提示。
+	-- 显示「共鸣的振动」(31531170)的卡片效果适用动画
 	Duel.Hint(HINT_CARD,0,31531170)
 	sg:Merge(g)
-	-- 显示左刻度卡（作为一组刻度的己方灵摆刻度卡）被选中的动画，并记录该卡与本次召唤相关。
+	-- 高亮提示作为本次灵摆召唤刻度使用的左灵摆卡c
 	Duel.HintSelection(Group.FromCards(c))
-	-- 显示右刻度卡（对方灵摆区域右位卡）被选中的动画，并记录该卡与本次召唤相关。
+	-- 高亮提示作为本次灵摆召唤刻度使用的右灵摆卡rpz
 	Duel.HintSelection(Group.FromCards(rpz))
 end

@@ -13,7 +13,7 @@ function c48144778.initial_effect(c)
 	e1:SetValue(-800)
 	e1:SetCondition(c48144778.atkcon)
 	c:RegisterEffect(e1)
-	-- 这个卡名的②的效果1回合只能使用1次。②：这张卡在墓地存在，自己手卡是0张的场合才能发动。这张卡特殊召唤。这个效果特殊召唤的这张卡从场上离开的场合除外。
+	-- ②：这张卡在墓地存在，自己手卡是0张的场合才能发动。这张卡特殊召唤。这个效果特殊召唤的这张卡从场上离开的场合除外。（缺陷：第41行离场重定向效果缺少 EFFECT_FLAG_CANNOT_DISABLE，见 id 13）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(48144778,0))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -25,31 +25,32 @@ function c48144778.initial_effect(c)
 	e2:SetOperation(c48144778.spop)
 	c:RegisterEffect(e2)
 end
--- ①效果的发动条件判定：当这张卡的控制者手牌为0张时，①效果适用，对方场上的怪兽攻击力下降800。
+-- 效果①的生效条件函数：检查当前控制者的手卡数量是否为0。
 function c48144778.atkcon(e)
-	-- 检查该效果持有者（自己）手卡数量是否为0，若是则返回true，使①效果适用。
+	-- 检查该效果控制者的手卡区（LOCATION_HAND）卡片数量是否等于0。
 	return Duel.GetFieldGroupCount(e:GetHandlerPlayer(),LOCATION_HAND,0)==0
 end
--- ②效果的发动条件判定：自己手卡为0张时才能发动。
+-- 效果②的发动条件函数：检查发动玩家的手卡数量是否为0。
 function c48144778.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查当前发动玩家tp的手卡数量是否为0，若是则返回true，满足发动条件。
+	-- 检查发动玩家tp的手卡区（LOCATION_HAND）卡片数量是否等于0。
 	return Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)==0
 end
--- ②效果发动时的目标处理：检查自己主要怪兽区是否有空位且该卡能否被特殊召唤；满足后设置特殊召唤的操作信息。
+-- 效果②的发动对象/检查函数：确认自己怪兽区有空位且自身可特殊召唤，并登记特殊召唤操作信息。
 function c48144778.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在效果发动前检查（chk==0）：若自己主要怪兽区有空位，且墓地的这张卡能够被特殊召唤，则返回true，允许发动。
+	-- 发动前检查（chk==0）：确认tp的怪兽区存在至少1个空位，且自身满足常规特殊召唤条件（不无视召唤条件和苏生限制）。
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置本次连锁的特殊召唤操作信息：将墓地的这张卡（e:GetHandler()）作为特殊召唤对象，数量为1，玩家为0（不指定），便于后续处理及应对。
+	-- 向当前连锁登记特殊召唤（CATEGORY_SPECIAL_SUMMON）的操作信息，目标为自身1只。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ②效果处理：若这张卡仍与效果相关，则将其表侧攻击表示特殊召唤；召唤成功后，给它附加一个离场时改为除外区的效果。
+-- 效果②的效果处理函数：若自身仍与效果关联则从墓地表侧表示特殊召唤自身，并施加离场除外重定向效果（缺陷：重定向效果缺少 EFFECT_FLAG_CANNOT_DISABLE）。
 function c48144778.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 判断这张卡是否仍与效果相关（未被无效或移动），且特殊召唤成功（返回不为0）时，才继续附加离场除外效果。
+	-- 检查自身是否仍与当前效果关联，并尝试以表侧表示特殊召唤到tp的场上；若特殊召唤成功则执行后续重定向。
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 这个效果特殊召唤的这张卡从场上离开的场合除外。
+		-- 这个效果特殊召唤的这张卡从场上离开的场合除外。（真实脚本缺陷：注册的单卡 EFFECT_LEAVE_FIELD_REDIRECT 效果缺少 EFFECT_FLAG_CANNOT_DISABLE，若该卡离场前被效果无效则无法正确除外，会错误送去墓地。）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
+		-- [真实缺陷 YGO340] 为特殊召唤后的自身注册单卡离场重定向效果（EFFECT_LEAVE_FIELD_REDIRECT + RESETS_REDIRECT），但未调用 e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)。正确做法应补充 EFFECT_FLAG_CANNOT_DISABLE，否则该卡在场上被效果无效化（如技能抽取、无限泡影等）后离场时，重定向效果也会被无效，导致卡片错误送去墓地而非除外。
 		e1:SetCode(EFFECT_LEAVE_FIELD_REDIRECT)
 		e1:SetReset(RESET_EVENT+RESETS_REDIRECT)
 		e1:SetValue(LOCATION_REMOVED)

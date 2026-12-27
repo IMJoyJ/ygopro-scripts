@@ -6,14 +6,14 @@
 -- ●3种类：被送去对方墓地的怪兽不去墓地而除外。
 -- ②：自己回合1次，自己场上有10星怪兽存在的场合才能发动。从自己墓地选1张永续陷阱卡加入手卡。
 function c53701259.initial_effect(c)
-	-- 将本卡效果记载的三幻魔「神炎皇 乌利亚」「降雷皇 哈蒙」「幻魔皇 拉比艾尔」的卡号加入卡片代码列表，用于后续判断场上是否存在这些卡。
+	-- 记录这张卡的卡文记载了「神炎皇 乌利亚」(6007213)、「降雷皇 哈蒙」(32491822)、「幻魔皇 拉比艾尔」(69890967)的卡名
 	aux.AddCodeList(c,6007213,32491822,69890967)
 	-- 永续魔陷/场地卡通用的“允许发动”空效果，无此效果则无法发动
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
 	c:RegisterEffect(e1)
-	-- ●1种类以上：每次对方对怪兽的召唤·特殊召唤成功，自己回复那些怪兽的攻击力数值的基本分。
+	-- ①：●1种类以上：每次对方对怪兽的召唤成功，自己回复那些怪兽的攻击力数值的基本分。
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e2:SetCode(EVENT_SUMMON_SUCCESS)
@@ -23,7 +23,7 @@ function c53701259.initial_effect(c)
 	e2:SetCondition(c53701259.lpcon)
 	e2:SetOperation(c53701259.lpop1)
 	c:RegisterEffect(e2)
-	-- ●1种类以上：每次对方对怪兽的召唤·特殊召唤成功，自己回复那些怪兽的攻击力数值的基本分。
+	-- ①：●1种类以上：每次对方对怪兽的特殊召唤成功（非连锁处理中），自己回复那些怪兽的攻击力数值的基本分。
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_CONTINUOUS+EFFECT_TYPE_FIELD)
 	e3:SetProperty(EFFECT_FLAG_DELAY)
@@ -33,7 +33,7 @@ function c53701259.initial_effect(c)
 	e3:SetCondition(c53701259.lpcon1)
 	e3:SetOperation(c53701259.lpop1)
 	c:RegisterEffect(e3)
-	-- ●1种类以上：每次对方对怪兽的召唤·特殊召唤成功，自己回复那些怪兽的攻击力数值的基本分。
+	-- ①：●1种类以上：对方在连锁处理中特殊召唤怪兽成功时，先记录这些怪兽并注册连锁结束标记，待该连锁处理结束后统一回复基本分
 	local e4=Effect.CreateEffect(c)
 	e4:SetType(EFFECT_TYPE_CONTINUOUS+EFFECT_TYPE_FIELD)
 	e4:SetCode(EVENT_SPSUMMON_SUCCESS)
@@ -43,7 +43,7 @@ function c53701259.initial_effect(c)
 	e4:SetCondition(c53701259.regcon)
 	e4:SetOperation(c53701259.regop)
 	c:RegisterEffect(e4)
-	-- ●1种类以上：每次对方对怪兽的召唤·特殊召唤成功，自己回复那些怪兽的攻击力数值的基本分。
+	-- ①：●1种类以上：在连锁处理结束时，读取e4记录的对方在连锁中特殊召唤的怪兽并统一回复其攻击力合计数值的基本分
 	local e5=Effect.CreateEffect(c)
 	e5:SetType(EFFECT_TYPE_CONTINUOUS+EFFECT_TYPE_FIELD)
 	e5:SetCode(EVENT_CHAIN_SOLVED)
@@ -52,7 +52,7 @@ function c53701259.initial_effect(c)
 	e5:SetOperation(c53701259.lpop2)
 	e5:SetLabelObject(e4)
 	c:RegisterEffect(e5)
-	-- ●2种类以上：对方场上的怪兽发动的效果无效化。
+	-- ①：●2种类以上：对方场上的怪兽发动的效果无效化。
 	local e6=Effect.CreateEffect(c)
 	e6:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e6:SetCode(EVENT_CHAIN_SOLVING)
@@ -61,7 +61,7 @@ function c53701259.initial_effect(c)
 	e6:SetCondition(c53701259.discon)
 	e6:SetOperation(c53701259.disop)
 	c:RegisterEffect(e6)
-	-- ●3种类：被送去对方墓地的怪兽不去墓地而除外。
+	-- ①：●3种类：被送去对方墓地的怪兽不去墓地而除外。
 	local e7=Effect.CreateEffect(c)
 	e7:SetType(EFFECT_TYPE_FIELD)
 	e7:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_IGNORE_RANGE+EFFECT_FLAG_IGNORE_IMMUNE)
@@ -80,51 +80,52 @@ function c53701259.initial_effect(c)
 	e8:SetCode(EVENT_FREE_CHAIN)
 	e8:SetRange(LOCATION_SZONE)
 	e8:SetCountLimit(1)
+	-- 【真实脚本缺陷/Warning】误将SetCondition写成了SetCost！thcon无chk形参且无任何代价支付，仅检查场上有10星怪兽且为自己回合；虽因Lua忽略多余参数而未直接报错，但将发动条件错置为代价会导致引擎对条件/代价的语义判定异常，应改为e8:SetCondition(c53701259.thcon)
 	e8:SetCost(c53701259.thcon)
 	e8:SetTarget(c53701259.thtg)
 	e8:SetOperation(c53701259.thop)
 	c:RegisterEffect(e8)
 end
--- 定义过滤器：判断卡是否为表侧表示且卡号为三幻魔之一。
+-- 过滤函数：筛选表侧表示的「神炎皇 乌利亚」「降雷皇 哈蒙」「幻魔皇 拉比艾尔」
 function c53701259.filter(c)
 	return c:IsFaceup() and c:IsCode(6007213,32491822,69890967)
 end
--- 定义过滤器：判断怪兽是否由指定玩家sp召唤/特殊召唤成功且表侧表示。
+-- 过滤函数：筛选由指定玩家sp召唤成功的表侧表示怪兽
 function c53701259.cfilter(c,sp)
 	return c:IsSummonPlayer(sp) and c:IsFaceup()
 end
--- 通用条件：获取自己场上表侧表示的三幻魔种类数，并判断是否大于等于效果标签中存储的所需种类数（1、2或3）。
+-- 通用条件检查：统计自己场上表侧表示的三幻魔种类数，判断是否不少于当前效果Label设定的阈值（1或2）
 function c53701259.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取自己场上表侧表示的三幻魔怪兽集合。
+	-- 获取自己场上所有表侧表示的「神炎皇 乌利亚」「降雷皇 哈蒙」「幻魔皇 拉比艾尔」
 	local g=Duel.GetMatchingGroup(c53701259.filter,tp,LOCATION_ONFIELD,0,nil)
 	local ct=e:GetLabel()
 	return ct and g:GetClassCount(Card.GetCode)>=ct
 end
--- 通常召唤成功时的触发条件：达成①的1种类以上条件，且对方那组怪兽中存在由对方召唤成功并表侧表示的怪兽。
+-- 回复效果触发条件：满足三幻魔种类数要求，且事件卡组中存在对方召唤成功的表侧表示怪兽
 function c53701259.lpcon(e,tp,eg,ep,ev,re,r,rp)
 	return c53701259.condition(e,tp,eg,ep,ev,re,r,rp)
 		and eg:IsExists(c53701259.cfilter,1,nil,1-tp)
 end
--- 特殊召唤成功时的触发条件：达成①的1种类以上条件且对方特殊召唤成功，并且当前不在连锁处理中（避免重复触发）。
+-- 特殊召唤（非连锁中）回复条件：满足lpcon且当前不处于连锁处理中
 function c53701259.lpcon1(e,tp,eg,ep,ev,re,r,rp)
 	return c53701259.lpcon(e,tp,eg,ep,ev,re,r,rp)
-		-- 当前没有连锁正在处理，作为特殊召唤成功回血效果不重复触发的判定。
+		-- 判断当前是否不在连锁处理过程中
 		and not Duel.IsChainSolving()
 end
--- 回血操作：取出对方召唤/特殊召唤成功的表侧表示怪兽组，计算其攻击力总和，然后让本卡控制者回复该数值的LP。
+-- 回复处理：筛选本次对方召唤·特招成功的表侧怪兽，计算其攻击力总和并回复自己对应基本分
 function c53701259.lpop1(e,tp,eg,ep,ev,re,r,rp)
 	local lg=eg:Filter(c53701259.cfilter,nil,1-tp)
 	local rnum=lg:GetSum(Card.GetAttack)
-	-- 实际执行LP回复，回复数值为对方召唤/特殊召唤成功的怪兽攻击力合计。
+	-- 使控制者tp以效果原因回复rnum点基本分
 	Duel.Recover(tp,rnum,REASON_EFFECT)
 end
--- 特殊召唤成功且正处于连锁处理中时的触发条件：达成①的1种类以上条件且对方特殊召唤成功。
+-- 连锁中特殊召唤记录条件：满足lpcon且当前正处于连锁处理中
 function c53701259.regcon(e,tp,eg,ep,ev,re,r,rp)
 	return c53701259.lpcon(e,tp,eg,ep,ev,re,r,rp)
-		-- 当前有连锁正在处理，需要延迟到连锁处理结束时统一回血。
+		-- 判断当前是否正处于连锁处理过程中
 		and Duel.IsChainSolving()
 end
--- 延迟处理：将本次对方特殊召唤成功的怪兽组保存起来（若已有保存怪兽则合并），并给本卡设置标记，表示有未处理的回血。
+-- 记录处理：将连锁处理中对方特殊召唤的怪兽并入e4的LabelObject组（KeepAlive），并给自身注册连锁内有效的触发标识
 function c53701259.regop(e,tp,eg,ep,ev,re,r,rp)
 	local lg=eg:Filter(c53701259.cfilter,nil,1-tp)
 	local g=e:GetLabelObject()
@@ -136,11 +137,11 @@ function c53701259.regop(e,tp,eg,ep,ev,re,r,rp)
 	end
 	e:GetHandler():RegisterFlagEffect(53701259,RESET_EVENT+RESETS_STANDARD+RESET_CHAIN,0,1)
 end
--- 判断是否存在延迟回血的标记（即是否有待处理的特殊召唤成功怪兽）。
+-- 延迟回复触发条件：自身带有e4注册的连锁内标识（表示本连锁中有对方特招成功）
 function c53701259.lpcon2(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetFlagEffect(53701259)>0
 end
--- 连锁结束后的统一回血：清除标记，取出保存的怪兽组，计算攻击力总和并回复LP，然后清空保存的怪兽组。
+-- 延迟回复处理：重置标识，取出并清空e4记录的怪兽组，计算攻击力合计后释放临时组并回复基本分
 function c53701259.lpop2(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():ResetFlagEffect(53701259)
 	local lg=e:GetLabelObject():GetLabelObject()
@@ -149,63 +150,63 @@ function c53701259.lpop2(e,tp,eg,ep,ev,re,r,rp)
 	g:KeepAlive()
 	e:GetLabelObject():SetLabelObject(g)
 	lg:DeleteGroup()
-	-- 实际执行LP回复，回复数值为连锁期间对方特殊召唤成功的怪兽攻击力合计。
+	-- 使控制者tp以效果原因回复rnum点基本分
 	Duel.Recover(tp,rnum,REASON_EFFECT)
 end
--- 无效化效果的发动条件：自己场上三幻魔种类数达到2，且当前连锁上发动的效果是对方怪兽在怪兽区域发动的怪兽效果。
+-- 无效化条件：满足至少2种三幻魔，且当前处理的连锁由对方在怪兽区域发动的怪兽效果产生
 function c53701259.discon(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中触发效果的发生位置，用于判断是否为怪兽区域。
+	-- 获取当前连锁ev的发动位置信息
 	local loc=Duel.GetChainInfo(ev,CHAININFO_TRIGGERING_LOCATION)
 	return c53701259.condition(e,tp,eg,ep,ev,re,r,rp)
 		and re:IsActiveType(TYPE_MONSTER) and loc==LOCATION_MZONE and rp==1-tp
 end
--- 无效化操作：将当前连锁上对方怪兽发动的效果无效化。
+-- 无效化处理：无效当前正在处理的连锁ev的效果
 function c53701259.disop(e,tp,eg,ep,ev,re,r,rp)
-	-- 执行无效化，使对方怪兽发动的效果无效。
+	-- 使连锁ev的效果无效化
 	Duel.NegateEffect(ev)
 end
--- 除外效果的目标过滤：判定要送去墓地的卡是否属于对方（卡片持有者不是本卡控制者），且满足次元裂缝判断（原类型为怪兽且不因超量素材或作为魔陷使用而送去墓地）。
+-- 除外重定向目标过滤：仅影响持有者不是自己、且符合次元裂缝过滤规则（原本为怪兽且非超量素材等）的卡片
 function c53701259.rmtg(e,c)
-	-- 判断卡片应被除外而非送去墓地：所有者不是本卡控制者且符合次元裂缝的除外条件。
+	-- 判断卡片c的持有者是否为对方且满足aux.DimensionalFissureTarget条件
 	return c:GetOwner()~=e:GetHandlerPlayer() and aux.DimensionalFissureTarget(e,c)
 end
--- 除外效果的发动条件：自己场上表侧表示存在三幻魔各1种类（即种类数为3）。
+-- 除外生效条件：自己场上表侧表示的三幻魔种类数正好等于3
 function c53701259.rmcon(e)
 	local tp=e:GetHandlerPlayer()
-	-- 获取自己场上表侧表示的三幻魔怪兽集合，用于计算种类数。
+	-- 获取自己场上所有表侧表示的「神炎皇 乌利亚」「降雷皇 哈蒙」「幻魔皇 拉比艾尔」
 	local g=Duel.GetMatchingGroup(c53701259.filter,tp,LOCATION_ONFIELD,0,nil)
 	return g:GetClassCount(Card.GetCode)==3
 end
--- 定义过滤器：判断怪兽是否为表侧表示且等级为10。
+-- 过滤函数：筛选表侧表示的10星怪兽
 function c53701259.ffilter(c)
 	return c:IsFaceup() and c:IsLevel(10)
 end
--- ②效果的发动条件：自己回合且自己场上有表侧表示10星怪兽存在。
+-- ②效果发动条件（注意被误注册为SetCost）：自己怪兽区存在表侧10星怪兽，且当前为自己回合
 function c53701259.thcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上有表侧表示10星怪兽且当前是本人回合。
+	-- 检查自己怪兽区是否存在至少1只表侧10星怪兽，且当前回合玩家为自己
 	return Duel.IsExistingMatchingCard(c53701259.ffilter,tp,LOCATION_MZONE,0,1,nil) and Duel.GetTurnPlayer()==tp
 end
--- 定义过滤器：判断墓地的卡是否为永续陷阱卡且能够加入手卡。
+-- 过滤函数：筛选能加入手卡的永续陷阱卡
 function c53701259.thfilter(c)
 	return c:IsType(TYPE_CONTINUOUS) and c:IsType(TYPE_TRAP) and c:IsAbleToHand()
 end
--- ②效果发动时的目标设定：检查墓地存在符合条件的永续陷阱卡，并设置要将1张墓地永续陷阱加入手卡的操作信息。
+-- ②效果目标设置：发动前检查自己墓地是否存在符合条件的永续陷阱卡，并登记1张加入手卡的操作信息
 function c53701259.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时检查：自己墓地是否存在至少1张符合条件的永续陷阱卡。
+	-- 发动可能性检查：确认自己墓地存在至少1张可加入手卡的永续陷阱卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c53701259.thfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 设置操作信息，声明本次效果将进行把墓地卡加入手卡的处理。
+	-- 登记从自己墓地将1张卡加入手卡的操作信息（CATEGORY_TOHAND）
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_GRAVE)
 end
--- ②效果的处理：玩家从自己墓地选择1张永续陷阱卡加入手卡，并让对方确认所选卡。
+-- ②效果处理：提示并从自己墓地选1张不受「王家长眠之谷」限制的永续陷阱卡加入手卡并给对方确认
 function c53701259.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 弹出选择卡片的提示消息，提示玩家选择要加入手卡的卡。
+	-- 向自己发送选择提示：请选择要加入手牌的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 从自己墓地的符合条件的永续陷阱卡中选择1张（使用王家长眠之谷过滤，避免受其影响无法移动的卡）。
+	-- 让自己在自己墓地选择1张满足thfilter且不受「王家长眠之谷」限制的永续陷阱卡
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c53701259.thfilter),tp,LOCATION_GRAVE,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选中的卡加入持有者手卡。
+		-- 将选出的永续陷阱卡以效果原因加入持有者手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 将加入手卡的卡展示给对方玩家确认。
+		-- 将加入手卡的卡展示给对方确认
 		Duel.ConfirmCards(1-tp,g)
 	end
 end

@@ -28,45 +28,46 @@ function c4786063.initial_effect(c)
 	e3:SetHintTiming(TIMING_DAMAGE_STEP)
 	e3:SetRange(LOCATION_HAND)
 	e3:SetProperty(EFFECT_FLAG_CARD_TARGET+EFFECT_FLAG_DAMAGE_STEP)
-	-- 设置效果发动条件为伤害步骤限定：当前阶段不是伤害步骤，或尚未进行伤害计算时才能发动，从而允许该2速效果在伤害步骤中发动但禁止在伤害计算后发动。
+	-- 伤害步骤限制条件：使用 aux.dscon 确保该效果在伤害步骤中仅能于伤害计算前发动
 	e3:SetCondition(aux.dscon)
 	e3:SetCost(c4786063.cost)
 	e3:SetTarget(c4786063.target)
 	e3:SetOperation(c4786063.operation)
 	c:RegisterEffect(e3)
 end
--- 装备对象过滤条件：对象必须为表侧表示且属于「超重武者」系列（0x9a）。
+-- 筛选函数：判定卡片是否为表侧表示的「超重武者」怪兽
 function c4786063.eqfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x9a)
 end
--- ①效果的取对象处理：发动时验证我方魔陷区有空位、且我方主要怪兽区存在表侧表示的超重武者怪兽（不含本卡）可作为对象；连锁处理时再次验证对象位置、控制者及过滤条件。
+-- 效果①的对象处理函数：检查魔陷区空位及是否存在除自身外可装备的「超重武者」怪兽，并在确认后选择1只为对象（【静态诊断/真实缺陷 YGO304】：if chkc 分支漏排除了自身 e:GetHandler()）
 function c4786063.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【静态诊断/真实缺陷 YGO304】：对象转移校验分支缺少自身排除条件 chkc~=e:GetHandler()，与下方 Duel.IsExistingTarget / Duel.SelectTarget 排除自身不一致；若对方连锁暗迁士等转移对象的效果，可能将装备对象非法转移到本卡自身，应补加 and chkc~=e:GetHandler()。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c4786063.eqfilter(chkc) end
-	-- 发动合法性检查（第1步）：我方魔陷区必须存在至少1个可用空格，以便后续将这张卡作为装备卡放置。
+	-- 发动条件检测：检查自己魔陷区是否有至少1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 发动合法性检查（第2步）：我方主要怪兽区存在至少1只表侧表示的超重武者怪兽可被选择为装备对象（且不选择自身）。
+		-- 发动条件检测：检查自己怪兽区是否存在至少1只除这张卡自身外的「超重武者」表侧怪兽
 		and Duel.IsExistingTarget(c4786063.eqfilter,tp,LOCATION_MZONE,0,1,e:GetHandler()) end
-	-- 发送选择提示消息，提示玩家“请选择要装备的卡”（HINTMSG_EQUIP），并缓存选择信息供后续选择使用。
+	-- 向发动方发送选择要装备目标的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 让玩家从我方主要怪兽区选择1只表侧表示的超重武者怪兽作为这个效果的装备对象，并自动将其登记为当前连锁的对象。
+	-- 让发动方从自己怪兽区选择1只除自身外的表侧「超重武者」怪兽作为装备对象
 	Duel.SelectTarget(tp,c4786063.eqfilter,tp,LOCATION_MZONE,0,1,1,e:GetHandler())
 end
--- ①效果处理：若条件允许则将这张卡装备给对象怪兽；若魔陷区无空位、对象失控/里侧/不关联等则这张卡送去墓地；装备成功后给这张卡附加仅能装备给「超重武者」怪兽的限制效果。
+-- 效果①的效果处理函数：校验自身及对象合法性后将自身装备给对象怪兽，并注册装备对象限制效果；若魔陷区满或对象失效则将自身送去墓地
 function c4786063.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
 	if c:IsLocation(LOCATION_MZONE) and c:IsFacedown() then return end
-	-- 取得发动时选择的对象怪兽（要装备的怪兽）。
+	-- 获取当前连锁指定的装备对象怪兽
 	local tc=Duel.GetFirstTarget()
-	-- 检查装备处理是否仍然合法：魔陷区空位不足、对象已不属于我方、对象变为里侧表示或对象与效果失去联系时，装备失败。
+	-- 检查魔陷区是否已无空位，或对象控制权改变、变成里侧、不再与效果有联系
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 or tc:IsControler(1-tp) or tc:IsFacedown() or not tc:IsRelateToEffect(e) then
-		-- 装备失败时，将这张卡以效果原因（REASON_EFFECT）送去墓地。
+		-- 若无法正常装备，则以效果原因将这张卡送去墓地
 		Duel.SendtoGrave(c,REASON_EFFECT)
 		return
 	end
-	-- 将这张卡作为装备卡，由我方装备给对象怪兽（超重武者）。
+	-- 将这张卡作为装备卡装备给对象怪兽
 	Duel.Equip(tp,c,tc)
-	-- ①：自己主要阶段以自己场上1只「超重武者」怪兽为对象才能发动。
+	-- 设置装备对象限制（EFFECT_EQUIP_LIMIT）：仅限装备给「超重武者」怪兽
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_EQUIP_LIMIT)
@@ -75,33 +76,33 @@ function c4786063.eqop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetValue(c4786063.eqlimit)
 	c:RegisterEffect(e1)
 end
--- 装备限制判定：这张卡作为装备卡时，仅允许装备给持有「超重武者」字段（0x9a）的怪兽。
+-- 装备限制判定函数：仅允许装备给卡名含有「超重武者」（0x9a）的怪兽
 function c4786063.eqlimit(e,c)
 	return c:IsSetCard(0x9a)
 end
--- ②效果的发动代价：检查这张卡是否可以从手卡丢弃；可以则将其从手卡送去墓地（代价+丢弃）作为发动条件。
+-- 效果②的发动代价函数：检查并将手卡中的这张卡作为代价丢弃送去墓地
 function c4786063.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsDiscardable() end
-	-- 执行代价：将这张卡从手卡丢弃到墓地，代价原因标记为REASON_COST+REASON_DISCARD。
+	-- 以代价丢弃原因（REASON_COST+REASON_DISCARD）将这张卡从手卡送去墓地
 	Duel.SendtoGrave(e:GetHandler(),REASON_COST+REASON_DISCARD)
 end
--- 目标过滤条件：对象必须为表侧守备表示且属于「超重武者」系列（0x9a）。
+-- 筛选函数：判定卡片是否为表侧守备表示的「超重武者」怪兽
 function c4786063.filter(c)
 	return c:IsPosition(POS_FACEUP_DEFENSE) and c:IsSetCard(0x9a)
 end
--- ②效果的取对象处理：发动时验证我方主要怪兽区存在表侧守备表示的超重武者怪兽；连锁处理时检查对象的控制者、位置和过滤条件，并让玩家选择目标。
+-- 效果②的对象处理函数：检查并选择自己场上1只表侧守备表示的「超重武者」怪兽作为对象
 function c4786063.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(tp) and chkc:IsLocation(LOCATION_MZONE) and c4786063.filter(chkc) end
-	-- 发动合法性检查：我方主要怪兽区是否存在至少1只满足条件（表侧守备表示的超重武者）且能成为效果对象的怪兽。
+	-- 发动条件检测：检查自己怪兽区是否存在至少1只表侧守备表示的「超重武者」怪兽
 	if chk==0 then return Duel.IsExistingTarget(c4786063.filter,tp,LOCATION_MZONE,0,1,nil) end
-	-- 发送选择提示消息，提示玩家“请选择表侧守备表示的怪兽”（HINTMSG_FACEUPDEFENSE）。
+	-- 向发动方发送选择表侧守备表示怪兽的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUPDEFENSE)  --"请选择表侧守备表示的怪兽"
-	-- 让玩家从我方主要怪兽区选择1只表侧守备表示的超重武者怪兽作为效果对象，并自动登记为连锁对象。
+	-- 让发动方从自己怪兽区选择1只表侧守备表示的「超重武者」怪兽作为对象
 	Duel.SelectTarget(tp,c4786063.filter,tp,LOCATION_MZONE,0,1,1,nil)
 end
--- ②效果处理：对仍关联且表侧表示的对象怪兽适用“守备力下降800直到回合结束”和“不会被战斗·效果破坏”的效果；其中战斗破坏抗性与效果破坏抗性分别通过两个单效果注册。
+-- 效果②的效果处理函数：若对象仍与效果有联系且为表侧表示，则施加守备力下降800以及不会被战斗·效果破坏的持续效果至回合结束
 function c4786063.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得发动时选择的对象怪兽。
+	-- 获取当前连锁指定的「超重武者」怪兽对象
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
 		-- 直到回合结束时，那只怪兽的守备力下降800
@@ -111,7 +112,7 @@ function c4786063.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetValue(-800)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e1)
-		-- 不会被战斗·效果破坏。
+		-- 直到回合结束时，那只怪兽不会被战斗破坏（并通过克隆 e3 附加不会被效果破坏）
 		local e2=Effect.CreateEffect(e:GetHandler())
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetProperty(EFFECT_FLAG_SINGLE_RANGE)

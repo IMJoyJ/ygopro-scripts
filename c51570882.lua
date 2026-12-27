@@ -6,7 +6,7 @@
 -- ②：这张卡被破坏送去墓地的场合发动。场上的怪兽全部破坏。那之后，可以把自己墓地1只8星以上的暗属性怪兽除外把这张卡从墓地特殊召唤。
 function c51570882.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 为这张卡添加融合召唤手续：以1只「捕食植物」怪兽和1只原本等级8星以上的暗属性怪兽作为融合素材，可进行融合召唤。
+	-- 「捕食植物」怪兽＋原本等级是8星以上的暗属性怪兽（为这张卡添加融合召唤手续）。
 	aux.AddFusionProcFun2(c,aux.FilterBoolFunction(Card.IsFusionSetCard,0x10f3),c51570882.ffilter2,true)
 	-- 这张卡用融合召唤才能从额外卡组特殊召唤。
 	local e1=Effect.CreateEffect(c)
@@ -26,7 +26,7 @@ function c51570882.initial_effect(c)
 	e2:SetTarget(c51570882.distg)
 	e2:SetOperation(c51570882.disop)
 	c:RegisterEffect(e2)
-	-- ②：这张卡被破坏送去墓地的场合发动。场上的怪兽全部破坏。那之后，可以把自己墓地1只8星以上的暗属性怪兽除外把这张卡从墓地特殊召唤。
+	-- ②：这张卡被破坏送去墓地的场合发动。场上的怪兽全部破坏。那之后，可以把自己墓地1只8星以上的暗属性怪兽除外把这张卡从墓地特殊召唤。【缺陷/YGO402】效果e3的SetCategory仅写了CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON，漏写了CATEGORY_REMOVE，导致依赖分类判定的效果/AI无法识别本效果包含除外操作。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(51570882,1))  --"全部破坏"
 	e3:SetCategory(CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON)
@@ -37,36 +37,36 @@ function c51570882.initial_effect(c)
 	e3:SetOperation(c51570882.spop)
 	c:RegisterEffect(e3)
 end
--- 定义第二只融合素材的筛选条件：该怪兽的原本等级必须为8星以上，且属性为暗属性。
+-- 融合素材过滤函数ffilter2：筛选原本等级8星以上且融合属性为暗属性(ATTRIBUTE_DARK)的怪兽。
 function c51570882.ffilter2(c)
 	return c:GetOriginalLevel()>=8 and c:IsFusionAttribute(ATTRIBUTE_DARK)
 end
--- 定义此卡的特殊召唤限制：若此卡在额外卡组，则只允许通过融合召唤的方式特殊召唤；若不在额外卡组（如墓地）则不受此限制。
+-- 特殊召唤限制函数splimit：若这张卡位于额外卡组，则只能通过融合召唤方式特殊召唤（在其他位置如墓地可通过自身效果苏生）。
 function c51570882.splimit(e,se,sp,st)
-	-- 判断当前特殊召唤行为是否被允许：若此卡不在额外卡组则直接允许；若在额外卡组，则必须是以融合召唤方式（aux.fuslimit检查）进行。
+	-- 判断这张卡是否不在额外卡组，或者本次召唤方式为融合召唤(aux.fuslimit)。
 	return not e:GetHandler():IsLocation(LOCATION_EXTRA) or aux.fuslimit(e,se,sp,st)
 end
--- 定义①效果的取对象筛选条件：对象需为表侧表示怪兽，且当前攻击力大于0，或是可被无效效果的效果怪兽。
+-- 过滤函数disfilter：筛选表侧表示且满足攻击力大于0或尚未被无效(aux.NegateMonsterFilter)的怪兽。
 function c51570882.disfilter(c)
-	-- 具体筛选：怪兽必须表侧表示，并且攻击力大于0，或者可以通过aux.NegateMonsterFilter判定为可被无效效果的效果怪兽。
+	-- 要求怪兽为表侧表示，并且当前攻击力大于0或者效果可被无效。
 	return c:IsFaceup() and (c:GetAttack()>0 or aux.NegateMonsterFilter(c))
 end
--- ①效果发动时的目标选择处理：检查场上是否存在满足条件的怪兽，若有则提示玩家选择1只，将其登记为对象，并设置操作信息为无效化处理。
+-- ①效果目标函数distg：校验对象转移chkc，检查双方怪兽区是否存在符合条件的表侧表示怪兽，选择1只为对象并登记CATEGORY_DISABLE操作信息。
 function c51570882.distg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c51570882.disfilter(chkc) end
-	-- 在效果发动时判定：场上是否存在至少1只满足disfilter条件的表侧表示怪兽可作为对象，否则不能发动。
+	-- 发动可行性检查：判断双方场上是否存在至少1只符合disfilter条件且可成为对象的怪兽。
 	if chk==0 then return Duel.IsExistingTarget(c51570882.disfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
-	-- 向玩家发送选择提示“请选择要无效的卡”，用于打开选择卡片界面时的说明。
+	-- 向控制者发送选择提示信息「请选择要无效的卡」。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISABLE)  --"请选择要无效的卡"
-	-- 让玩家从双方怪兽区域选择1只满足条件的表侧表示怪兽作为效果对象，同时自动将其登记为当前连锁的对象。
+	-- 让玩家从双方怪兽区选择1只符合条件的怪兽作为对象并记录到g。
 	local g=Duel.SelectTarget(tp,c51570882.disfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
-	-- 设置当前连锁的操作信息为CATEGORY_DISABLE，处理对象为已选择的1只怪兽，数量为1，用于让其他卡/效果能够检测到本次有“无效”操作。
+	-- 登记当前连锁的CATEGORY_DISABLE操作信息，目标为选中的怪兽g，数量1。
 	Duel.SetOperationInfo(0,CATEGORY_DISABLE,g,1,0,0)
 end
--- ①效果的处理：取对象怪兽，若其仍表侧表示且与效果关联，则赋予其攻击力变为0、效果无效化、怪兽效果无效化三个效果，直到回合结束。
+-- ①效果处理函数disop：若对象怪兽仍表侧表示且与效果有联系，则赋予其直到回合结束时攻击力变为0、效果无效化且发动的效果无效化三个临时效果（均带EFFECT_FLAG_CANNOT_DISABLE）。
 function c51570882.disop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 从当前连锁中取得发动时选择的那1只对象怪兽。
+	-- 获取当前连锁指定的对象怪兽tc。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		-- 直到回合结束时，那只怪兽的攻击力变成0。
@@ -77,14 +77,14 @@ function c51570882.disop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetValue(0)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e1)
-		-- 效果无效化。
+		-- 直到回合结束时，那只怪兽的效果无效化（常驻/永续效果）。
 		local e2=Effect.CreateEffect(c)
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_DISABLE)
 		e2:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e2)
-		-- 效果无效化。
+		-- 直到回合结束时，那只怪兽的发动效果无效化（并在盖放时重置）。
 		local e3=Effect.CreateEffect(c)
 		e3:SetType(EFFECT_TYPE_SINGLE)
 		e3:SetCode(EFFECT_DISABLE_EFFECT)
@@ -94,44 +94,44 @@ function c51570882.disop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e3)
 	end
 end
--- ②效果的发动条件：判断此卡是否因被破坏而被送去墓地（即进入墓地的原因是破坏）。
+-- ②效果发动条件函数spcon：检查这张卡送去墓地的原因是否包含被破坏(REASON_DESTROY)。
 function c51570882.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsReason(REASON_DESTROY)
 end
--- ②效果的发动时点目标设定：必发效果，先取得场上所有怪兽，并登记破坏所有怪兽的操作信息。
+-- ②效果目标函数sptg：必发诱发效果发动检查返回true，获取双方场上所有怪兽并登记CATEGORY_DESTROY操作信息（未登记后续选发的CATEGORY_SPECIAL_SUMMON/CATEGORY_REMOVE）。
 function c51570882.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 取得双方怪兽区域的全部怪兽，组成将被破坏的卡组。
+	-- 获取双方怪兽区的所有怪兽作为待破坏怪兽组dg。
 	local dg=Duel.GetFieldGroup(tp,LOCATION_MZONE,LOCATION_MZONE)
-	-- 设置当前连锁的操作信息：本次效果包含“破坏”处理，对象为场上全部怪兽，数量为dg:GetCount()。
+	-- 登记当前连锁的CATEGORY_DESTROY操作信息，目标为dg，数量为dg中的怪兽数。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,dg,dg:GetCount(),0,0)
 end
--- 定义墓地除外素材的筛选条件：该卡必须为暗属性、等级8星以上，且可以被除外。
+-- 过滤函数rmfilter：筛选暗属性、等级8星以上且可以被除外的怪兽。
 function c51570882.rmfilter(c)
 	return c:IsAttribute(ATTRIBUTE_DARK) and c:IsLevelAbove(8) and c:IsAbleToRemove()
 end
--- ②效果的处理：先破坏场上所有怪兽；若破坏成功且自己场上有空位、此卡在墓地且可特殊召唤，则询问玩家是否除外1只符合条件的怪兽；选择后除外该怪兽并将此卡从墓地特殊召唤。
+-- ②效果处理函数spop：先破坏双方场上所有怪兽；若实际破坏数量大于0，再检查自己墓地（排除自身）是否存在符合条件的8星以上暗属性怪兽、自己怪兽区是否有空格且自身仍在墓地可特召，询问玩家是否除外1只并特殊召唤自身。【缺陷/YGO402】此处调用了Duel.Remove但e3的SetCategory缺少CATEGORY_REMOVE。
 function c51570882.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得双方怪兽区域的全部怪兽，作为破坏的对象。
+	-- 获取双方怪兽区的所有怪兽dg。
 	local dg=Duel.GetFieldGroup(tp,LOCATION_MZONE,LOCATION_MZONE)
-	-- 以效果破坏场上所有怪兽；若实际破坏数量为0，则结束效果，不进行后续特殊召唤。
+	-- 以效果原因破坏场上所有怪兽dg，若实际破坏数量为0则直接结束不执行后续特召处理。
 	if Duel.Destroy(dg,REASON_EFFECT)==0 then return end
 	local c=e:GetHandler()
-	-- 从自己的墓地筛选出满足除外条件的怪兽（暗属性、8星以上、可除外），作为特殊召唤此卡时除外的候选集合。
+	-- 从自己墓地获取除自身外符合rmfilter条件的暗属性8星以上怪兽组g。
 	local g=Duel.GetMatchingGroup(c51570882.rmfilter,tp,LOCATION_GRAVE,0,c)
-	-- 判断后续特殊召唤是否可行：存在可除外的候选卡，并且自己主要怪兽区有空位。
+	-- 检查待除外怪兽组g不为空且自己怪兽区仍有至少1个可用空格。
 	if g:GetCount()>0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and c:IsLocation(LOCATION_GRAVE) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
-		-- 询问玩家是否选择发动“将墓地此卡特殊召唤”的后续处理，只有选“是”才继续。
+		-- 询问玩家是否发动后续处理「是否把『强欲毒融合龙』特殊召唤？」。
 		and Duel.SelectYesNo(tp,aux.Stringid(51570882,2)) then  --"是否把「强欲毒融合龙」特殊召唤？"
-		-- 中断当前效果链，使此后的处理视为另一个时点，避免与之前的破坏处理错开时点。
+		-- 中断效果处理(Duel.BreakEffect)，使破坏怪兽与后续除外·特殊召唤视为不同时处理。
 		Duel.BreakEffect()
-		-- 向玩家发送选择提示“请选择要除外的卡”，用于选择墓地除外的怪兽。
+		-- 向控制者发送选择提示信息「请选择要除外的卡」。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
 		local rg=g:Select(tp,1,1,nil)
-		-- 将玩家选择的1张卡表侧表示除外，作为特殊召唤此卡的代价。
+		-- 以效果原因(REASON_EFFECT)将选中的1只墓地暗属性8星以上怪兽表侧表示除外。【缺陷/YGO402】发动型效果e3的Operation调用了Duel.Remove，但e3:SetCategory(CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON)漏写了CATEGORY_REMOVE，应补全为CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON+CATEGORY_REMOVE。
 		Duel.Remove(rg,POS_FACEUP,REASON_EFFECT)
-		-- 将此卡从墓地以表侧攻击表示特殊召唤到玩家场上的主要怪兽区。
+		-- 以效果特殊召唤方式将这张卡从墓地以表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

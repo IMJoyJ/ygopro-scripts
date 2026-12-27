@@ -24,7 +24,7 @@ function c55742055.initial_effect(c)
 	e2:SetTarget(c55742055.target1)
 	e2:SetOperation(c55742055.operation1)
 	c:RegisterEffect(e2)
-	-- ●6种类以上：从手卡把1只「圣骑士」怪兽特殊召唤。那之后，可以从手卡把1张「圣剑」装备魔法卡给那只怪兽装备。
+	-- ●6种类以上：从手卡把1只「圣骑士」怪兽特殊召唤。那之后，可以从手卡把1张「圣剑」装备魔法卡给那只怪兽装备。（注意：eqfilter漏写not c:IsForbidden()校验，详见第105行）
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(55742055,1))  --"从手卡把1只「圣骑士」怪兽特殊召唤"
 	e3:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -64,121 +64,121 @@ function c55742055.initial_effect(c)
 	e5:SetOperation(c55742055.operation4)
 	c:RegisterEffect(e5)
 end
--- 过滤条件：场上表侧表示或墓地的「圣骑士」卡
+-- 种类统计过滤函数：判断卡是否为表侧表示或位于墓地，且带有「圣骑士」（0x107a）字段
 function c55742055.confilter(c)
 	return (c:IsFaceup() or c:IsLocation(LOCATION_GRAVE)) and c:IsSetCard(0x107a)
 end
--- 效果发动条件：自己结束阶段，且自己场上·墓地的「圣骑士」卡种类（卡名数量）达到指定数值以上
+-- 共用发动条件函数：在自己结束阶段统计自己场上表侧与墓地中不同卡名的「圣骑士」卡种类数是否达到e:GetLabel()
 function c55742055.effcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定当前回合玩家是否为自己
+	-- 若当前不是自己的回合则返回false
 	if Duel.GetTurnPlayer()~=tp then return false end
-	-- 获取自己场上及墓地的所有「圣骑士」卡
+	-- 获取自己墓地和场上满足confilter条件的「圣骑士」卡组
 	local g=Duel.GetMatchingGroup(c55742055.confilter,tp,LOCATION_GRAVE+LOCATION_ONFIELD,0,nil)
 	return g:GetClassCount(Card.GetCode)>=e:GetLabel()
 end
--- 过滤条件：卡组中可以送去墓地的「圣骑士」卡
+-- 3种类效果过滤函数：判断卡是否带有「圣骑士」（0x107a）字段且可送去墓地
 function c55742055.filter1(c)
 	return c:IsSetCard(0x107a) and c:IsAbleToGrave()
 end
--- 3种类以上效果的发动准备：检查卡组中是否存在「圣骑士」卡，并设置送去墓地的操作信息
+-- 3种类效果目标检查：检查自己卡组是否存在可送去墓地的「圣骑士」卡并登记操作信息
 function c55742055.target1(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查卡组中是否存在至少1张「圣骑士」卡
+	-- 检查自己卡组是否存在满足filter1条件的卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c55742055.filter1,tp,LOCATION_DECK,0,1,nil) end
-	-- 设置将卡组的1张卡送去墓地的操作信息
+	-- 登记送去墓地操作信息：预计从自己卡组把1张卡送去墓地
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,tp,LOCATION_DECK)
 end
--- 3种类以上效果的处理：从卡组选择1张「圣骑士」卡送去墓地
+-- 3种类效果处理函数：从卡组选1张「圣骑士」卡送去墓地
 function c55742055.operation1(e,tp,eg,ep,ev,re,r,rp)
-	-- 提示玩家选择要送去墓地的卡
+	-- 向自己提示选择要送去墓地的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 让玩家从卡组选择1张「圣骑士」卡
+	-- 从自己卡组选择1张满足filter1条件的「圣骑士」卡
 	local g=Duel.SelectMatchingCard(tp,c55742055.filter1,tp,LOCATION_DECK,0,1,1,nil)
-	-- 将选择的卡因效果送去墓地
+	-- 将选择的卡以效果送去墓地
 	Duel.SendtoGrave(g,REASON_EFFECT)
 end
--- 过滤条件：手卡中可以特殊召唤的「圣骑士」怪兽
+-- 6种类效果过滤函数：判断卡是否为「圣骑士」（0x107a）字段且可特殊召唤
 function c55742055.filter2(c,e,tp)
 	return c:IsSetCard(0x107a) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 6种类以上效果的发动准备：检查怪兽区域空位及手卡中是否存在可特召的「圣骑士」怪兽，并设置特殊召唤的操作信息
+-- 6种类效果目标检查：检查自己怪兽区是否有空位且手卡存在可特殊召唤的「圣骑士」怪兽
 function c55742055.target2(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否有可用的怪兽区域空格
+	-- 检查自己怪兽区可用格数是否大于0
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 并且手卡中存在至少1只可以特殊召唤的「圣骑士」怪兽
+		-- 检查自己手卡是否存在满足filter2条件的「圣骑士」怪兽
 		and Duel.IsExistingMatchingCard(c55742055.filter2,tp,LOCATION_HAND,0,1,nil,e,tp) end
-	-- 设置从手卡特殊召唤1只怪兽的操作信息
+	-- 登记特殊召唤操作信息：预计从自己手卡特殊召唤1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND)
 end
--- 过滤条件：手卡中可以装备给该怪兽的「圣剑」装备魔法卡
+-- 装备过滤函数：检查卡是否为「圣剑」（0x207a）装备魔法、满足装备对象及唯一性限制（缺陷：漏写and not c:IsForbidden()，详见第105行）
 function c55742055.eqfilter(c,tc,tp)
 	return c:IsType(TYPE_EQUIP) and c:IsSetCard(0x207a) and c:CheckEquipTarget(tc) and c:CheckUniqueOnField(tp)
 end
--- 6种类以上效果的处理：从手卡特殊召唤1只「圣骑士」怪兽，之后可以从手卡装备1张「圣剑」装备魔法卡
+-- 6种类效果处理函数：从手卡特殊召唤1只「圣骑士」怪兽，之后可选从手卡装备1张「圣剑」装备魔法（存在禁止令未校验缺陷，详见第105行）
 function c55742055.operation2(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己场上是否有可用的怪兽区域空格，若无则处理终止
+	-- 若自己怪兽区无空位则终止处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 提示玩家选择要特殊召唤的怪兽
+	-- 向自己提示选择要特殊召唤的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从手卡选择1只「圣骑士」怪兽
+	-- 从自己手卡选择1只满足filter2条件的「圣骑士」怪兽
 	local g=Duel.SelectMatchingCard(tp,c55742055.filter2,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	local tc=g:GetFirst()
-	-- 将选择的怪兽表侧表示特殊召唤，若特殊召唤失败则处理终止
+	-- 若未选到怪兽或特殊召唤失败则返回，不执行后续装备
 	if not tc or Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)==0 then return end
-	-- 获取手卡中满足装备条件的「圣剑」装备魔法卡
+	-- 获取手卡中满足eqfilter条件、可装备给tc的「圣剑」装备魔法卡组
 	local tg=Duel.GetMatchingGroup(c55742055.eqfilter,tp,LOCATION_HAND,0,nil,tc,tp)
-	-- 若手卡有可装备的卡、魔法与陷阱区域有空位，且玩家选择装备
+	-- 若有可装备的「圣剑」、自己魔陷区有空位且玩家选择「是」，则执行装备处理
 	if tg:GetCount()>0 and Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.SelectYesNo(tp,aux.Stringid(55742055,4)) then  --"是否把装备魔法卡给那只怪兽装备？"
-		-- 中断当前效果处理，使后续的装备处理不与特殊召唤同时进行
+		-- 中断当前效果，使特殊召唤与装备视为不同时处理
 		Duel.BreakEffect()
-		-- 提示玩家选择要装备的卡
+		-- 向自己提示选择要装备的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
 		local sg=tg:Select(tp,1,1,nil)
-		-- 将选择的装备魔法卡装备给特殊召唤的怪兽
+		-- 【真缺陷 / YGO382】将手卡选出的「圣剑」装备魔法经Duel.Equip置入场上装备给tc，但eqfilter缺少not c:IsForbidden()校验；ocgcore的field::equip与card_check_equip_target均不检查STATUS_FORBIDDEN，违背禁止令裁定（fid=14185/14310），被禁止宣言的「圣剑」仍可能被误装备。应在eqfilter补上and not c:IsForbidden()
 		Duel.Equip(tp,sg:GetFirst(),tc)
 	end
 end
--- 过滤条件：墓地中可以加入手卡的「圣骑士」怪兽
+-- 9种类效果过滤函数：判断卡是否为「圣骑士」（0x107a）怪兽且可加入手卡
 function c55742055.thfilter(c)
 	return c:IsSetCard(0x107a) and c:IsType(TYPE_MONSTER) and c:IsAbleToHand()
 end
--- 9种类以上效果的发动准备：选择自己墓地1只「圣骑士」怪兽为对象，并设置加入手卡的操作信息
+-- 9种类效果目标检查：以自己墓地1只可加入手卡的「圣骑士」怪兽为对象并登记操作信息
 function c55742055.target3(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c55742055.thfilter(chkc) end
-	-- 检查自己墓地是否存在可以加入手卡的「圣骑士」怪兽
+	-- 检查自己墓地是否存在满足thfilter条件的可选对象怪兽
 	if chk==0 then return Duel.IsExistingTarget(c55742055.thfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 提示玩家选择要加入手牌的卡
+	-- 向自己提示选择要加入手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 选择自己墓地1只「圣骑士」怪兽作为效果对象
+	-- 从自己墓地选择1只「圣骑士」怪兽作为取对象目标
 	local g=Duel.SelectTarget(tp,c55742055.thfilter,tp,LOCATION_GRAVE,0,1,1,nil)
-	-- 设置将选择的对象卡加入手卡的操作信息
+	-- 登记加入手卡操作信息：预计将所选的1只对象怪兽加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
 end
--- 9种类以上效果的处理：将作为对象的墓地怪兽加入手卡
+-- 9种类效果处理函数：若对象怪兽仍与本效果有关联，则将其加入手卡
 function c55742055.operation3(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前效果的对象卡
+	-- 获取当前连锁的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象卡因效果加入手卡
+		-- 将对象怪兽以效果加入自己手卡
 		Duel.SendtoHand(tc,nil,REASON_EFFECT)
 	end
 end
--- 12种类效果的发动条件：自己结束阶段，且自己场上·墓地的「圣骑士」卡种类刚好为12种
+-- 12种类效果发动条件：在自己结束阶段判断自己场上表侧与墓地的「圣骑士」卡是否恰好有12种类
 function c55742055.condition4(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定当前回合玩家是否为自己
+	-- 若当前不是自己的回合则返回false
 	if Duel.GetTurnPlayer()~=tp then return false end
-	-- 获取自己场上及墓地的所有「圣骑士」卡
+	-- 获取自己墓地和场上满足confilter条件的「圣骑士」卡组
 	local g=Duel.GetMatchingGroup(c55742055.confilter,tp,LOCATION_GRAVE+LOCATION_ONFIELD,0,nil)
 	return g:GetClassCount(Card.GetCode)==12
 end
--- 12种类效果的发动准备：检查自己是否可以抽卡，并设置抽卡的操作信息
+-- 12种类效果目标检查：检查自己能否抽1张卡并登记操作信息
 function c55742055.target4(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己当前是否可以从卡组抽1张卡
+	-- 检查自己是否可以因效果从卡组抽1张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end
-	-- 设置自己抽1张卡的操作信息
+	-- 登记抽卡操作信息：预计自己抽1张卡
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- 12种类效果的处理：自己从卡组抽1张卡
+-- 12种类效果处理函数：自己从卡组抽1张卡
 function c55742055.operation4(e,tp,eg,ep,ev,re,r,rp)
-	-- 让自己从卡组抽1张卡
+	-- 让玩家tp以效果从卡组抽1张卡
 	Duel.Draw(tp,1,REASON_EFFECT)
 end

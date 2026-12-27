@@ -13,24 +13,25 @@ function c55573346.initial_effect(c)
 	e1:SetOperation(c55573346.activate)
 	c:RegisterEffect(e1)
 end
--- 效果发动的对象选择与检测
+-- 卡片发动及取对象函数：校验或选择自己场上除本卡自身外的1张卡作为破坏对象，并登记破坏操作信息。
 function c55573346.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【真实缺陷 YGO304】对象转移校验缺少自身排除条件（chkc~=e:GetHandler()），与同函数Duel.IsExistingTarget/Duel.SelectTarget排除e:GetHandler()不一致；在适用「暗迁士」等转移对象效果时，可能错误地将对象转移到正在发动的「误爆」自身。正确写法应为：return chkc:IsControler(tp) and chkc:IsOnField() and chkc~=e:GetHandler() end。
 	if chkc then return chkc:IsControler(tp) and chkc:IsOnField() end
-	-- 在发动阶段（chk==0）检测自己场上是否存在除这张卡以外的至少1张卡可以作为效果对象
+	-- 发动时检查自己场上除本卡自身外是否存在至少1张可成为对象的卡。
 	if chk==0 then return Duel.IsExistingTarget(nil,tp,LOCATION_ONFIELD,0,1,e:GetHandler()) end
-	-- 给玩家发送提示信息，提示选择要破坏的卡
+	-- 提示自己玩家选择要破坏的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 选择自己场上除这张卡以外的1张卡作为效果的对象
+	-- 从自己场上除本卡自身外选择1张卡作为效果对象。
 	local g=Duel.SelectTarget(tp,nil,tp,LOCATION_ONFIELD,0,1,1,e:GetHandler())
-	-- 设置效果处理信息，表明该效果包含破坏操作，操作对象为选择的卡，数量为1
+	-- 设置当前连锁的破坏操作信息，目标为选中的那1张卡。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
--- 效果处理的执行，将作为对象的卡破坏
+-- 效果处理函数：获取目标卡片，若其仍与效果保持联系则将其破坏。
 function c55573346.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取发动时选择的第一个效果对象
+	-- 获取发动时指定的对象卡片。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将该对象卡因效果破坏
+		-- 将仍在场且与本效果有联系的对象卡以效果原因破坏。
 		Duel.Destroy(tc,REASON_EFFECT)
 	end
 end

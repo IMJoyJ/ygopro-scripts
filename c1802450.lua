@@ -22,37 +22,37 @@ function c1802450.initial_effect(c)
 	e2:SetOperation(c1802450.operation)
 	c:RegisterEffect(e2)
 end
--- 定义过滤器：筛选表侧表示且属性为地属性的怪兽，用于作为解放代价的候选。
+-- 过滤器：筛选表侧表示的地属性怪兽。
 function c1802450.cfilter(c)
 	return c:IsFaceup() and c:IsAttribute(ATTRIBUTE_EARTH)
 end
--- 代价处理：从自己场上选择并解放1只表侧表示的地属性怪兽作为发动代价。
+-- 效果的发动代价检查与支付：检查自己场上是否有可解放的表侧表示地属性怪兽，选择1只并解放。
 function c1802450.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查是否满足发动代价：自己场上是否存在至少1只可解放的表侧地属性怪兽。
+	-- 检查自己场上是否存在至少1只满足 cfilter 条件且可解放的怪兽。
 	if chk==0 then return Duel.CheckReleaseGroup(tp,c1802450.cfilter,1,nil) end
-	-- 选择1只表侧表示的地属性怪兽作为解放对象。
+	-- 让玩家从自己场上选择1只可解放的表侧表示地属性怪兽。
 	local cg=Duel.SelectReleaseGroup(tp,c1802450.cfilter,1,1,nil)
-	-- 将选择的怪兽解放，作为发动效果的COST。
+	-- 将选中的怪兽作为代价（REASON_COST）解放。
 	Duel.Release(cg,REASON_COST)
 end
--- 发动时选择对象：从对方墓地选择1~2张可除外的卡作为效果对象，并设置除外相关操作信息。
+-- 效果取对象与检查：验证或选择对方墓地1～2张可除外的卡作为对象，并声明除外操作信息。
 function c1802450.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(1-tp) and chkc:IsAbleToRemove() end
-	-- 检查是否满足发动条件：对方墓地是否存在至少1张可除外的卡。
+	-- 检查对方墓地是否存在至少1张可以作为对象且可除外的卡。
 	if chk==0 then return Duel.IsExistingTarget(Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,nil) end
-	-- 弹出选择提示，提示玩家选择要除外的卡。
+	-- 向自己玩家发送选择要除外的卡的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从对方墓地选择1~2张可除外的卡，并将其登记为效果对象。
+	-- 让玩家从对方墓地选择1～2张可除外的卡作为连锁对象。
 	local g=Duel.SelectTarget(tp,Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,2,nil)
-	-- 设置操作信息，记录本次效果将除外这些卡片。
+	-- 声明当前连锁包含将对象卡 g 从对方墓地除外（CATEGORY_REMOVE）的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,g:GetCount(),1-tp,LOCATION_GRAVE)
 end
--- 效果处理：获取连锁中确定的对象卡，并将仍然与效果相关的卡除外。
+-- 效果处理：获取对象卡组，过滤掉不再与本效果相关联的卡后，将其表侧除外。
 function c1802450.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中记录的效果对象卡组。
+	-- 从当前连锁信息中获取所有对象卡组成的卡片组 g。
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	if not g then return end
 	g=g:Filter(Card.IsRelateToEffect,nil,e)
-	-- 将对象卡以表侧表示从墓地除外，完成除外处理。
+	-- 将仍与本效果相关联的对象卡组 g 以表侧表示（POS_FACEUP）效果除外。（脚本缺陷/YGO402：target 已声明 SetOperationInfo(0,CATEGORY_REMOVE,...)，但 e2 注册时遗漏了 e2:SetCategory(CATEGORY_REMOVE)，会导致依赖 IsHasCategory(CATEGORY_REMOVE) 的判定漏检。）
 	Duel.Remove(g,POS_FACEUP,REASON_EFFECT)
 end

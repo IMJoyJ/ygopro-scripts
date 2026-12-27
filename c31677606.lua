@@ -14,42 +14,43 @@ function c31677606.initial_effect(c)
 	e1:SetOperation(c31677606.activate)
 	c:RegisterEffect(e1)
 end
--- 判定超量怪兽是否持有超量素材，且其超量素材中是否存在同调怪兽。
+-- 过滤条件：筛选当前拥有超量素材（GetOverlayCount()>0）且素材中至少包含1只同调怪兽（TYPE_SYNCHRO）的超量怪兽
 function c31677606.cfilter(c)
 	return c:GetOverlayCount()>0 and c:GetOverlayGroup():IsExists(Card.IsType,1,nil,TYPE_SYNCHRO)
 end
--- 发动条件判定：从双方主要怪兽区检查是否存在至少1只满足“有同调怪兽作为超量素材的超量怪兽”条件的怪兽。
+-- 发动条件：检查双方场上怪兽区是否存在满足cfilter条件的超量怪兽
 function c31677606.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 检索场上是否存在满足条件的超量怪兽。
+	-- 在双方怪兽区（LOCATION_MZONE, LOCATION_MZONE）中检索至少1只满足cfilter条件的卡
 	return Duel.IsExistingMatchingCard(c31677606.cfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil)
 end
--- 对象选择用过滤函数：判定卡片是否可以被除外。
+-- 目标过滤函数：检查该卡是否可以被除外（IsAbleToRemove）
 function c31677606.filter(c)
 	return c:IsAbleToRemove()
 end
--- 发动时的目标处理：确认自己可以抽卡且场上存在可除外的对象；选择目标时，从双方场上选择1张卡作为效果对象。
+-- 效果对象检查与选择：支持对象转移校验chkc，并在chk==0时校验己方能否抽1张卡及场上是否存在这张卡以外可除外的卡
 function c31677606.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【脚本缺陷/YGO304】对象转移校验chkc时缺少排除自身条件（and chkc~=e:GetHandler()），与同函数chk==0及SelectTarget中排除e:GetHandler()不一致；在暗迁士等转移效果对象的场合可能错误放行将对象转移至发动中的本卡自身。建议补全为 chkc:IsOnField() and c31677606.filter(chkc) and chkc~=e:GetHandler()。
 	if chkc then return chkc:IsOnField() and c31677606.filter(chkc) end
-	-- 效果发动合法性检查：确认自己玩家可以抽1张卡。
+	-- 发动前检查：确认发动玩家tp当前可以效果抽1张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1)
-		-- 效果发动合法性检查：确认场上存在可作为效果对象且能够被除外的卡（排除发动效果的这张卡自身）。
+		-- 并且双方场上存在至少1张除这张卡自身（e:GetHandler()）以外的可除外卡片作为对象
 		and Duel.IsExistingTarget(c31677606.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,e:GetHandler()) end
-	-- 选择要除外的卡时，向玩家显示“请选择要除外的卡”的提示。
+	-- 向发动玩家tp提示“请选择要除外的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 让玩家从场上选择1张可除外的卡作为效果对象，并将其设为当前连锁的对象。
+	-- 让tp从双方场上选择1张除这张卡自身以外的可除外卡片作为效果对象
 	local g=Duel.SelectTarget(tp,c31677606.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,e:GetHandler())
-	-- 设置操作信息：本次效果将除外1张已选择的卡。
+	-- 设置连锁操作信息：声明将选中的卡片组g除外，数量为1
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,0,0)
-	-- 设置操作信息：本次效果使自己抽1张卡。
+	-- 设置连锁操作信息：声明tp将从卡组抽1张卡
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- 效果处理：取得对象卡，若对象仍与效果关联则将其表侧表示除外；除外成功后，自己从卡组抽1张卡。
+-- 效果处理：获取效果对象，若仍与效果有联系则将其表侧除外，成功除外后自己抽1张卡
 function c31677606.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得本次效果发动时选择的1张对象卡。
+	-- 获取当前连锁指定的唯一对象卡tc
 	local tc=Duel.GetFirstTarget()
-	-- 确认对象卡仍与效果关联且能够被除外；若将其表侧表示除外成功，则继续处理。
+	-- 确认对象卡tc存在、仍与当前效果有联系，并执行将其表侧表示（POS_FACEUP）以效果原因（REASON_EFFECT）除外，判断实际除外数量是否大于0
 	if tc and tc:IsRelateToEffect(e) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)>0 then
-		-- 自己从卡组抽1张卡。
+		-- 成功除外对象卡后，让发动玩家tp以效果原因（REASON_EFFECT）从卡组抽1张卡
 		Duel.Draw(tp,1,REASON_EFFECT)
 	end
 end

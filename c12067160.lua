@@ -6,12 +6,12 @@
 -- ②：这张卡的攻击力上升这张卡所连接区的怪兽的原本攻击力数值。
 -- ③：这张卡所连接区没有怪兽存在的场合，这张卡不会被战斗以及怪兽的效果破坏。
 local s,id,o=GetID()
--- 初始化效果：为这张卡设置连接召唤手续（效果怪兽2只以上）和苏生限制，再分别注册①的不能攻击/效果无效化、②的攻击力上升、③的战斗/效果破坏抗性。
+-- 初始化「美丽的磁律机坏」的连接召唤手续、苏生限制与全部效果（注：第10行素材过滤误用通用Card.IsType而非Card.IsLinkType）
 function s.initial_effect(c)
-	-- 添加连接召唤手续：这张卡可用2只以上效果怪兽作为连接素材进行连接召唤。
+	-- 【真实缺陷 YGO318】添加连接召唤手续：需要效果怪兽2只以上；此处使用了通用谓词Card.IsType而非连接素材专用接口Card.IsLinkType，无法正确处理追加/变更连接素材类型的相关效果判定
 	aux.AddLinkProcedure(c,aux.FilterBoolFunction(Card.IsType,TYPE_EFFECT),2)
 	c:EnableReviveLimit()
-	-- 自己不能在这张卡所连接区让怪兽出现。
+	-- 自己不能在这张卡所连接区让怪兽出现。（通过EFFECT_MUST_USE_MZONE限制自己只能使用非本卡连接区的格子）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_MUST_USE_MZONE)
@@ -28,7 +28,7 @@ function s.initial_effect(c)
 	e2:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
 	e2:SetTarget(s.antg)
 	c:RegisterEffect(e2)
-	-- ①：那些怪兽的所发动的效果无效化。
+	-- ①：……那些怪兽的所发动的效果无效化。（在连锁处理开始时EVENT_CHAIN_SOLVING不入连锁地无效连接区怪兽发动的效果）
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e3:SetCode(EVENT_CHAIN_SOLVING)
@@ -44,7 +44,7 @@ function s.initial_effect(c)
 	e4:SetRange(LOCATION_MZONE)
 	e4:SetValue(s.atkval)
 	c:RegisterEffect(e4)
-	-- ③：这张卡所连接区没有怪兽存在的场合，这张卡不会被战斗以及怪兽的效果破坏。
+	-- ③：这张卡所连接区没有怪兽存在的场合，这张卡不会被战斗以及怪兽的效果破坏。（e5赋予战破抗性，e6克隆自e5赋予对TYPE_EFFECT效果的破坏抗性）
 	local e5=Effect.CreateEffect(c)
 	e5:SetType(EFFECT_TYPE_SINGLE)
 	e5:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
@@ -58,39 +58,39 @@ function s.initial_effect(c)
 	e6:SetValue(s.efilter)
 	c:RegisterEffect(e6)
 end
--- 作为EFFECT_MUST_USE_MZONE的Value：将全怪兽区域掩码0x7f007f清除这张卡连接区后的值作为可用区域，使怪兽不能出现在这张卡所连接区。
+-- 区域限制数值计算：将双方全部怪兽区掩码0x7f007f与本卡连接区取反相与，返回自己唯一允许放置怪兽的区域掩码
 function s.zonelimit(e)
 	return 0x7f007f & ~e:GetHandler():GetLinkedZone()
 end
--- e2的Target函数：判断要攻击的怪兽c是否位于这张卡的连接区；若在连接区则不能攻击。
+-- 不能攻击目标过滤函数：判断怪兽c是否位于这张卡所连接区（GetLinkedGroup）内
 function s.antg(e,c)
 	return e:GetHandler():GetLinkedGroup():IsContains(c)
 end
--- e3的Condition：当有怪兽在连接区发动的效果进入连锁且仍与连锁相关、能被本卡无效、连锁也可被无效时，本次处理才执行无效化。
+-- 效果无效条件函数：检查当前连锁发动者是否为怪兽、仍与连锁关联、位于本卡所连接区、可被本卡无效且该连锁可被无效
 function s.discon(e,tp,eg,ep,ev,re,r,rp)
 	local rc=re:GetHandler()
 	return rc and re:IsActiveType(TYPE_MONSTER) and rc:IsRelateToChain() and e:GetHandler():GetLinkedGroup():IsContains(rc)
-		-- 追加判定：该发动效果能被本卡无效，并且该连锁效果当前可被无效。
+		-- 额外判定：发动效果的怪兽可以被本效果无效化（IsCanBeDisabledByEffect）且当前连锁可被无效（IsChainDisablable）
 		and rc:IsCanBeDisabledByEffect(e) and Duel.IsChainDisablable(ev)
 end
--- e3的Operation：无效化处理时向双方展示这张卡，并直接无效对应连锁的效果。
+-- 效果无效处理函数：提示本卡动画并无效当前连锁效果
 function s.disop(e,tp,eg,ep,ev,re,r,rp)
-	-- 向双方展示本卡的卡图/发动动画，作为不入连锁的无效效果提示。
+	-- 显示本卡（id）的效果适用动画提示（不入连锁）
 	Duel.Hint(HINT_CARD,0,id)
-	-- 使编号为ev的连锁效果无效化。
+	-- 使编号为ev的当前连锁效果无效化
 	Duel.NegateEffect(ev)
 end
--- e4的Value：检索这张卡连接区的表侧表示怪兽，将其原本攻击力合计作为这张卡的攻击力上升数值。
+-- 攻击力增幅数值计算：获取本卡所连接区的全部表侧表示怪兽，返回其原本攻击力之和
 function s.atkval(e,c)
 	local g=e:GetHandler():GetLinkedGroup():Filter(Card.IsFaceup,nil)
 	return g:GetSum(Card.GetBaseAttack)
 end
--- e5/e6共同的Condition：这张卡是连接怪兽，且所连接区没有怪兽存在时，③的破坏抗性适用。
+-- 抗性适用条件函数：确认本卡仍为连接怪兽且所连接区没有怪兽存在（GetLinkedGroupCount()==0）
 function s.incon(e)
 	local c=e:GetHandler()
 	return c:IsType(TYPE_LINK) and c:GetLinkedGroupCount()==0
 end
--- e6的Value：只要试图破坏这张卡的效果来源于怪兽（效果怪兽）效果，就视为符合③的‘怪兽的效果’，不破坏。
+-- 效果破坏抗性过滤函数：仅防御类型含TYPE_EFFECT的效果造成的破坏（注：卡文为「怪兽的效果破坏」，此处写的是TYPE_EFFECT）
 function s.efilter(e,re)
 	return re:IsActiveType(TYPE_EFFECT)
 end

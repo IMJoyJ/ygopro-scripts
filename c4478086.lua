@@ -5,10 +5,10 @@
 -- ①：这张卡连接召唤成功的场合才能发动。从卡组把1张「电脑网融合」加入手卡。
 -- ②：这张卡所连接区有怪兽特殊召唤的场合，以自己墓地1只4星以下的电子界族怪兽为对象才能发动。那只怪兽效果无效特殊召唤。这个效果的发动后，直到回合结束时自己不是融合怪兽不能从额外卡组特殊召唤。
 function c4478086.initial_effect(c)
-	-- 为这张卡添加连接召唤手续：需要2只电子界族怪兽作为连接素材（对应效果原文'电子界族怪兽2只'）。
+	-- 电子界族怪兽2只（连接召唤手续：仅可使用2只电子界族怪兽作为连接素材）。
 	aux.AddLinkProcedure(c,aux.FilterBoolFunction(Card.IsLinkRace,RACE_CYBERSE),2,2)
 	c:EnableReviveLimit()
-	-- 这个卡名的①②的效果1回合各能使用1次。①：这张卡连接召唤成功的场合才能发动。从卡组把1张「电脑网融合」加入手卡。
+	-- ①：这张卡连接召唤成功的场合才能发动。从卡组把1张「电脑网融合」加入手卡。（这个卡名的①的效果1回合只能使用1次）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(4478086,0))
 	e1:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
@@ -20,7 +20,7 @@ function c4478086.initial_effect(c)
 	e1:SetTarget(c4478086.thtg)
 	e1:SetOperation(c4478086.thop)
 	c:RegisterEffect(e1)
-	-- 这个卡名的①②的效果1回合各能使用1次。②：这张卡所连接区有怪兽特殊召唤的场合，以自己墓地1只4星以下的电子界族怪兽为对象才能发动。那只怪兽效果无效特殊召唤。这个效果的发动后，直到回合结束时自己不是融合怪兽不能从额外卡组特殊召唤。
+	-- ②：这张卡所连接区有怪兽特殊召唤的场合，以自己墓地1只4星以下的电子界族怪兽为对象才能发动。那只怪兽效果无效特殊召唤。这个效果的发动后，直到回合结束时自己不是融合怪兽不能从额外卡组特殊召唤。（这个卡名的②的效果1回合只能使用1次）
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(4478086,1))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -34,75 +34,76 @@ function c4478086.initial_effect(c)
 	e2:SetOperation(c4478086.spop)
 	c:RegisterEffect(e2)
 end
--- ①效果的发动条件：这张卡是连接召唤成功的场合。
+-- 定义①效果的发动条件函数：检查此卡是否以连接召唤的方式特殊召唤成功。
 function c4478086.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_LINK)
 end
--- 检索过滤器：选择卡组中卡名为「电脑网融合」且能被加入手卡的卡。
+-- 定义①效果的检索过滤函数：检查卡片卡号是否为「电脑网融合」(65801012)且可以加入手卡。
 function c4478086.thfilter(c)
 	return c:IsCode(65801012) and c:IsAbleToHand()
 end
--- ①效果的发动时点判定与操作信息登记：检查卡组是否存在「电脑网融合」，并登记从卡组将1张卡加入手卡的操作信息。
+-- 定义①效果的对象/发动检查函数：检查卡组是否存在满足条件的卡并设置检索加入手卡的操作信息。
 function c4478086.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动合法性检查：我方卡组存在至少1张卡名为「电脑网融合」且满足thfilter条件的卡时，效果才可发动。
+	-- 发动前检查自己卡组中是否存在至少1张满足 thfilter 条件的「电脑网融合」。
 	if chk==0 then return Duel.IsExistingMatchingCard(c4478086.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 登记操作信息：将本效果标记为从卡组检索1张卡加入手卡，便于其他卡进行对应。
+	-- 设置当前连锁的操作信息：分类为加入手卡，数量1张，来源为自己卡组。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- ①效果处理时：从卡组选择1张「电脑网融合」加入手卡，并让对方确认。
+-- 定义①效果的处理函数：从卡组选择1张「电脑网融合」加入手卡并向对方展示确认。
 function c4478086.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 弹出选择提示框，提示玩家选择要加入手卡的卡。
+	-- 向玩家发出提示信息：请选择要加入手牌的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 玩家从自己卡组中选择1张满足thfilter的卡（即「电脑网融合」）。
+	-- 让玩家从自己卡组中选择1张满足 thfilter 条件的「电脑网融合」。
 	local g=Duel.SelectMatchingCard(tp,c4478086.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选择的卡以效果原因加入其持有者的手卡。
+		-- 以效果原因将选中的「电脑网融合」加入持有者手卡。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 将加入手卡的卡展示给对方玩家确认。
+		-- 向对方玩家展示刚加入手卡的「电脑网融合」进行确认。
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 过滤函数：判断一张卡是否位于这张卡所连接的区域（通过连接区域组lg进行包含判断）。
+-- 定义②效果的条件辅助过滤函数：检查刚特殊召唤的怪兽是否在当前连接组 lg 中。
 function c4478086.cfilter(c,lg)
 	return lg:IsContains(c)
 end
--- ②效果的发动条件：本次特殊召唤成功的怪兽中存在被特殊召唤到这张卡所连接区域的怪兽。
+-- 定义②效果的发动条件函数：检查 eg 中是否有怪兽被特殊召唤到这张卡的连接区。
 function c4478086.spcon(e,tp,eg,ep,ev,re,r,rp)
+	-- [真实缺陷-YGO396] 仅通过 GetLinkedGroup() 检查 eg 是否在连接区，未处理特殊召唤后立刻离场（如在连接区特召「彼岸」怪兽自爆或被其他效果立刻送墓）的情况。此时怪兽已不在场上，GetLinkedGroup() 不会包含该怪兽，会导致本应满足「这张卡所连接区有怪兽特殊召唤的场合」的②效果漏发。正确思路是结合 GetLinkedZone 与离场前的位置信息（GetPreviousControler/GetPreviousLocation/GetPreviousSequence）判定。
 	local lg=e:GetHandler():GetLinkedGroup()
 	return eg:IsExists(c4478086.cfilter,1,nil,lg)
 end
--- ②效果的对象选择过滤：从自己墓地选择1只4星以下、电子界族、可以表侧表示特殊召唤的怪兽。
+-- 定义②效果的苏生过滤函数：检查卡片是否为等级4以下、电子界族，且能以表侧表示按此效果特殊召唤到自己场上。
 function c4478086.filter(c,e,tp)
 	return c:IsLevelBelow(4) and c:IsRace(RACE_CYBERSE) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP)
 end
--- ②效果的发动时点判定：若chkc指定卡，则检查该卡是否是自己墓地中满足filter的电子界族怪兽；若chk==0则检查墓地是否存在可对象化的满足条件怪兽以及自己场上是否有可用怪兽区域。
+-- 定义②效果的对象选择与合法性检查函数：校验转移对象，检查墓地是否有符合条件的怪兽且自己怪兽区有空位。
 function c4478086.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c4478086.filter(chkc,e,tp) end
-	-- 发动合法性检查：自己墓地存在至少1只满足filter条件且可以作为效果对象的电子界族怪兽。
+	-- 检查自己墓地是否存在至少1只满足条件的4星以下电子界族怪兽作为对象。
 	if chk==0 then return Duel.IsExistingTarget(c4478086.filter,tp,LOCATION_GRAVE,0,1,nil,e,tp)
-		-- 且自己场上存在可用的怪兽区域，用于后续特殊召唤。
+		-- 检查自己怪兽区域至少有1个可用空位。
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 end
-	-- 弹出选择提示框，提示玩家选择要特殊召唤的卡。
+	-- 向玩家发出提示信息：请选择要特殊召唤的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 选择自己墓地1只满足filter的电子界族怪兽作为效果对象，并将其登记为当前连锁的对象。
+	-- 让玩家从自己墓地选择1只满足条件的怪兽并设为当前连锁的效果对象。
 	local g=Duel.SelectTarget(tp,c4478086.filter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 登记操作信息：本效果将会对选择的对象进行特殊召唤。
+	-- 设置当前连锁的操作信息：分类为特殊召唤，目标为所选的1只怪兽。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- ②效果处理时：将对象怪兽特殊召唤并使其效果无效；之后给这张卡的控制者附加直到回合结束不能从额外卡组特殊召唤融合怪兽以外怪兽的自肃效果。
+-- 定义②效果的处理函数：将对象怪兽以效果无效状态表侧表示特殊召唤，并施加直到回合结束时只能从额外卡组特殊召唤融合怪兽的限制。
 function c4478086.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果处理时当前连锁的第一个对象卡（即选中的墓地怪兽）。
+	-- 获取当前连锁的第一个效果对象卡片。
 	local tc=Duel.GetFirstTarget()
-	-- 若对象卡仍与效果相关联，则将其以表侧表示进行特殊召唤（作为特殊召唤处理的一步）。
+	-- 若对象怪兽仍与效果关联，则先执行分步特殊召唤将其以表侧表示特殊召唤到自己场上。
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP) then
-		-- 那只怪兽效果无效特殊召唤。
+		-- 那只怪兽效果无效特殊召唤。（施加 EFFECT_DISABLE，在怪兽离场等标准重置条件时解除）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_DISABLE)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e1)
-		-- 那只怪兽效果无效特殊召唤。
+		-- 那只怪兽效果无效特殊召唤。（施加 EFFECT_DISABLE_EFFECT 并配合 RESET_TURN_SET，覆盖该卡发动后的效果处理无效化）
 		local e2=Effect.CreateEffect(c)
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_DISABLE_EFFECT)
@@ -110,9 +111,9 @@ function c4478086.spop(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e2)
 	end
-	-- 完成特殊召唤处理，将之前通过SpecialSummonStep暂时特殊召唤的怪兽正式确定上场，并触发召唤成功时点。
+	-- 完成分步特殊召唤流程并统一触发相关召唤时点事件。
 	Duel.SpecialSummonComplete()
-	-- 这个效果的发动后，直到回合结束时自己不是融合怪兽不能从额外卡组特殊召唤。
+	-- 这个效果的发动后，直到回合结束时自己不是融合怪兽不能从额外卡组特殊召唤。（注册全局玩家限制效果至回合结束阶段）
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD)
 	e2:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
@@ -120,10 +121,10 @@ function c4478086.spop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetTargetRange(1,0)
 	e2:SetTarget(c4478086.splimit)
 	e2:SetReset(RESET_PHASE+PHASE_END)
-	-- 将自肃效果注册给这张卡的控制者tp，持续到回合结束。
+	-- 将额外的融合召唤限制效果注册到当前决斗中，作用于玩家 tp。
 	Duel.RegisterEffect(e2,tp)
 end
--- 自肃效果的过滤：不能特殊召唤的卡是位于额外卡组且不是融合怪兽的卡。
+-- 定义特召限制的 Target 回调：禁止玩家从额外卡组特殊召唤非融合怪兽的卡片。
 function c4478086.splimit(e,c)
 	return not c:IsType(TYPE_FUSION) and c:IsLocation(LOCATION_EXTRA)
 end
