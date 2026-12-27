@@ -5,7 +5,7 @@
 -- ②：这张卡的攻击力在自己回合内上升对方场上的怪兽数量×300。
 -- ③：对方场上的怪兽数量比自己场上的怪兽多的场合才能发动。这个回合，这张卡在同1次的战斗阶段中最多2次可以向怪兽攻击。
 function c2801664.initial_effect(c)
-	-- 这个卡名的①③的效果1回合各能使用1次。①：自己场上有「战华」怪兽2只以上存在的场合才能发动。这张卡从手卡特殊召唤。
+	-- ①：自己场上有「战华」怪兽2只以上存在的场合才能发动。这张卡从手卡特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(2801664,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -20,11 +20,12 @@ function c2801664.initial_effect(c)
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_UPDATE_ATTACK)
+	-- 【真实脚本缺陷/YGO302】单卡永续效果 `e2`（EFFECT_TYPE_SINGLE / EFFECT_UPDATE_ATTACK）设置了 `SetRange(LOCATION_MZONE)` 但未设置 `EFFECT_FLAG_SINGLE_RANGE`。据 `ocgcore/effect.cpp:64`，仅当具有 `EFFECT_FLAG_SINGLE_RANGE` 时引擎才会检查 `in_range(phandler)` 与表侧/启用状态，因此该范围限制完全不生效。实战影响：在自己回合内即使本卡不在怪兽区（如手卡、墓地、除外区或里侧表示），攻击力数值也会被加上对方怪兽数×300，可能影响检索/特召等参照攻击力条件的效果判定。正确写法：补充 `e2:SetProperty(EFFECT_FLAG_SINGLE_RANGE)`。
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCondition(c2801664.atkcon)
 	e2:SetValue(c2801664.atkval)
 	c:RegisterEffect(e2)
-	-- 这个卡名的①③的效果1回合各能使用1次。③：对方场上的怪兽数量比自己场上的怪兽多的场合才能发动。这个回合，这张卡在同1次的战斗阶段中最多2次可以向怪兽攻击。
+	-- ③：对方场上的怪兽数量比自己场上的怪兽多的场合才能发动。这个回合，这张卡在同1次的战斗阶段中最多2次可以向怪兽攻击。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(2801664,1))
 	e3:SetType(EFFECT_TYPE_IGNITION)
@@ -35,57 +36,57 @@ function c2801664.initial_effect(c)
 	e3:SetOperation(c2801664.xatkop)
 	c:RegisterEffect(e3)
 end
--- 定义筛选条件：卡须为表侧表示且属于「战华」系列（字段0x137），用于找出场上符合条件的「战华」怪兽。
+-- 过滤函数：筛选表侧表示且卡名含有「战华」(0x137)的怪兽
 function c2801664.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x137)
 end
--- 效果①的发动条件：检查自己场上是否存在至少2只满足cfilter的表侧表示「战华」怪兽；是则条件成立，否则不能发动。
+-- 效果①的发动条件：检查自己场上是否有至少2只表侧表示「战华」怪兽
 function c2801664.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 在自己主要怪兽区检索是否存在至少2只表侧表示且字段为「战华」的怪兽，返回布尔值作为①的发动条件。
+	-- 判定己方怪兽区是否存在至少2只满足cfilter条件的卡
 	return Duel.IsExistingMatchingCard(c2801664.cfilter,tp,LOCATION_MZONE,0,2,nil)
 end
--- 效果①发动时的目标合法性检测：确认自己场上有空余的怪兽区域，且这张卡自身可以被特殊召唤；只有两者都满足时效果才能发动。
+-- 效果①的目标函数：检查怪兽区空位及本卡能否从手卡特殊召唤
 function c2801664.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在发动时检查自己场上是否有可用的怪兽区域（空格数>0），这是特殊召唤的前提条件之一。
+	-- 发动条件检查：确认自己主要怪兽区至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置连锁处理的操作信息：本次操作会将这张卡作为特殊召唤对象（数量1）置入处理，用于后续效果检索或判定。
+	-- 设置操作信息：预计特殊召唤本卡1只
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- 效果①处理时的操作：确认这张卡仍与效果关联后，将其从手卡特殊召唤到场上；若已不关联则不处理。
+-- 效果①的处理函数：确认本卡仍与效果保持联系后将其特殊召唤至自己场上
 function c2801664.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
-	-- 将这张卡以表侧表示特殊召唤到其控制者的场上，不改变控制权，表示形式为表侧表示。
+	-- 将本卡以表侧表示特殊召唤到自己场上
 	Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
--- ②效果的适用条件：只在当前回合玩家是这张卡的控制者时（即自己回合内）攻击力上升效果才适用。
+-- 效果②的适用条件：检查当前是否是本卡控制者的回合
 function c2801664.atkcon(e)
-	-- 判断当前回合玩家是否等于这张卡的控制者，用于确定是否处于“自己回合”。
+	-- 判定当前回合玩家是否等于本卡控制者
 	return Duel.GetTurnPlayer()==e:GetHandlerPlayer()
 end
--- ②效果的数值计算：取得对方场上怪兽的数量，乘以300，作为这张卡的攻击力上升数值。
+-- 效果②的攻击力数值计算函数：返回对方怪兽区怪兽数量乘以300
 function c2801664.atkval(e,c)
-	-- 计算对方场上怪兽数量×300，返回攻击力上升值。
+	-- 获取对方场上的怪兽数量并乘以300作为攻击力增益值
 	return Duel.GetFieldGroupCount(e:GetHandlerPlayer(),0,LOCATION_MZONE)*300
 end
--- 效果③的发动条件：对方场上的怪兽数量多于自己场上的怪兽数量，并且当前可以进入战斗阶段；两者同时满足才可发动。
+-- 效果③的发动条件：检查对方场上怪兽数量是否多于自己场上，且当前回合能进入战斗阶段
 function c2801664.xatkcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 比较对方与自己场上的怪兽数量，若对方怪兽数量大于己方怪兽数量，则条件成立。
+	-- 比较自己怪兽区的怪兽数量是否严格小于对方怪兽区的怪兽数量
 	return Duel.GetFieldGroupCount(tp,LOCATION_MZONE,0)<Duel.GetFieldGroupCount(1-tp,LOCATION_MZONE,0)
-		-- 追加条件：当前回合玩家能够进入战斗阶段，确保该效果可以在合适的时点发动。
+		-- 且判定回合玩家本回合是否能够进入战斗阶段
 		and Duel.IsAbleToEnterBP()
 end
--- 效果③发动时的目标检测：确认这张卡当前没有已适用的“可以对怪兽追加攻击”效果（EFFECT_EXTRA_ATTACK_MONSTER），避免重复赋予额外攻击次数。
+-- 效果③的目标函数：检查本卡目前尚未受到追加向怪兽攻击效果(EFFECT_EXTRA_ATTACK_MONSTER)影响
 function c2801664.xatktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return not c:IsHasEffect(EFFECT_EXTRA_ATTACK_MONSTER) end
 end
--- 效果③处理：若这张卡仍与效果关联，则给它附加一个“战斗阶段中可以追加攻击1次”的效果，使其最多能攻击怪兽2次；该效果不会被无效，并持续到回合结束阶段。
+-- 效果③的处理函数：若本卡仍与效果保持联系，则赋予本回合最多2次向怪兽攻击的效果
 function c2801664.xatkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsRelateToEffect(e) then
-		-- 这个回合，这张卡在同1次的战斗阶段中最多2次可以向怪兽攻击。
+		-- 这个回合，这张卡在同1次的战斗阶段中最多2次可以向怪兽攻击。（设置EFFECT_EXTRA_ATTACK_MONSTER值为1，表示额外可攻击1次，即合计最多2次）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_EXTRA_ATTACK_MONSTER)

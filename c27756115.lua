@@ -27,38 +27,39 @@ function c27756115.initial_effect(c)
 	e2:SetOperation(c27756115.spop)
 	c:RegisterEffect(e2)
 end
--- 筛选条件：作为装备对象的怪兽必须是表侧表示且属于「超重武者」系列。
+-- 过滤函数：筛选表侧表示且卡名含有「超重武者」(0x9a)的卡
 function c27756115.filter(c)
 	return c:IsFaceup() and c:IsSetCard(0x9a)
 end
--- 效果①发动时的目标选择：检查魔陷区是否有空位，并选择自己场上1只表侧表示「超重武者」怪兽作为装备对象。
+-- 效果①的对象判定与选择函数：检查对象转移合法性、发动条件及选择1只满足条件的己方怪兽
 function c27756115.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【真实脚本缺陷/YGO304】对象转移校验分支 `if chkc then` 缺少自身排除条件 `and chkc~=e:GetHandler()`，与同函数 `Duel.IsExistingTarget`/`Duel.SelectTarget` 排除本卡自身不一致。实战影响：发动后若连锁了暗迁士等转移对象效果，可能将装备对象转移至本卡自身导致非法自装备。正确写法：在返回值末尾补充 `and chkc~=e:GetHandler()`。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c27756115.filter(chkc) end
-	-- 发动条件检查：自己魔陷区是否有空位，用于放置装备卡。
+	-- 发动条件检查：确认自己魔法与陷阱区至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 发动条件检查：自己场上是否存在符合条件的表侧表示「超重武者」怪兽可以作为装备对象。
+		-- 且检查自己主要怪兽区是否存在至少1只除本卡自身外满足filter条件的「超重武者」怪兽可作为对象
 		and Duel.IsExistingTarget(c27756115.filter,tp,LOCATION_MZONE,0,1,e:GetHandler()) end
-	-- 给玩家显示选择提示，提示即将选择要装备的卡。
+	-- 向己方玩家发送选择提示：“请选择要装备的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)  --"请选择要装备的卡"
-	-- 让玩家从自己场上选择1只符合条件的「超重武者」怪兽，并将其设为当前连锁的对象。
+	-- 让己方从自己怪兽区选择1只除本卡自身外满足filter条件的怪兽并设为当前连锁对象
 	Duel.SelectTarget(tp,c27756115.filter,tp,LOCATION_MZONE,0,1,1,e:GetHandler())
 end
--- 效果①的处理：将这张卡装备给对象怪兽，同时赋予装备对象限制和1回合1次抗效果破坏的能力；若因故无法装备则把这张卡送去墓地。
+-- 效果①的处理函数：校验本卡与对象状态后，将本卡作为装备卡装备给目标怪兽并赋予装备限制与抗破坏效果
 function c27756115.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
 	if c:IsLocation(LOCATION_MZONE) and c:IsFacedown() then return end
-	-- 获取当前连锁处理的目标怪兽（对象）。
+	-- 获取当前连锁的唯一对象怪兽
 	local tc=Duel.GetFirstTarget()
-	-- 检查装备是否满足条件：魔陷区有空位、目标怪兽控制者是自己、表侧表示且与效果关联，否则装备失败。
+	-- 检查己方魔陷区是否无空位，或对象控制者已变为对方，或对象变为里侧表示，或对象已与效果失去联系
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 or tc:IsControler(1-tp) or tc:IsFacedown() or not tc:IsRelateToEffect(e) then
-		-- 装备失败时，将这张卡以效果原因送去墓地。
+		-- 若上述任一条件成立导致无法正常装备，则将本卡送去墓地
 		Duel.SendtoGrave(c,REASON_EFFECT)
 		return
 	end
-	-- 将这张卡以装备卡形式装备给目标怪兽。
+	-- 将本卡作为己方的装备卡装备给目标怪兽
 	Duel.Equip(tp,c,tc)
-	-- 从自己的手卡·场上把这只怪兽当作装备卡使用给那只自己怪兽装备。
+	-- ②的装备前提与①中「当作装备卡使用给那只自己怪兽装备」：限定只能装备给「超重武者」怪兽
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_EQUIP_LIMIT)
@@ -75,43 +76,43 @@ function c27756115.eqop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 	c:RegisterEffect(e2)
 end
--- 装备限制函数：只允许装备给属于「超重武者」的怪兽。
+-- 装备限制判定函数：仅允许装备给卡名含有「超重武者」(0x9a)的怪兽
 function c27756115.eqlimit(e,c)
 	return c:IsSetCard(0x9a)
 end
--- 抗破坏条件：只有破坏原因为效果破坏时才适用“不会被效果破坏”的效果。
+-- 抗破坏理由判定函数：仅当破坏原因包含效果破坏(REASON_EFFECT)时返回true
 function c27756115.valcon(e,re,r,rp)
 	return bit.band(r,REASON_EFFECT)~=0
 end
--- 效果③的发动代价：检查这张卡是否在手卡且可以作为代价送去墓地，并执行送墓。
+-- 效果③的代价函数：检查并把本卡从手卡送去墓地作为发动代价
 function c27756115.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToGraveAsCost() end
-	-- 将这张卡从手卡送去墓地，作为效果③发动的代价。
+	-- 将本卡送去墓地以支付发动代价(REASON_COST)
 	Duel.SendtoGrave(e:GetHandler(),REASON_COST)
 end
--- 筛选墓地中满足条件的怪兽：控制者为自己、在墓地、因战斗破坏、离场前在怪兽区且为守备表示、并且可以表侧攻击表示特殊召唤。
+-- 过滤函数：筛选因战斗破坏送去自己墓地、破坏前在自己怪兽区且为守备表示、并能以表侧攻击表示特殊召唤的怪兽
 function c27756115.cfilter(c,e,tp)
 	return c:IsControler(tp) and c:IsLocation(LOCATION_GRAVE) and c:IsReason(REASON_BATTLE)
 		and c:IsPreviousLocation(LOCATION_MZONE) and c:IsPreviousPosition(POS_DEFENSE)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_ATTACK)
 end
--- 效果③的发动条件：自己怪兽区有空位，且本次送去墓地的怪兽中存在满足条件的守备表示战斗破坏怪兽。
+-- 效果③的目标函数：检查怪兽区空位及被战破送墓的卡片组eg中是否存在可特殊召唤的目标怪兽
 function c27756115.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己怪兽区是否有空位，用于特殊召唤。
+	-- 发动条件检查：确认自己主要怪兽区至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and eg:IsExists(c27756115.cfilter,1,nil,e,tp) end
 	local g=eg:Filter(c27756115.cfilter,nil,e,tp)
-	-- 将符合条件的墓地怪兽设置为当前连锁的处理对象（不取对象）。
+	-- 将所有满足cfilter条件的战破怪兽设为广义连锁对象
 	Duel.SetTargetCard(g)
-	-- 设置操作信息，声明本连锁将特殊召唤1只符合条件的怪兽，供其他卡牌进行连锁反应检测。
+	-- 设置操作信息：预计从墓地特殊召唤1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 效果③的处理：从墓地选择仍与效果关联的符合条件的怪兽，以表侧攻击表示特殊召唤。
+-- 效果③的处理函数：筛选仍与本效果保持联系的对象怪兽并以表侧攻击表示特殊召唤
 function c27756115.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中仍与效果相关的目标卡组（符合条件的墓地怪兽）。
+	-- 获取当前连锁对象中仍与本效果保持联系的卡片组
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
 	if g:GetCount()>0 then
-		-- 将目标怪兽以表侧攻击表示特殊召唤到自己的怪兽区。
+		-- 将卡片组g中的怪兽以表侧攻击表示特殊召唤到自己场上
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_ATTACK)
 	end
 end
