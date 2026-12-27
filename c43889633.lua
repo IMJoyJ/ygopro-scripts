@@ -2,14 +2,14 @@
 -- 效果：
 -- 只要这张卡在场上存在，这张卡的卡名当作「海」使用。1回合1次，可以选择自己场上表侧表示存在的1只4星以下的鱼族·海龙族·水族怪兽从游戏中除外。这个效果除外的怪兽在自己的结束阶段时在场上特殊召唤。
 function c43889633.initial_effect(c)
-	-- 将记载的「海」（卡号22702055）加入代码列表，便于后续卡名视为「海」的判定。
+	-- 记录本卡文本中记载了卡名「海」(22702055)
 	aux.AddCodeList(c,22702055)
 	-- 永续魔陷/场地卡通用的“允许发动”空效果，无此效果则无法发动
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
 	c:RegisterEffect(e1)
-	-- 「1回合1次，可以选择自己场上表侧表示存在的1只4星以下的鱼族·海龙族·水族怪兽从游戏中除外。」
+	-- 1回合1次，可以选择自己场上表侧表示存在的1只4星以下的鱼族·海龙族·水族怪兽从游戏中除外。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(43889633,1))  --"除外"
 	e2:SetProperty(EFFECT_FLAG_CARD_TARGET)
@@ -21,9 +21,9 @@ function c43889633.initial_effect(c)
 	e2:SetTarget(c43889633.target)
 	e2:SetOperation(c43889633.operation)
 	c:RegisterEffect(e2)
-	-- 注册“这张卡的卡名当作「海」使用”的永续效果，使这张卡在魔陷区表侧表示时卡名视为「海」。
+	-- 注册永续效果：只要这张卡在魔法与陷阱区域表侧存在，卡名当作「海」(22702055)使用
 	aux.EnableChangeCode(c,22702055)
-	-- 「这个效果除外的怪兽在自己的结束阶段时在场上特殊召唤。」
+	-- 这个效果除外的怪兽在自己的结束阶段时在场上特殊召唤。
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(43889633,2))  --"特殊召唤"
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F)
@@ -35,58 +35,58 @@ function c43889633.initial_effect(c)
 	e3:SetOperation(c43889633.spop)
 	c:RegisterEffect(e3)
 end
--- 定义可选对象的过滤条件：表侧表示、4星以下、种族为鱼族·海龙族·水族之一，且能够被除外。
+-- 除外对象筛选函数：筛选表侧表示、4星以下、鱼族·海龙族·水族且可以被除外的怪兽
 function c43889633.filter(c)
 	return c:IsFaceup() and c:IsLevelBelow(4) and c:IsRace(RACE_FISH+RACE_SEASERPENT+RACE_AQUA) and c:IsAbleToRemove()
 end
--- 发动时的取对象处理：检查是否有符合条件的对象，若满足则提示玩家从自己场上选择1只符合条件的表侧表示怪兽作为对象，并设置除外相关的操作信息。
+-- 除外效果目标函数：校验合法性、选择1只自己场上的对象怪兽并设置除外操作信息
 function c43889633.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c43889633.filter(chkc) end
-	-- 在发动时点检查自己场上是否存在至少1只满足条件的表侧表示怪兽可以作为对象；若不存在则不能发动。
+	-- 校验自己怪兽区是否存在至少1只满足条件的怪兽可作为除外对象
 	if chk==0 then return Duel.IsExistingTarget(c43889633.filter,tp,LOCATION_MZONE,0,1,nil) end
-	-- 给玩家显示选择提示，要求从自己场上选择1只要除外的怪兽。
+	-- 向发动方玩家发送“请选择要除外的卡”的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 让玩家从自己场上选择1只符合条件的怪兽，并将该卡设置为当前连锁的效果对象。
+	-- 选择自己怪兽区1只符合条件的怪兽并设为当前连锁对象，存入卡片组g
 	local g=Duel.SelectTarget(tp,c43889633.filter,tp,LOCATION_MZONE,0,1,1,nil)
-	-- 设置本次连锁的操作信息：将把所选择的怪兽以效果除外，数量为1。
+	-- 设置当前连锁的除外操作信息（对象为g，数量为1）
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,0,0)
 end
--- 效果处理时：取得对象卡，若对象卡仍然与效果关联且仍为对应种族，则将其表侧除外；除外成功后，记录该卡的FieldID标记，以便结束阶段识别并特殊召唤。
+-- 除外效果处理函数：将对象怪兽表侧除外，并写入带本卡FieldID的标记以供结束阶段回收
 function c43889633.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得当前连锁的第一个（也是唯一一个）效果对象卡。
+	-- 获取当前连锁指定的唯一效果对象怪兽
 	local tc=Duel.GetFirstTarget()
-	-- 判断对象卡是否仍与效果关联、种族是否仍符合，并执行表侧除外；若除外成功且卡确实位于除外区，才继续记录标记。
+	-- 检查对象仍与本效果有联系且为鱼族·海龙族·水族后，将其以表侧表示因效果除外，并确认其已进入除外区
 	if tc and tc:IsRelateToEffect(e) and tc:IsRace(RACE_FISH+RACE_SEASERPENT+RACE_AQUA) and Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)~=0 and tc:IsLocation(LOCATION_REMOVED) then
 		local fid=e:GetHandler():GetFieldID()
 		tc:RegisterFlagEffect(43889634,RESET_EVENT+RESETS_STANDARD,0,1,fid)
 	end
 end
--- 定义过滤函数：检查除外区的怪兽是否带有本效果赋予的标记，且标记值等于当前神殿的FieldID，用于确定是由本卡效果除外的怪兽。
+-- 特召筛选函数：筛选带有标记43889634且标签值等于本卡当前FieldID的卡片
 function c43889633.spfilter(c,fid)
 	return c:GetFlagEffect(43889634)~=0 and c:GetFlagEffectLabel(43889634)==fid
 end
--- 结束阶段特殊召唤效果的发动条件：当前是这张卡控制者的结束阶段，且除外区存在由本卡效果除外的怪兽，满足时效果自动发动。
+-- 结束阶段特召触发条件函数：判断当前是否为自己回合且除外区存在本卡效果除外的怪兽
 function c43889633.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local fid=e:GetHandler():GetFieldID()
-	-- 判定当前回合玩家是否为本卡控制者，以及除外区是否存在带对应FieldID标记的怪兽；两者同时满足时发动条件成立。
+	-- 检查当前回合玩家是否为控制者自己，且双方除外区是否存在至少1只带对应FieldID标记的怪兽
 	return Duel.GetTurnPlayer()==tp and Duel.IsExistingMatchingCard(c43889633.spfilter,tp,LOCATION_REMOVED,LOCATION_REMOVED,1,nil,fid)
 end
--- 特殊召唤效果的目标处理：发动条件已满足，检索除外区中所有带对应标记的怪兽，并设置特殊召唤的操作信息。
+-- 结束阶段特召目标函数：必发效果始终返回true，获取待特召怪兽组并设置特召操作信息
 function c43889633.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local fid=e:GetHandler():GetFieldID()
-	-- 获取除外区中所有带对应FieldID标记的怪兽（即由本卡效果除外的怪兽），准备特殊召唤。
+	-- 获取双方除外区中所有带本卡对应FieldID标记的怪兽卡片组
 	local tg=Duel.GetMatchingGroup(c43889633.spfilter,tp,LOCATION_REMOVED,LOCATION_REMOVED,nil,fid)
-	-- 设置本次连锁的操作信息：将把检索到的怪兽进行特殊召唤，数量为1。
+	-- 【真实缺陷/YGO316】此处声明了CATEGORY_SPECIAL_SUMMON操作信息，但initial_effect注册e3时完全漏写了e3:SetCategory(CATEGORY_SPECIAL_SUMMON)，会导致依赖GetCategory()判定特殊召唤效果的卡片效果/AI无法识别本效果；应在e3注册处补上SetCategory(CATEGORY_SPECIAL_SUMMON)
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,tg,1,0,0)
 end
--- 特殊召唤效果处理：从除外区取回带对应FieldID标记的怪兽，若存在则将其以表侧表示特殊召唤到控制者场上。
+-- 结束阶段特召处理函数：检索除外区中带对应FieldID标记的怪兽并全部表侧特殊召唤到自己场上
 function c43889633.spop(e,tp,eg,ep,ev,re,r,rp)
 	local fid=e:GetHandler():GetFieldID()
-	-- 获取除外区中所有带对应FieldID标记的怪兽，作为本次特殊召唤的对象。
+	-- 重新获取双方除外区中所有带本卡对应FieldID标记的怪兽卡片组
 	local tg=Duel.GetMatchingGroup(c43889633.spfilter,tp,LOCATION_REMOVED,LOCATION_REMOVED,nil,fid)
 	if #tg>0 then
-		-- 将上述怪兽全部以表侧表示特殊召唤到控制者场上，正常检查召唤条件与苏生限制。
+		-- 将满足条件的怪兽组全部以表侧表示通常特殊召唤到自己场上
 		Duel.SpecialSummon(tg,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

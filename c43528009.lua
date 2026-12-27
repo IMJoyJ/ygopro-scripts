@@ -3,7 +3,7 @@
 -- 这个卡名的卡在1回合只能发动1张。
 -- ①：选自己2张手卡加入对方手卡。那之后，自己从卡组抽2张。
 function c43528009.initial_effect(c)
-	-- 这个卡名的卡在1回合只能发动1张。①：选自己2张手卡加入对方手卡。那之后，自己从卡组抽2张。
+	-- 这个卡名的卡在1回合只能发动1张。①：选自己2张手卡加入对方手卡。那之后，自己从卡组抽2张。【注意 / YGO402：SetCategory仅设置CATEGORY_DRAW，未包含CATEGORY_TOHAND】
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DRAW)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -13,31 +13,31 @@ function c43528009.initial_effect(c)
 	e1:SetOperation(c43528009.activate)
 	c:RegisterEffect(e1)
 end
--- 效果发动前的合法性检查：确认自己手牌除本卡外至少有2张卡可以送对方手牌，且自己可以抽2张；若满足则允许发动，并登记后续抽卡的操作信息。
+-- 卡片发动的目标与条件检查：确认自己除这张卡外至少有2张手卡且能从卡组抽2张卡
 function c43528009.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时条件判定：自己手卡中存在至少2张可被选择的手牌（除本卡自身外），并且我方玩家当前可以进行2张抽卡，满足则返回true允许发动。
+	-- 发动条件检查：判断自己手卡中除自身外是否有至少2张卡，以及自己能否效果抽2张卡
 	if chk==0 then return Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_HAND,0,2,e:GetHandler()) and Duel.IsPlayerCanDraw(tp,2) end
-	-- 登记操作信息：本连锁将执行抽卡效果，预计我方玩家抽2张卡，供相关效果（如“星尘龙”等）进行发动检测。
+	-- 登记本次连锁的抽2张卡操作信息（注：未为移交对方手卡登记CATEGORY_TOHAND操作信息）
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,2)
 end
--- 效果处理时的实际执行：从自己手卡选择2张送入对方手卡，确认并洗切双方手牌后，中断时点，再让自己抽2张卡。
+-- 卡片发动的效果处理：选自己2张手卡加入对方手卡，确认并洗切双方手卡，那之后自己抽2张卡
 function c43528009.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 弹出选择提示，提示发动玩家tp选择要加入对方手卡的卡。
+	-- 向发动玩家提示选择要加入对方手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(43528009,0))  --"请选择要加入对方手卡的卡"
-	-- 从发动玩家tp的手卡（LOCATION_HAND）中选择2张卡（使用aux.TRUE表示所有手牌均符合条件），选中结果存入ag。
+	-- 让发动玩家从自己手卡中选择2张卡作为加入对方手卡的卡片组ag
 	local ag=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_HAND,0,2,2,nil)
 	if ag:GetCount()==2 then
-		-- 将选中的2张手牌ag送给对方玩家（1-tp）的手卡，原因是效果，实现“选自己2张手卡加入对方手卡”。
+		-- 【分类缺失提示 / YGO402】将选中的2张手卡以效果原因加入对方(1-tp)手卡；但e1的SetCategory只设置了CATEGORY_DRAW，未包含CATEGORY_TOHAND，会导致依赖CATEGORY_TOHAND检测效果分类的卡片或静态逻辑无法识别此操作
 		Duel.SendtoHand(ag,1-tp,REASON_EFFECT)
-		-- 将已送入对方手卡的这些卡展示给发动玩家tp确认。
+		-- 向发动玩家确认移交出去的卡片组ag
 		Duel.ConfirmCards(tp,ag)
-		-- 洗切发动玩家tp的手卡，因为其手卡数量发生变化且后续要抽卡，需要重新随机排列。
+		-- 手动洗切发动玩家自己的手卡
 		Duel.ShuffleHand(tp)
-		-- 洗切对方玩家（1-tp）的手卡，使加入的2张卡混入对方手牌并隐藏顺序。
+		-- 手动洗切对方玩家的手卡
 		Duel.ShuffleHand(1-tp)
-		-- 中断当前效果处理，使“送卡/洗切”与“抽卡”成为不同时点，严格体现“那之后”的先后关系。
+		-- 中断当前效果处理，使移交手卡与之后的抽卡视为不同时处理（会影响时点判定）
 		Duel.BreakEffect()
-		-- 发动玩家tp以效果原因从卡组抽2张卡，执行“自己从卡组抽2张”的效果。
+		-- 让发动玩家以效果原因从卡组抽2张卡
 		Duel.Draw(tp,2,REASON_EFFECT)
 	end
 end
