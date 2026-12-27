@@ -15,7 +15,7 @@ function c16802689.initial_effect(c)
 	e1:SetTarget(c16802689.hsptg)
 	e1:SetOperation(c16802689.hspop)
 	c:RegisterEffect(e1)
-	-- ①：这张卡特殊召唤成功的场合发动。自己从卡组抽1张，给双方确认。那是「花札卫」怪兽的场合，可以把那只怪兽特殊召唤。不是的场合，那张卡送去墓地。
+	-- ①：这张卡特殊召唤成功的场合发动。自己从卡组抽1张，给双方确认。那是「花札卫」怪兽的场合，可以把那只怪兽特殊召唤。不是的场合，那张卡送去墓地。【脚本缺陷/YGO402】：e2:SetCategory 写了 CATEGORY_DRAW+CATEGORY_SPECIAL_SUMMON，但漏写了同为确认后分支处理的 +CATEGORY_TOGRAVE，会导致依赖 IsHasCategory(CATEGORY_TOGRAVE) 的效果判定漏判。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(16802689,0))  --"抽1张卡并给双方确认"
 	e2:SetCategory(CATEGORY_DRAW+CATEGORY_SPECIAL_SUMMON)
@@ -35,24 +35,24 @@ function c16802689.initial_effect(c)
 	e3:SetOperation(c16802689.drop)
 	c:RegisterEffect(e3)
 end
--- 过滤可解放的怪兽：必须为12星的「花札卫」怪兽且不是「花札卫-桐上凤凰-」自身，解放后我方场上仍有可用怪兽区，且该怪兽是我方控制的怪兽或表侧表示，确保可作为解放素材。
+-- 过滤特殊召唤手续的解放素材：卡名含「花札卫」且等级12、不是「花札卫-桐上凤凰-」，且解放后自己有可用怪兽区（自己场上或表侧表示的卡）
 function c16802689.hspfilter(c,tp)
 	return c:IsSetCard(0xe6) and c:IsLevel(12) and not c:IsCode(16802689)
-		-- 解放该怪兽后我方场上还有空余怪兽区用于特殊召唤，并且该怪兽的控制者为发动者或为表侧表示（确保其位于可解放的己方场上）。
+		-- 确认解放该卡后自己存在可用怪兽区，且该卡在自己控制下或处于表侧表示
 		and Duel.GetMZoneCount(tp,c)>0 and (c:IsControler(tp) or c:IsFaceup())
 end
--- 特殊召唤规则效果的条件：当c为nil时直接通过；否则检查发动者tp场上是否存在至少1只可解放且满足过滤条件的怪兽。
+-- 判断手卡中的这张卡是否满足特殊召唤手续：检查自己是否存在可解放的符合条件怪兽
 function c16802689.hspcon(e,c)
 	if c==nil then return true end
 	local tp=c:GetControler()
-	-- 检查玩家tp是否存在至少1只满足hspfilter条件的可解放怪兽，作为本次特殊召唤的解放素材。
+	-- 调用 CheckReleaseGroupEx 检查自己是否存在1只满足 hspfilter 且可为特殊召唤而解放的卡
 	return Duel.CheckReleaseGroupEx(tp,c16802689.hspfilter,1,REASON_SPSUMMON,false,nil,tp)
 end
--- 特殊召唤手续的目标选择：从可解放的怪兽组中筛选出符合条件的怪兽，提示玩家选择1只，并将选中的怪兽保存在效果e的LabelObject中供后续解放使用。
+-- 选择要解放的1只符合条件的怪兽并保存到效果的 LabelObject 中，若未选择则返回 false 取消
 function c16802689.hsptg(e,tp,eg,ep,ev,re,r,rp,chk,c)
-	-- 取得玩家tp可解放（非上级召唤用）的怪兽组，并用hspfilter过滤出满足条件的候选怪兽。
+	-- 获取自己可用于特殊召唤解放的卡片组，并用 hspfilter 过滤出符合条件的卡
 	local g=Duel.GetReleaseGroup(tp,false,REASON_SPSUMMON):Filter(c16802689.hspfilter,nil,tp)
-	-- 给玩家tp显示“请选择要解放的卡”的选择提示。
+	-- 向自己发送选择解放卡片的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)  --"请选择要解放的卡"
 	local tc=g:SelectUnselect(nil,tp,false,true,1,1)
 	if tc then
@@ -60,70 +60,70 @@ function c16802689.hsptg(e,tp,eg,ep,ev,re,r,rp,chk,c)
 		return true
 	else return false end
 end
--- 特殊召唤手续的解放处理：取出之前选择保存的怪兽并执行解放。
+-- 执行特殊召唤手续：取出之前选择的怪兽并解放
 function c16802689.hspop(e,tp,eg,ep,ev,re,r,rp,c)
 	local g=e:GetLabelObject()
-	-- 将选中的怪兽以特殊召唤为理由解放（作为特殊召唤手续的代价）。
+	-- 以 REASON_SPSUMMON 原因解放选中的怪兽
 	Duel.Release(g,REASON_SPSUMMON)
 end
--- ①效果的发动条件：特殊召唤成功时触发。在发动时设置抽卡的目标玩家为tp、抽卡张数为1，并登记操作信息为抽卡，用于后续处理与外部检测。
+-- ①效果的 target：必发效果始终返回 true，设置对象玩家为自己、抽卡数量为1，并登记抽卡操作信息
 function c16802689.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置当前连锁的目标玩家为tp（即抽卡玩家）。
+	-- 将当前连锁的对象玩家设为自己
 	Duel.SetTargetPlayer(tp)
-	-- 设置当前连锁的目标参数为1（抽卡数量）。
+	-- 将当前连锁的对象参数（抽卡数量）设为1
 	Duel.SetTargetParam(1)
-	-- 登记操作信息：效果分类为抽卡，抽卡玩家为tp，抽卡数量为1，供相关效果检测（如不能抽卡等）。
+	-- 设置当前连锁的抽卡操作信息（玩家为自己，数量为1）
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- ①效果的结算：按设置的目标玩家和数量抽1张卡，给双方确认；若抽到的是「花札卫」怪兽且满足特殊召唤条件，则询问玩家是否特殊召唤，是则特殊召唤；否则（非「花札卫」怪兽）送去墓地；最后洗切手牌。
+-- ①效果处理：抽1张卡并向对方确认；中断效果后，若是「花札卫」怪兽则可选择特殊召唤，否则送去墓地，最后洗切手卡
 function c16802689.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中设置的目标玩家和目标参数（即抽卡玩家和抽卡张数）。
+	-- 获取当前连锁的对象玩家和抽卡数量
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
-	-- 让玩家p以效果理由抽d张卡；若实际抽卡成功（抽到了卡）则继续后续处理。
+	-- 尝试抽卡并确认实际抽到了卡
 	if Duel.Draw(p,d,REASON_EFFECT)~=0 then
-		-- 取得刚刚抽卡操作实际操作的卡组中的第一张卡，即抽到的卡片。
+		-- 从上一次操作（抽卡）的卡片组中取得抽到的那张卡
 		local tc=Duel.GetOperatedGroup():GetFirst()
-		-- 将抽到的卡片展示给对方的玩家确认（实现“给双方确认”）。
+		-- 向对方展示确认这张抽到的卡
 		Duel.ConfirmCards(1-tp,tc)
-		-- 中断当前效果，使后续的特殊召唤/送墓与前面的抽卡确认不在同一时点处理，避免错过时点。
+		-- 中断当前效果，使之后的特殊召唤或送墓与前面的抽卡视为不同时处理
 		Duel.BreakEffect()
 		if tc:IsType(TYPE_MONSTER) and tc:IsSetCard(0xe6) then
 			if tc:IsCanBeSpecialSummoned(e,0,tp,false,false)
-				-- 确认我方场上还存在空余的怪兽区，可用于特殊召唤抽到的怪兽。
+				-- 确认自己场上仍有可用的怪兽区
 				and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-				-- 询问我方玩家是否将抽到的「花札卫」怪兽特殊召唤。
+				-- 询问自己是否要特殊召唤这张「花札卫」怪兽
 				and Duel.SelectYesNo(tp,aux.Stringid(16802689,1)) then  --"是否特殊召唤？"
-				-- 将抽到的「花札卫」怪兽以表侧表示特殊召唤到我方场上（正常检查召唤条件与苏生限制）。
+				-- 将这张「花札卫」怪兽以表侧表示特殊召唤到自己场上
 				Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 			end
 		else
-			-- 将抽到的非「花札卫」怪兽（不属于可特殊召唤对象）以效果理由送去墓地。
+			-- 将非「花札卫」怪兽的抽到卡以效果送去墓地。【脚本缺陷/YGO402】：效果 e2 的 SetCategory 仅包含 CATEGORY_DRAW+CATEGORY_SPECIAL_SUMMON，漏写了同为不确定分支处理的 CATEGORY_TOGRAVE，应补为 CATEGORY_DRAW+CATEGORY_SPECIAL_SUMMON+CATEGORY_TOGRAVE。
 			Duel.SendtoGrave(tc,REASON_EFFECT)
 		end
-		-- 洗切玩家tp的手牌。
+		-- 手动洗切自己的手卡
 		Duel.ShuffleHand(tp)
 	end
 end
--- ②效果的发动条件：这张卡给与对方战斗伤害（受到战斗伤害的玩家不是自己）时才可发动。
+-- ②效果的发动条件：战斗伤害的承受玩家不是自己（即对方）
 function c16802689.drcon(e,tp,eg,ep,ev,re,r,rp)
 	return ep~=tp
 end
--- ②效果的发动时处理：在发动检查时确认我方可以抽1张卡，然后设置抽卡目标玩家为tp、抽卡张数为1，并登记抽卡操作信息。
+-- ②效果的 target：检查自己是否可以效果抽1张卡，设置对象玩家与参数并登记抽卡操作信息
 function c16802689.drtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动合法性检查：当前玩家tp能否抽1张卡（若不能抽则效果不能发动）。
+	-- 检查自己是否能够以效果抽1张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end
-	-- 设置当前连锁的目标玩家为tp（抽卡玩家）。
+	-- 将当前连锁的对象玩家设为自己
 	Duel.SetTargetPlayer(tp)
-	-- 设置当前连锁的目标参数为1（抽卡数量）。
+	-- 将当前连锁的对象参数（抽卡数量）设为1
 	Duel.SetTargetParam(1)
-	-- 登记操作信息：效果分类为抽卡，抽卡玩家为tp，抽卡数量为1。
+	-- 设置当前连锁的抽卡操作信息（玩家为自己，数量为1）
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- ②效果的结算：按设定的目标玩家和数量抽1张卡。
+-- ②效果处理：按对象玩家与参数从卡组抽卡
 function c16802689.drop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中设置的目标玩家和目标参数（抽卡玩家和抽卡张数）。
+	-- 获取当前连锁的对象玩家和抽卡数量
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
-	-- 让玩家p以效果理由抽d张卡，完成抽卡处理。
+	-- 以效果让对象玩家抽指定数量的卡
 	Duel.Draw(p,d,REASON_EFFECT)
 end
