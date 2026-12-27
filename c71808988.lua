@@ -1,34 +1,40 @@
 --ブルーアイズ・トゥーン・アルティメットドラゴン
+-- 效果：
+-- 「青眼卡通龙」＋卡通怪兽×2
+-- 让自己的手卡·场上·墓地的上记的卡回到卡组·额外卡组的场合才能特殊召唤。
+-- ①：自己的卡通怪兽可以直接攻击。
+-- ②：1回合1次，自己主要阶段才能发动。把1张「卡通」卡或者有那卡名记述的卡从自己墓地加入手卡。
+-- ③：自己的卡通怪兽被攻击的伤害计算时才能发动。那只怪兽直到伤害步骤结束时除外。
 local s,id,o=GetID()
--- 初始化效果，启用复活限制并注册融合召唤和接触融合手续，设置特殊召唤条件、直接攻击效果以及两个发动效果
+-- 初始化卡片效果：设置苏生限制、注册融合素材及接触融合手续，并注册特殊召唤限制①②③效果
 function s.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 为该卡添加融合素材必须包含编号53183600的卡片
+	-- 注册融合素材卡名列表：声明卡号 53183600 为本卡记述的素材卡名
 	aux.AddMaterialCodeList(c,53183600)
-	-- 为该卡注册系列字段0x62（蓝眼系列）以支持相关判定
+	-- 注册效果文本中提及的系列怪兽列表：「卡通」（0x62）
 	aux.AddSetNameMonsterList(c,0x62)
-	-- 设置该卡的融合召唤手续：使用一张融合代码为53183600的怪兽和两张满足s.ffilter条件的怪兽作为素材进行融合召唤
+	-- 注册融合召唤手续：「青眼卡通龙」（53183600）1只＋满足 s.ffilter 的卡通怪兽2只（允许融合替代素材）
 	aux.AddFusionProcFunFun(c,aux.FilterBoolFunction(Card.IsFusionCode,53183600),s.ffilter,2,true)
-	-- 注册接触融合程序，允许从手牌、怪兽区或墓地选择符合条件的卡片作为融合素材并送回卡组作为代价
+	-- 注册接触融合手续：可将自己手卡·怪兽区·墓地满足条件的素材送回卡组/额外卡组以特殊召唤
 	aux.AddContactFusionProcedure(c,s.cfilter,LOCATION_HAND+LOCATION_MZONE+LOCATION_GRAVE,0,aux.ContactFusionSendToDeck(c))
-	-- 设置该卡不能被无效且不能复制的特殊召唤条件效果
+	-- 「让自己的手卡·场上·墓地的上记的卡回到卡组·额外卡组的场合才能特殊召唤。」
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
 	e1:SetCode(EFFECT_SPSUMMON_CONDITION)
 	c:RegisterEffect(e1)
-	-- 设置该卡获得直接攻击效果，仅对场上的蓝眼系列怪兽生效
+	-- 「①：自己的卡通怪兽可以直接攻击。」
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD)
 	e2:SetCode(EFFECT_DIRECT_ATTACK)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetTargetRange(LOCATION_MZONE,0)
-	-- 设定直接攻击效果的目标为所有场上的蓝眼系列怪兽
+	-- 限定该直接攻击效果仅适用于自己场上拥有卡通类型（TYPE_TOON）的怪兽
 	e2:SetTarget(aux.TargetBoolFunction(Card.IsType,TYPE_TOON))
 	c:RegisterEffect(e2)
-	-- 设置该卡的第1个发动效果：从墓地将符合条件的卡加入手牌
+	-- 「②：1回合1次，自己主要阶段才能发动。把1张「卡通」卡或者有那卡名记述的卡从自己墓地加入手卡。」
 	local e3=Effect.CreateEffect(c)
-	e3:SetDescription(aux.Stringid(id,1))
+	e3:SetDescription(aux.Stringid(id,1))  --"回收"
 	e3:SetCategory(CATEGORY_TOHAND)
 	e3:SetType(EFFECT_TYPE_IGNITION)
 	e3:SetRange(LOCATION_MZONE)
@@ -36,9 +42,9 @@ function s.initial_effect(c)
 	e3:SetTarget(s.thtg)
 	e3:SetOperation(s.thop)
 	c:RegisterEffect(e3)
-	-- 设置该卡的第2个发动效果：在伤害计算前，若对方蓝眼系列怪兽攻击己方怪兽，则将其除外并于回合结束时返回场上
+	-- 「③：自己的卡通怪兽被攻击的伤害计算时才能发动。那只怪兽直到伤害步骤结束时除外。」
 	local e4=Effect.CreateEffect(c)
-	e4:SetDescription(aux.Stringid(id,2))
+	e4:SetDescription(aux.Stringid(id,2))  --"除外"
 	e4:SetCategory(CATEGORY_REMOVE)
 	e4:SetType(EFFECT_TYPE_TRIGGER_O+EFFECT_TYPE_FIELD)
 	e4:SetCode(EVENT_PRE_DAMAGE_CALCULATE)
@@ -48,66 +54,67 @@ function s.initial_effect(c)
 	e4:SetOperation(s.rmop)
 	c:RegisterEffect(e4)
 end
--- 定义接触融合使用的过滤条件：卡片必须是融合代码为53183600或类型为怪兽，并且可以送回卡组或额外卡组作为代价
+-- 接触融合素材过滤函数：筛选卡号视作 53183600 或属于怪兽且可作为代价回卡组/额外卡组的卡
 function s.cfilter(c)
 	return (c:IsFusionCode(53183600) or c:IsType(TYPE_MONSTER))
 		and c:IsAbleToDeckOrExtraAsCost()
 end
--- 定义融合召唤中作为素材的过滤条件：卡片必须是TOON类型
+-- 融合素材过滤函数：判定怪兽是否为卡通怪兽（此处存在 YGO318 缺陷，应改用 IsFusionType）
 function s.ffilter(c)
+	-- 【静态诊断 YGO318 / 真实脚本缺陷】s.ffilter 被传入 aux.AddFusionProcFunFun 作为融合素材过滤，却使用了通用谓词 c:IsType(TYPE_TOON) 而非素材专用接口 c:IsFusionType(TYPE_TOON)。ocgcore 中 IsFusionType 调用 get_fusion_type() 以兼容融合素材类型变更/追加效果，用 IsType 会遗漏此类效果。正确思路：改为 return c:IsFusionType(TYPE_TOON)
 	return c:IsType(TYPE_TOON)
 end
--- 定义从墓地检索加入手牌的卡片过滤条件：必须属于蓝眼系列、记述了蓝眼系列怪兽或包含特定卡号15259703
+-- 回收过滤函数：筛选自己墓地中可加入手卡的「卡通」卡、记述「卡通」系列怪兽的卡或记述「卡通世界」（15259703）的卡
 function s.thfilter(c)
-	-- 判断卡片是否属于蓝眼系列、记述了蓝眼系列怪兽或包含特定卡号15259703
+	-- 检查卡片是否属于「卡通」字段（0x62）、记述了「卡通」系列怪兽，或记述了卡号 15259703
 	return (c:IsSetCard(0x62) or aux.IsSetNameMonsterListed(c,0x62) or aux.IsCodeListed(c,15259703))
 		and c:IsAbleToHand()
 end
--- 设置第1个发动效果的检索条件：检查己方墓地是否存在满足条件的卡
+-- ②效果发动检查函数：确认自己墓地存在可回收的目标卡并登记加入手卡操作信息
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 判断是否满足第1个发动效果的检索条件
+	-- 发动条件检查：确认自己墓地至少有1张满足 s.thfilter 的卡
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 设置第1个发动效果的操作信息，指定将要处理的卡为墓地中的1张卡
+	-- 设置当前连锁的加入手卡操作信息（不取对象，目标玩家自己，位置墓地，数量1）
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_GRAVE)
 end
--- 设置第1个发动效果的操作函数，选择并加入手牌
+-- ②效果处理函数：考虑王家长眠之谷影响，从自己墓地选1张卡加入手卡并向对方确认
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 向玩家发送提示信息，提示选择要加入手牌的卡
+	-- 提示玩家选择要加入手牌的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 从己方墓地中选择满足条件的1张卡作为目标
+	-- 从自己墓地选择1张满足 s.thfilter 且不受王家长眠之谷限制的卡
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.thfilter),tp,LOCATION_GRAVE,0,1,1,nil)
 	if #g>0 then
-		-- 将选中的卡送入手牌
+		-- 将选中的卡以效果原因加入持有者手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 确认对手看到被送入手牌的卡
+		-- 向对方玩家确认刚加入手卡的卡
 		Duel.ConfirmCards(1-tp,g)
 	end
 end
--- 设置第2个发动效果的触发条件：攻击方为对方，被攻击方为己方蓝眼系列怪兽
+-- ③效果发动条件：对方怪兽攻击自己场上的卡通怪兽时成立，并用 LabelObject 记录被攻击的怪兽
 function s.rmcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前战斗中攻击方的卡
+	-- 获取当前战斗中的攻击怪兽
 	local a=Duel.GetAttacker()
 	local d=a:GetBattleTarget()
 	e:SetLabelObject(d)
 	return a:IsControler(1-tp) and d and d:IsType(TYPE_TOON) and d:IsControler(tp)
 end
--- 设置第2个发动效果的目标函数，检查目标是否可以被除外
+-- ③效果发动检查函数：确认被攻击怪兽可被除外，将其设为广义对象并登记除外操作信息
 function s.rmtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetLabelObject():IsAbleToRemove() end
-	-- 将目标卡设为处理对象
+	-- 将 LabelObject 记录的被攻击怪兽设为当前连锁关联对象（不取对象）
 	Duel.SetTargetCard(e:GetLabelObject())
-	-- 设置第2个发动效果的操作信息，指定将要处理的卡为被攻击的蓝眼系列怪兽
+	-- 设置当前连锁的除外操作信息（对象为被攻击怪兽，数量1）
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,e:GetLabelObject(),1,0,0)
 end
--- 设置第2个发动效果的操作函数，将目标怪兽除外并注册返回场上的效果
+-- ③效果处理函数：若被攻击怪兽仍与战斗和连锁关联则暂时除外，并登记伤害步骤结束时归还效果
 function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local tc=e:GetLabelObject()
 	if tc:IsRelateToBattle() and tc:IsRelateToChain() then
-		-- 将目标怪兽以REASON_EFFECT+REASON_TEMPORARY原因除外
+		-- 以效果和暂时除外原因（REASON_EFFECT+REASON_TEMPORARY）将该怪兽除外，成功时返回非0
 		if Duel.Remove(tc,0,REASON_EFFECT+REASON_TEMPORARY)~=0 then
 			tc:RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
-			-- 注册一个在伤害步骤结束时触发的效果，用于将被除外的卡返回场上
+			-- 「那只怪兽直到伤害步骤结束时除外。」（通过注册伤害步骤结束时触发的全局持续效果将怪兽返回场上）
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 			e1:SetCode(EVENT_DAMAGE_STEP_END)
@@ -116,17 +123,17 @@ function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 			e1:SetCountLimit(1)
 			e1:SetCondition(s.retcon)
 			e1:SetOperation(s.retop)
-			-- 将该效果注册到游戏环境
+			-- 为发动玩家注册伤害步骤结束时归还怪兽的全局持续效果
 			Duel.RegisterEffect(e1,tp)
 		end
 	end
 end
--- 判断是否满足返回场上的条件：目标卡是否有指定标志位
+-- 归还条件函数：确认被暂除的怪兽仍带有本次登记的 FlagEffect 标识（未曾再次离场）
 function s.retcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetLabelObject():GetFlagEffect(id)~=0
 end
--- 执行返回场上的操作，将目标卡返回场上
+-- 归还处理函数：将该怪兽返回到原先场上的位置
 function s.retop(e,tp,eg,ep,ev,re,r,rp)
-	-- 将目标卡返回场上
+	-- 调用 Duel.ReturnToField 将被暂时除外的怪兽返回场上
 	Duel.ReturnToField(e:GetLabelObject())
 end

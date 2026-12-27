@@ -29,23 +29,23 @@ function c7200041.initial_effect(c)
 	e3:SetTarget(c7200041.reptg)
 	c:RegisterEffect(e3)
 end
--- 放置指示物效果的Target函数，用于设置效果处理的操作信息
+-- 放置指示物效果的目标函数：登记预计放置0x26指示物的操作信息。
 function c7200041.addct(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置当前连锁的操作信息为放置指示物
+	-- 登记操作信息：预计放置0x26类型的指示物。
 	Duel.SetOperationInfo(0,CATEGORY_COUNTER,nil,1,0,0x26)
 end
--- 放置指示物效果的Operation函数，若此卡仍在场则为其放置2个指示物
+-- 放置指示物效果的处理函数：若本卡仍与效果保持联系，则给自身放置2个0x26指示物。
 function c7200041.addc(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetHandler():IsRelateToEffect(e) then
 		e:GetHandler():AddCounter(0x26,2)
 	end
 end
--- 计算攻击力上升值的函数，返回此卡上的指示物数量乘以800
+-- 攻击力上升数值计算函数：本卡上每有1个0x26指示物，攻击力上升800。
 function c7200041.attackup(e,c)
 	return c:GetCounter(0x26)*800
 end
--- 代替破坏效果的Target函数，检测自身是否因效果被破坏且能移除1个指示物作为代替
+-- 【确认真实脚本缺陷 / YGO312】破坏代替效果的目标函数 c7200041.reptg 在 chk==0 分支缺少 not e:GetHandler():IsReason(REASON_REPLACE) 校验。影响：若本卡因其他破坏代替效果（携带 REASON_REPLACE 标志）而被破坏时，可能引发非法的嵌套/链式破坏代替。另附注：chk==0 中 IsCanRemoveCounter 使用 REASON_COST 而实际 RemoveCounter 使用 REASON_EFFECT，存在原因标志不一致问题。正确思路：在 chk==0 中补充 not e:GetHandler():IsReason(REASON_REPLACE)，并统一取除指示物的原因标志。
 function c7200041.reptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsReason(REASON_EFFECT)
 		and e:GetHandler():IsCanRemoveCounter(tp,0x26,1,REASON_COST) end
