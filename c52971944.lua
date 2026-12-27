@@ -8,7 +8,7 @@ function c52971944.initial_effect(c)
 	e1:SetCode(EVENT_FREE_CHAIN)
 	e1:SetHintTiming(0,TIMING_END_PHASE)
 	c:RegisterEffect(e1)
-	-- 1回合1次，可以把自己墓地1只炎属性怪兽从游戏中除外，选择对方墓地1张卡从游戏中除外。
+	-- 1回合1次，可以把自己墓地1只炎属性怪兽从游戏中除外，选择对方墓地1张卡从游戏中除外。【缺陷/YGO402】效果 e2 未调用 SetCategory(CATEGORY_REMOVE)，虽在 target 中设置了 OperationInfo，但效果自身缺少 CATEGORY_REMOVE 分类元数据，影响依赖 IsHasCategory 的判定（如 AI/过滤）。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(52971944,1))  --"除外"
 	e2:SetProperty(EFFECT_FLAG_CARD_TARGET)
@@ -22,39 +22,39 @@ function c52971944.initial_effect(c)
 	e2:SetOperation(c52971944.operation)
 	c:RegisterEffect(e2)
 end
--- 过滤函数：检查自己墓地中的卡是否为炎属性怪兽，且可作为代价被除外。
+-- 过滤条件：检查卡片是否为炎属性且可以作为代价除外
 function c52971944.cfilter(c)
 	return c:IsAttribute(ATTRIBUTE_FIRE) and c:IsAbleToRemoveAsCost()
 end
--- 代价处理：从自己墓地选择1只符合条件的炎属性怪兽除外作为发动代价；若不存在则不能发动。
+-- 发动代价函数：检查并从自己墓地选择1只炎属性怪兽作为代价除外
 function c52971944.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价合法性检查：自己墓地存在至少1只符合条件的炎属性怪兽（可作为除外代价）时才可发动。
+	-- 检查自己墓地是否存在至少1只满足条件（炎属性且可作为代价除外）的怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c52971944.cfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 向玩家发送选择提示，提示内容为“请选择要除外的卡”。
+	-- 向自己提示「请选择要除外的卡」
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从自己墓地的符合条件的炎属性怪兽中选择1张（且只能选1张）作为代价。
+	-- 从自己墓地选择1只炎属性且可作为代价除外的怪兽
 	local cg=Duel.SelectMatchingCard(tp,c52971944.cfilter,tp,LOCATION_GRAVE,0,1,1,nil)
-	-- 将选中的卡以表侧表示除外，作为发动代价（REASON_COST）。
+	-- 将选中的自己墓地1只炎属性怪兽以表侧表示作为代价除外
 	Duel.Remove(cg,POS_FACEUP,REASON_COST)
 end
--- 取对象效果的目标处理：选择对方墓地1张可以被除外的卡作为对象，并设置操作信息。
+-- 发动目标检查与取对象函数：确认对方墓地有可除外的卡，选择1张作为对象并登记除外操作信息
 function c52971944.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(1-tp) and chkc:IsAbleToRemove() end
-	-- 目标合法性检查：对方墓地存在至少1张可以被除外的卡时才可发动。
+	-- 检查对方墓地是否存在至少1张可以成为对象且可除外的卡
 	if chk==0 then return Duel.IsExistingTarget(Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,nil) end
-	-- 向玩家发送选择提示，提示内容为“请选择要除外的卡”。
+	-- 向自己提示「请选择要除外的卡」
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从对方墓地选择1张可以被除外的卡作为效果对象，并同时登记为当前连锁的处理对象。
+	-- 选择对方墓地1张可除外的卡作为效果对象
 	local g=Duel.SelectTarget(tp,Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,1,nil)
-	-- 设置操作信息：本连锁将以对方墓地的1张卡为对象进行除外处理（CATEGORY_REMOVE，对象为g，数量1，对方为持有者，位置为墓地）。
+	-- 登记当前连锁的操作信息：预计将选中的对方墓地1张卡除外
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,1-tp,LOCATION_GRAVE)
 end
--- 效果处理：取得对象卡，若其仍与本效果相关（未离场或未被替代处理），则将其表侧表示除外。
+-- 效果处理函数：获取对象卡，若仍与效果关联则将其除外
 function c52971944.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果处理时应除外的对象卡（即发动时选择的那张对方墓地卡片）。
+	-- 获取当前连锁指定的第1张对象卡
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
-		-- 将目标卡片以表侧表示除外（REASON_EFFECT，即效果处理导致的除外）。
+		-- 将对象卡以表侧表示作为效果除外；【真实缺陷/YGO402】所属效果 e2 缺少 e2:SetCategory(CATEGORY_REMOVE) 分类声明（尽管 target 已调用 Duel.SetOperationInfo），会导致 Effect.IsHasCategory(CATEGORY_REMOVE) 返回 false，应为 e2 补上 e2:SetCategory(CATEGORY_REMOVE)。
 		Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)
 	end
 end
