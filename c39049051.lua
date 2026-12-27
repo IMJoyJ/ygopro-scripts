@@ -4,7 +4,7 @@
 -- ①：从手卡把1只4星以下的天使族·魔法师族·鸟兽族·兽战士族怪兽特殊召唤，把这张卡装备。那之后，可以让场上的龙族怪兽全部回到持有者手卡。
 -- ②：魔法与陷阱区域的表侧表示的这张卡被送去墓地的回合的结束阶段才能发动。从卡组把1张「融合」魔法卡或者1只「寄生融合虫」加入手卡。
 function c39049051.initial_effect(c)
-	-- 这个卡名的①②的效果1回合各能使用1次。①：从手卡把1只4星以下的天使族·魔法师族·鸟兽族·兽战士族怪兽特殊召唤，把这张卡装备。那之后，可以让场上的龙族怪兽全部回到持有者手卡。
+	-- ①：从手卡把1只4星以下的天使族·魔法师族·鸟兽族·兽战士族怪兽特殊召唤，把这张卡装备。那之后，可以让场上的龙族怪兽全部回到持有者手卡
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_EQUIP)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -13,7 +13,7 @@ function c39049051.initial_effect(c)
 	e1:SetTarget(c39049051.target)
 	e1:SetOperation(c39049051.activate)
 	c:RegisterEffect(e1)
-	-- 魔法与陷阱区域的表侧表示的这张卡被送去墓地的回合
+	-- 为②效果登记触发标记：当位于魔陷区表侧表示的这张卡被送去墓地时，不入连锁地记录本回合内可发动②效果的状态
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
 	e2:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
@@ -21,7 +21,7 @@ function c39049051.initial_effect(c)
 	e2:SetCondition(c39049051.regcon)
 	e2:SetOperation(c39049051.regop)
 	c:RegisterEffect(e2)
-	-- ②：魔法与陷阱区域的表侧表示的这张卡被送去墓地的回合的结束阶段才能发动。从卡组把1张「融合」魔法卡或者1只「寄生融合虫」加入手卡。
+	-- ②：魔法与陷阱区域的表侧表示的这张卡被送去墓地的回合的结束阶段才能发动。从卡组把1张「融合」魔法卡或者1只「寄生融合虫」加入手卡
 	local e3=Effect.CreateEffect(c)
 	e3:SetCategory(CATEGORY_SEARCH+CATEGORY_TOHAND)
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
@@ -33,42 +33,42 @@ function c39049051.initial_effect(c)
 	e3:SetOperation(c39049051.thop)
 	c:RegisterEffect(e3)
 end
--- 筛选①可特殊召唤的怪兽：4星以下且种族为天使族·魔法师族·鸟兽族·兽战士族，并且可以被特殊召唤。
+-- 特殊召唤怪兽筛选函数：种族为天使·魔法师·鸟兽·兽战士族之一、等级4以下且能被本效果特殊召唤的怪兽
 function c39049051.spfilter(c,e,tp)
 	return c:IsRace(RACE_FAIRY+RACE_SPELLCASTER+RACE_WINDBEAST+RACE_BEASTWARRIOR) and c:IsLevelBelow(4) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- ①的发动条件判定：自己主要怪兽区有空位，且手牌存在满足条件的可特殊召唤怪兽。
+-- e1的Target回调：检查怪兽区空位和手卡可特召怪兽，并声明特殊召唤与装备的操作信息
 function c39049051.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 效果发动时检查自己主要怪兽区是否有空位。
+	-- 检查己方主要怪兽区域是否至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 同时检查手牌是否存在至少1只满足spfilter条件的怪兽（即可被特殊召唤的4星以下指定种族怪兽）。
+		-- 检查己方手卡是否存在至少1只满足 spfilter 条件的怪兽
 		and Duel.IsExistingMatchingCard(c39049051.spfilter,tp,LOCATION_HAND,0,1,nil,e,tp) end
-	-- 登记本次效果的特殊召唤操作信息：从手牌特殊召唤1只怪兽（用于连锁判定）。
+	-- 设置操作信息：预计从己方手卡特殊召唤1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND)
-	-- 登记本次效果的装备操作信息：将这张歌冰丽月装备给特殊召唤的怪兽（用于连锁判定）。
+	-- 设置操作信息：将本卡自身作为装备操作对象（此处参数位置写为 LOCATION_HAND，属于常规操作信息记录）
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,e:GetHandler(),1,tp,LOCATION_HAND)
 end
--- 装备限制：该怪兽只能被这张歌冰丽月装备。
+-- 装备限制判定：这张卡只能装备给效果的 Owner（即所特召的怪兽）
 function c39049051.eqlimit(e,c)
 	return e:GetOwner()==c
 end
--- 筛选可弹回手牌的龙族怪兽：场上表侧表示且可以被送回持有者手卡的龙族怪兽。
+-- 龙族怪兽筛选函数：表侧表示、种族为龙族且可以回到手卡的怪兽
 function c39049051.drfilter(c)
 	return c:IsRace(RACE_DRAGON) and c:IsFaceup() and c:IsAbleToHand()
 end
--- ①效果处理：从手牌选1只符合条件的怪兽特殊召唤，将这张卡装备给它，然后可选将场上龙族怪兽全部弹回持有者手卡。
+-- e1的Operation回调：从手卡特殊召唤符合条件的怪兽并将本卡装备给它，随后玩家可选择将场上所有表侧龙族怪兽弹回持有者手卡
 function c39049051.activate(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 弹出“请选择要特殊召唤的卡”的提示，要求玩家选择怪兽。
+	-- 向己方玩家发送选择提示信息：“请选择要特殊召唤的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从手牌选择1只满足spfilter条件的怪兽作为特殊召唤对象。
+	-- 让己方玩家从手卡选择1只满足 spfilter 条件的怪兽
 	local g=Duel.SelectMatchingCard(tp,c39049051.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	local tc=g:GetFirst()
-	-- 将选择的怪兽表侧表示特殊召唤到自己场上；若特殊召唤成功则继续装备处理。
+	-- 获取所选怪兽并以表侧表示特殊召唤到己方场上，确认特召成功
 	if tc and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 将这张歌冰丽月作为装备卡装备给刚刚特殊召唤的怪兽。
+		-- 将本卡作为装备卡装备给刚才特殊召唤的怪兽
 		Duel.Equip(tp,c,tc)
-		-- 把这张卡装备。
+		-- 给本卡赋予装备限制效果（仅允许装备给刚才特殊召唤的怪兽）
 		local e1=Effect.CreateEffect(tc)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_EQUIP_LIMIT)
@@ -76,50 +76,50 @@ function c39049051.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		e1:SetValue(c39049051.eqlimit)
 		c:RegisterEffect(e1)
-		-- 获取场上所有满足drfilter条件的表侧表示龙族怪兽（用于可选弹回手牌）。
+		-- 获取双方怪兽区域所有满足 drfilter 条件（表侧表示、龙族、可回手卡）的怪兽组
 		local hg=Duel.GetMatchingGroup(c39049051.drfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
-		-- 若存在符合条件的龙族怪兽且玩家选择“是”，则执行龙族怪兽回手处理。
+		-- 若存在可弹回的龙族怪兽，则弹窗询问玩家是否把它们全部回到持有者手卡
 		if hg:GetCount()>0 and Duel.SelectYesNo(tp,aux.Stringid(39049051,2)) then  --"是否把龙族怪兽全部回到持有者手卡？"
-			-- 插入效果处理间断，使后续回手处理成为独立效果处理。
+			-- 中断当前处理，使弹回龙族怪兽与前面的特召及装备视为不同时处理
 			Duel.BreakEffect()
-			-- 将选中的龙族怪兽全部送回持有者手卡（效果处理）。
+			-- 【轻微缺陷 YGO402】将场上表侧表示的龙族怪兽全部以效果原因回到持有者手卡；此处调用了 Duel.SendtoHand，但 e1:SetCategory 未包含 CATEGORY_TOHAND（也未设对应的 SetOperationInfo），因「那之后，可以让…」属处理时可选分支，常规对局影响不大，但在需要预检回手卡分类的效果/判定中可能漏识别，建议在 e1:SetCategory 中补充 CATEGORY_TOHAND
 			Duel.SendtoHand(hg,nil,REASON_EFFECT)
 		end
 	end
 end
--- 记录条件：这张卡从魔法与陷阱区域表侧表示被送去墓地。
+-- e2的Condition回调：确认本卡送去墓地前的位置是魔法与陷阱区域且为表侧表示
 function c39049051.regcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_SZONE) and e:GetHandler():IsPreviousPosition(POS_FACEUP)
 end
--- 在这张卡送去墓地时设置标记，使其在结束阶段可发动②（标记持续到结束阶段重置）。
+-- e2的Operation回调：为本卡注册持续至本回合结束阶段的标识效果，供结束阶段的②效果检测
 function c39049051.regop(e,tp,eg,ep,ev,re,r,rp)
 	e:GetHandler():RegisterFlagEffect(39049051,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 end
--- 筛选②可检索的卡：「融合」魔法卡（具有0x46字段）或「寄生融合虫」（6205579），且可以加入手牌。
+-- 检索筛选函数：「融合」魔法卡（0x46 字段且为魔法卡）或「寄生融合虫」（6205579），且可以加入手卡
 function c39049051.thfilter(c)
 	return (c:IsSetCard(0x46) and c:IsType(TYPE_SPELL) or c:IsCode(6205579)) and c:IsAbleToHand()
 end
--- ②发动条件：这张卡在墓地且本回合已从魔法与陷阱区域表侧表示被送去墓地（有标记）。
+-- e3的Condition回调：检查本卡是否带有本回合从魔陷区表侧送去墓地的标识效果
 function c39049051.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():GetFlagEffect(39049051)>0
 end
--- ②发动条件检查与操作信息登记：卡组存在可检索目标，并登记将卡组1张卡加入手牌。
+-- e3的Target回调：确认卡组存在可检索卡片，并设置从卡组加入手卡的操作信息
 function c39049051.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时检查卡组是否存在至少1张满足thfilter条件的卡。
+	-- 检查己方卡组是否存在至少1张满足 thfilter 条件的卡
 	if chk==0 then return Duel.IsExistingMatchingCard(c39049051.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 登记本次效果将卡组1张卡加入手牌的操作信息（用于连锁判定）。
+	-- 设置操作信息：预计从己方卡组将1张卡加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- ②效果处理：从卡组选1张「融合」魔法卡或「寄生融合虫」加入手牌，并让对方确认。
+-- e3的Operation回调：从己方卡组选择1张「融合」魔法卡或「寄生融合虫」加入手卡并向对方展示确认
 function c39049051.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 弹出“请选择要加入手牌的卡”的提示，要求玩家选择卡片。
+	-- 向己方玩家发送选择提示信息：“请选择要加入手牌的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 从卡组选择1张满足thfilter条件的卡。
+	-- 让己方玩家从卡组选择1张满足 thfilter 条件的卡
 	local g=Duel.SelectMatchingCard(tp,c39049051.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选择的卡加入持有者手牌（效果处理）。
+		-- 将选择的卡片以效果原因加入己方手卡
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 向对方展示加入手牌的卡。
+		-- 向对方玩家展示确认刚才加入手卡的卡片
 		Duel.ConfirmCards(1-tp,g)
 	end
 end

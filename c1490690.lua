@@ -10,7 +10,7 @@ function c1490690.initial_effect(c)
 	e0:SetCode(EVENT_FREE_CHAIN)
 	e0:SetHintTiming(0,TIMING_END_PHASE)
 	c:RegisterEffect(e0)
-	-- ①：对方把效果发动时才能发动（同一连锁上最多1次）。从自己的手卡·墓地把1只「荷鲁斯」怪兽特殊召唤。这个回合，自己不能把原本卡名和这个效果特殊召唤的怪兽相同的怪兽用「卡诺匹斯的守护者」的效果特殊召唤。
+	-- ①：对方把效果发动时才能发动（同一连锁上最多1次）。从自己的手卡·墓地把1只「荷鲁斯」怪兽特殊召唤。这个回合，自己不能把原本卡名和这个效果特殊召唤的怪兽相同的怪兽用「卡诺匹斯的守护者」的效果特殊召唤。（缺陷：splimit 未对 se 判空，详见 id 17）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(1490690,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -35,35 +35,35 @@ function c1490690.initial_effect(c)
 	e2:SetOperation(c1490690.stop)
 	c:RegisterEffect(e2)
 end
--- ①效果的发动条件：仅在对方玩家发动效果时才能发动（rp==1-tp表示效果发动者是对手）。
+-- e1 的发动条件：当前连锁由对方发动（rp==1-tp）
 function c1490690.con(e,tp,eg,ep,ev,re,r,rp)
 	return rp==1-tp
 end
--- ①效果的特殊召唤对象过滤：必须是「荷鲁斯」系列怪兽，且能够以表侧表示被特殊召唤。
+-- 特召过滤条件：「荷鲁斯」字段怪兽且能以表侧表示特殊召唤
 function c1490690.filter(c,e,tp)
 	return c:IsSetCard(0x19d) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP)
 end
--- ①效果的发动合法性检查：我方主要怪兽区有空位，且手卡·墓地存在至少1只满足特殊召唤条件的「荷鲁斯」怪兽。
+-- e1 的发动目标：检查自己主要怪兽区有空位且手卡或墓地存在可特召的「荷鲁斯」怪兽
 function c1490690.tg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查我方主要怪兽区是否有可用的空格。
+	-- 发动时检查自己场上是否有可用的主要怪兽区空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 检查手卡·墓地是否存在至少1只可特殊召唤的「荷鲁斯」怪兽。
+		-- 发动时检查自己手卡或墓地是否存在可特召的「荷鲁斯」怪兽
 		and Duel.IsExistingMatchingCard(c1490690.filter,tp,LOCATION_HAND+LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 设置操作信息：本效果包含特殊召唤，预计从手卡·墓地特殊召唤1只怪兽。
+	-- 声明当前连锁将从手卡或墓地特殊召唤 1 只怪兽的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND+LOCATION_GRAVE)
 end
--- ①效果处理：选择手卡·墓地中的1只「荷鲁斯」怪兽特殊召唤，并给己方附加本回合不能通过本卡效果特殊召唤同名怪兽的限制。
+-- e1 的效果处理：从手卡或墓地选 1 只「荷鲁斯」怪兽特召，并施加本回合禁止再用「卡诺匹斯的守护者」的效果特召同名怪兽的誓约限制
 function c1490690.op(e,tp,eg,ep,ev,re,r,rp)
-	-- 处理时再次确认我方主要怪兽区仍有空位，若没有则效果不处理。
+	-- 处理时若主要怪兽区没有空位则直接返回不处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<1 then return end
-	-- 向操作者显示选择提示，提示内容为“请选择要特殊召唤的卡”。
+	-- 提示自己选择要特殊召唤的怪兽
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 从手卡·墓地中选择1只符合条件的「荷鲁斯」怪兽（过滤时排除受王家长眠之谷影响的卡）。
+	-- 结合王谷过滤，从手卡或墓地选择 1 只可特召的「荷鲁斯」怪兽
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c1490690.filter),tp,LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp)
 	if #g>0 then
-		-- 将选择的怪兽以表侧表示特殊召唤到我方场上。
+		-- 将所选怪兽以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
-		-- 这个回合，自己不能把原本卡名和这个效果特殊召唤的怪兽相同的怪兽用「卡诺匹斯的守护者」的效果特殊召唤。
+		-- 这个回合，自己不能把原本卡名和这个效果特殊召唤的怪兽相同的怪兽用「卡诺匹斯的守护者」的效果特殊召唤。（缺陷：splimit 回调未对 se 做判空保护，详见 id 17）
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_FIELD)
 		e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
@@ -72,29 +72,30 @@ function c1490690.op(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetTarget(c1490690.splimit)
 		e1:SetLabel(g:GetFirst():GetOriginalCodeRule())
 		e1:SetReset(RESET_PHASE+PHASE_END)
-		-- 将自肃效果注册到玩家tp，使其在本回合内受到对应特殊召唤限制。
+		-- 向玩家 tp 注册持续到回合结束的特殊召唤限制效果 e1
 		Duel.RegisterEffect(e1,tp)
 	end
 end
--- 自肃效果的过滤条件：特殊召唤的怪兽原本卡名与记录的一致，且该特殊召唤由「卡诺匹斯的守护者」的效果发动时，禁止其特殊召唤。
+-- 特殊召唤限制回调：禁止玩家通过「卡诺匹斯的守护者」的效果特殊召唤原本卡名与已特召怪兽相同的怪兽（存在 se 为 nil 时的空引用报错缺陷，见 id 17）
 function c1490690.splimit(e,c,sump,sumtype,sumpos,targetp,se)
+	-- 真实缺陷 [YGO389]：直接解引用第 7 参数 se 调用 se:GetHandler() 且缺少判空保护。在非效果特殊召唤（如通常/规则特召或 IsPlayerCanSpecialSummon* 校验路径）中 se 可能为 nil，会触发 Lua 运行时报错 attempt to index a nil value (local 'se')。应改为 return se and se:GetHandler():IsCode(1490690) and c:IsOriginalCodeRule(e:GetLabel()) 或先判断 if not se then return false end。
 	local sc=se:GetHandler()
 	return sc and sc:IsCode(1490690) and c:IsOriginalCodeRule(e:GetLabel())
 end
--- ②效果的发动条件：这张卡是从手卡或场上被送去墓地的场合才能发动。
+-- e2 的发动条件：这张卡送去墓地前位于手卡或场上
 function c1490690.stcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_HAND+LOCATION_ONFIELD)
 end
--- ②效果的发动合法性检查：这张卡当前可以盖放；并设置操作信息表示将从墓地移动。
+-- e2 的发动目标：检查这张卡能否盖放，并声明涉及离开墓地的操作信息
 function c1490690.sttg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsSSetable() end
-	-- 设置操作信息：本效果涉及从墓地离开（CATEGORY_LEAVE_GRAVE），用于相关效果判定。
+	-- 声明当前连锁将使墓地的这张卡离开墓地的操作信息（用于王谷检测）
 	Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,e:GetHandler(),1,0,0)
 end
--- ②效果处理：满足条件且卡片仍与效果关联时，将其盖放到我方魔陷区；成功盖放后，给它附加离场时除外代替离开的替代效果。
+-- e2 的效果处理：将这张卡在自己场上盖放，并赋予其离场时除外的重定向效果
 function c1490690.stop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 检查这张卡仍与本次效果关联，且成功盖放到场上时才继续处理。
+	-- 判断这张卡是否仍与效果关联且成功盖放到自己场上
 	if c:IsRelateToEffect(e) and Duel.SSet(tp,c)~=0 then
 		-- 这个效果盖放的这张卡从场上离开的场合除外。
 		local e1=Effect.CreateEffect(c)

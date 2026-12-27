@@ -14,55 +14,55 @@ function c41777.initial_effect(c)
 	e1:SetOperation(c41777.activate)
 	c:RegisterEffect(e1)
 end
--- 效果发动代价函数：检查并执行解放自己场上1只名字带有「宝石骑士」的怪兽作为发动代价。
+-- 发动代价函数：检查并解放自己场上1只「宝石骑士」怪兽作为发动代价，同时设置 Label=1 供 target 区分检测路径
 function c41777.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e:SetLabel(1)
-	-- 代价检查阶段：确认自己场上是否存在至少1只可解放的名字带有「宝石骑士」的怪兽。
+	-- 检查自己场上是否存在至少1只可解放的「宝石骑士」怪兽
 	if chk==0 then return Duel.CheckReleaseGroup(tp,Card.IsSetCard,1,nil,0x1047) end
-	-- 弹出选择提示，提示玩家选择要解放的卡。
+	-- 向玩家发送选择要解放的卡的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)  --"请选择要解放的卡"
-	-- 从自己场上选择1只名字带有「宝石骑士」的怪兽作为解放代价。
+	-- 从自己场上选择1只可解放的「宝石骑士」怪兽
 	local g=Duel.SelectReleaseGroup(tp,Card.IsSetCard,1,1,nil,0x1047)
-	-- 将选择的怪兽解放，作为效果的发动代价（REASON_COST）。
+	-- 将所选怪兽作为代价解放（REASON_COST）
 	Duel.Release(g,REASON_COST)
 end
--- 定义可供特殊召唤的墓地怪兽过滤条件：必须是名字带有「宝石骑士」的怪兽，且满足特殊召唤条件。
+-- 墓地特召过滤函数：筛选可被当前效果通常特殊召唤的「宝石骑士」怪兽
 function c41777.filter(c,e,tp)
 	return c:IsSetCard(0x1047) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果发动时的目标选择与合法性检查：选择自己墓地1只名字带有「宝石骑士」的怪兽为对象，并检查主怪兽区空位及操作信息。
+-- 目标选择与检查函数：处理对象转移校验、区分是否刚通过 cost 检查空位，并从自己墓地选择1只「宝石骑士」怪兽
 function c41777.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(tp) and chkc:IsLocation(LOCATION_GRAVE) and c41777.filter(chkc,e,tp) end
 	if chk==0 then
 		if e:GetLabel()==1 then
 			e:SetLabel(0)
-			-- 若已进行过解放代价的预检查（label为1），则主怪兽区空位数量只需≥0，因为解放后会空出1个位置。
+			-- 【脚本缺陷/YGO355】Cost 可能解放额外怪兽区（EMZ）的「宝石骑士」怪兽，但从墓地特召只能进入主要怪兽区（MMZ）；此处使用 Duel.GetLocationCount(tp,LOCATION_MZONE)>-1 会误计 EMZ 解放腾出空位，当主要怪兽区已满且仅 EMZ 有「宝石骑士」怪兽时仍可发动导致空发，应改用 Duel.GetMZoneCount 检查实际可用的主要怪兽区空位
 			return Duel.GetLocationCount(tp,LOCATION_MZONE)>-1
-				-- 确认自己墓地存在至少1只满足过滤条件的名字带有「宝石骑士」的怪兽可以作为效果对象。
+				-- 检查自己墓地是否存在至少1只可特殊召唤的「宝石骑士」怪兽
 				and Duel.IsExistingTarget(c41777.filter,tp,LOCATION_GRAVE,0,1,nil,e,tp)
 		else
-			-- 若未进行过解放代价的预检查，则要求主怪兽区空位数量>0，以确保特殊召唤有足够空间。
+			-- 非 cost 路径下检查自己怪兽区域是否有至少1个可用空位（大于0）
 			return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-				-- 确认自己墓地存在至少1只满足过滤条件的名字带有「宝石骑士」的怪兽可以作为效果对象。
+				-- 检查自己墓地是否存在至少1只可特殊召唤的「宝石骑士」怪兽
 				and Duel.IsExistingTarget(c41777.filter,tp,LOCATION_GRAVE,0,1,nil,e,tp)
 		end
 	end
-	-- 弹出选择提示，提示玩家选择要特殊召唤的卡。
+	-- 向玩家发送选择要特殊召唤的卡的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 玩家从自己墓地选择1只名字带有「宝石骑士」且满足特殊召唤条件的怪兽作为效果对象。
+	-- 从自己墓地选择1只满足条件的「宝石骑士」怪兽作为效果对象
 	local g=Duel.SelectTarget(tp,c41777.filter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 设置本次连锁的特殊召唤操作信息，对象为所选怪兽，数量为1。
+	-- 登记效果操作信息：预计从墓地特殊召唤所选的1只怪兽
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 	e:SetLabel(0)
 end
--- 效果处理函数：在可行时将选择的墓地怪兽特殊召唤。
+-- 效果处理函数：检查怪兽区空位后，若对象仍与效果关联则从墓地将其特殊召唤到自己场上
 function c41777.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 若主怪兽区没有空位，则无法特殊召唤，直接终止处理。
+	-- 检查自己怪兽区域当前是否已无可用空位，若无则结束处理
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 取得效果发动时选择的对象卡（墓地那只宝石骑士怪兽）。
+	-- 获取当前连锁的第一个对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsRelateToEffect(e) then
-		-- 将对象怪兽以表侧表示特殊召唤到持有者（tp）的场上。
+		-- 将目标「宝石骑士」怪兽以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

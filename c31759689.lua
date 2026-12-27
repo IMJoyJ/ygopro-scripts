@@ -33,74 +33,75 @@ function c31759689.initial_effect(c)
 	e3:SetOperation(c31759689.posop)
 	c:RegisterEffect(e3)
 end
--- ①的取对象筛选：必须是场上表侧表示、可以变成里侧守备表示、且原本攻击力大于0的怪兽。
+-- ①效果目标过滤：筛选表侧表示、可变成里侧表示且原本攻击力大于0的怪兽（注：脚本额外限定GetBaseAttack()>0）
 function c31759689.filter(c)
 	return c:IsFaceup() and c:IsCanTurnSet() and c:GetBaseAttack()>0
 end
--- ①的发动时点处理：从双方场上选择1只满足filter且不是发动者自身的表侧表示怪兽作为效果对象。
+-- ①效果发动检查与对象选择：支持对象转移校验chkc，排除这张卡自身并在双方怪兽区选择1只满足filter条件的怪兽
 function c31759689.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【脚本缺陷/YGO304】对象转移校验chkc时缺少排除自身条件（and chkc~=e:GetHandler()），与卡文“这张卡以外”及同函数chk==0/SelectTarget中排除e:GetHandler()不一致。在暗迁士等转移效果对象的场合，若将对象转移至猎犬自身会误通过校验并导致其把自己变成里侧守备表示（加攻也会被重置）；应补全为 chkc:IsLocation(LOCATION_MZONE) and c31759689.filter(chkc) and chkc~=e:GetHandler()。
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c31759689.filter(chkc) end
-	-- 发动合法性检查：确认场上是否存在满足filter且不是发动者自身的表侧表示怪兽，否则不能发动。
+	-- 发动前检查：确认双方怪兽区存在至少1只除这张卡自身（e:GetHandler()）以外且满足filter条件的怪兽
 	if chk==0 then return Duel.IsExistingTarget(c31759689.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,e:GetHandler()) end
-	-- 向操作者显示选择效果对象的消息提示。
+	-- 向发动玩家tp提示“请选择效果的对象”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)  --"请选择效果的对象"
-	-- 让操作者从双方场上选择1只满足filter且不是发动者的怪兽，并记录为当前连锁的对象。
+	-- 让tp从双方怪兽区选择1只除这张卡自身以外的满足filter条件的怪兽作为效果对象
 	Duel.SelectTarget(tp,c31759689.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,e:GetHandler())
 end
--- ①效果处理：若本卡仍表侧且对象仍关联，先获取对象原本攻击力为本卡附加攻击力上升效果；然后中断处理，最后将对象变为里侧守备表示。
+-- ①效果处理：读取对象怪兽的原本攻击力使自身攻击力永久上升（重置前），那之后把对象怪兽变成里侧守备表示
 function c31759689.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得①效果发动时选择的对象怪兽。
+	-- 获取当前连锁指定的对象怪兽tc
 	local tc=Duel.GetFirstTarget()
 	if tc and c:IsRelateToEffect(e) and c:IsFaceup() then
 		local atk=tc:GetBaseAttack()
-		-- 这张卡的攻击力上升作为对象的怪兽的原本攻击力数值。
+		-- 创建并给这张卡自身注册攻击力上升atk的单一效果（在离场/里侧/效果无效时重置）
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetValue(atk)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE)
 		c:RegisterEffect(e1)
-		-- 中断当前效果处理，使“攻击力上升”和“变成里侧守备表示”不在同一时点处理，以符合“那之后”的先后顺序。
+		-- 中断当前效果处理（那之后），使前后的加攻与改变表示形式视为不同时处理
 		Duel.BreakEffect()
-		-- 将作为对象的怪兽变成里侧守备表示。
+		-- 将对象怪兽tc变成里侧守备表示（POS_FACEDOWN_DEFENSE）
 		Duel.ChangePosition(tc,POS_FACEDOWN_DEFENSE)
 	end
 end
--- 判断两张怪兽是否互为连接状态（一方在另一方的连接区中），用于②的数量计算。
+-- 连接状态过滤条件：判断c的连接区包含ec，或ec的连接区包含c（即两只怪兽处于相互连接状态）
 function c31759689.atkfilter(c,ec)
 	return (c:GetLinkedGroup() and c:GetLinkedGroup():IsContains(ec)) or (ec:GetLinkedGroup() and ec:GetLinkedGroup():IsContains(c))
 end
--- ②的攻击力下降值计算：统计与当前对方怪兽存在连接状态的怪兽数量，乘以-1000作为下降值（返回负数）。
+-- ②效果数值计算函数：统计双方怪兽区中与目标对方怪兽c处于连接状态的怪兽数量并乘以-1000
 function c31759689.val(e,c)
-	-- 统计场上与当前怪兽存在连接状态的怪兽总数量，乘以-1000作为攻击力下降值。
+	-- 返回与怪兽c（排除c自身）处于连接状态的双方场上怪兽数量×(-1000)作为攻击力变化值
 	return Duel.GetMatchingGroupCount(c31759689.atkfilter,0,LOCATION_MZONE,LOCATION_MZONE,c,c)*-1000
 end
--- ③的发动条件：这张卡被战斗或效果破坏并被送去墓地。
+-- ③效果发动条件：这张卡因破坏（REASON_DESTROY）且原因是战斗或效果（REASON_BATTLE+REASON_EFFECT）送去墓地
 function c31759689.poscon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsReason(REASON_DESTROY) and c:IsReason(REASON_BATTLE+REASON_EFFECT)
 end
--- ③的取对象筛选：场上里侧表示且可以改变表示形式的怪兽。
+-- ③效果目标过滤：筛选里侧表示且可以改变表示形式的怪兽
 function c31759689.posfilter(c)
 	return c:IsFacedown() and c:IsCanChangePosition()
 end
--- ③的发动时点处理：从双方场上选择1只里侧表示且可改变表示形式的怪兽作为效果对象。
+-- ③效果对象检查与选择：支持对象转移校验chkc，并在双方怪兽区选择1只里侧表示怪兽为对象
 function c31759689.postg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c31759689.posfilter(chkc) end
-	-- 发动合法性检查：确认场上是否存在满足posfilter的里侧表示怪兽，否则不能发动。
+	-- 发动前检查：确认双方怪兽区存在至少1只满足posfilter条件的里侧表示怪兽
 	if chk==0 then return Duel.IsExistingTarget(c31759689.posfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
-	-- 向操作者显示选择要改变表示形式的怪兽的消息提示。
+	-- 向发动玩家tp提示“请选择要改变表示形式的怪兽”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_POSCHANGE)  --"请选择要改变表示形式的怪兽"
-	-- 让操作者从双方场上选择1只里侧表示且可改变表示形式的怪兽，并记录为当前连锁的对象。
+	-- 让tp从双方怪兽区选择1只里侧表示怪兽作为效果对象
 	Duel.SelectTarget(tp,c31759689.posfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
 end
--- ③效果处理：若对象仍与效果关联且不是表侧守备表示，则将其变成表侧守备表示。
+-- ③效果处理：若对象怪兽仍与效果有联系且当前不是表侧守备表示，则将其变成表侧守备表示
 function c31759689.posop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得③效果发动时选择的对象怪兽。
+	-- 获取当前连锁指定的对象怪兽tc
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and not tc:IsPosition(POS_FACEUP_DEFENSE) then
-		-- 将对象怪兽变成表侧守备表示。
+		-- 将对象怪兽tc变成表侧守备表示（POS_FACEUP_DEFENSE）
 		Duel.ChangePosition(tc,POS_FACEUP_DEFENSE)
 	end
 end

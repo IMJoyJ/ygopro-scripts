@@ -4,7 +4,7 @@
 -- 这个卡名的效果1回合只能使用1次。
 -- ①：把这张卡1个超量素材取除，以自己墓地1只怪兽为对象才能发动。那只怪兽加入手卡。那之后，选1张手卡回到卡组。
 function c1249315.initial_effect(c)
-	-- 为这张卡添加XYZ召唤手续：用任意2只2星怪兽作为超量素材进行XYZ召唤。
+	-- 定义超量召唤手续：使用2只2星怪兽进行叠放超量召唤（2星怪兽×2）
 	aux.AddXyzProcedure(c,nil,2,2)
 	c:EnableReviveLimit()
 	-- 这个卡名的效果1回合只能使用1次。①：把这张卡1个超量素材取除，以自己墓地1只怪兽为对象才能发动。那只怪兽加入手卡。那之后，选1张手卡回到卡组。
@@ -20,41 +20,41 @@ function c1249315.initial_effect(c)
 	e2:SetOperation(c1249315.thop)
 	c:RegisterEffect(e2)
 end
--- 支付代价：发动前检查能否移除这张卡的1个超量素材；可以则把这张卡的1个超量素材移除作为发动代价。
+-- ①效果的代价函数：检查并取除这张卡的1个超量素材
 function c1249315.thcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- 墓地怪兽的筛选函数：对象必须是怪兽且能够加入手卡。
+-- 对象过滤函数：检查墓地卡片是否为怪兽且能加入手卡
 function c1249315.thfilter(c)
 	return c:IsType(TYPE_MONSTER) and c:IsAbleToHand()
 end
--- 发动时的目标选择处理：检查自己墓地是否存在符合条件的怪兽；存在则让玩家选择1只墓地怪兽作为对象，并设定“加入手卡”的操作信息。
+-- ①效果的取对象与发动检查：在自己墓地选择1只符合条件的怪兽作为对象，并登记加入手卡的操作信息
 function c1249315.thtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(tp) and chkc:IsLocation(LOCATION_GRAVE) and c1249315.thfilter(chkc) end
-	-- 发动条件判定：自己墓地是否存在至少1只满足条件的怪兽，若不存在则不能发动。
+	-- 检查自己墓地是否存在至少1只可成为对象且能加入手卡的怪兽
 	if chk==0 then return Duel.IsExistingTarget(c1249315.thfilter,tp,LOCATION_GRAVE,0,1,nil) end
-	-- 给玩家显示“请选择要返回手牌的卡”的选择提示。
+	-- 向己方玩家发送选择提示：“请选择要返回手牌的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)  --"请选择要返回手牌的卡"
-	-- 从自己墓地选择1只满足条件的怪兽作为效果对象。
+	-- 让己方从自己墓地选择1只满足条件的怪兽设为效果对象
 	local g=Duel.SelectTarget(tp,c1249315.thfilter,tp,LOCATION_GRAVE,0,1,1,nil)
-	-- 将本次操作信息登记为“把1张卡加入手卡”，供后续时点或连锁检测使用。
+	-- 设置操作信息：预计将对象怪兽加入手卡
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
 end
--- 效果处理：取回那名对象怪兽；若成功加入手卡，则再选1张手卡洗回卡组。
+-- ①效果的处理函数：将对象怪兽加入手卡，成功进入手卡后再选1张手卡洗回卡组
 function c1249315.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果发动时选择的那只对象怪兽。
+	-- 获取发动时指定的墓地怪兽对象
 	local tc=Duel.GetFirstTarget()
-	-- 确认对象仍与效果关联且已成功加入手卡并处于手牌区域，才继续执行“选1张手卡回卡组”的处理。
+	-- 确认对象卡仍与当前效果有关联，且成功加入己方手卡并当前位于手卡中
 	if tc:IsRelateToEffect(e) and Duel.SendtoHand(tc,nil,REASON_EFFECT)>0 and tc:IsLocation(LOCATION_HAND) then
-		-- 给玩家显示“请选择要返回卡组的卡”的选择提示。
+		-- 向己方玩家发送选择提示：“请选择要返回卡组的卡”
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
-		-- 从自己手牌选择1张卡（用于返回卡组）。
+		-- 从己方所有手卡中让玩家选择1张卡（含刚加入手卡的那只怪兽）
 		local g=Duel.GetFieldGroup(tp,LOCATION_HAND,0):Select(tp,1,1,nil)
 		if g:GetCount()>0 then
-			-- 中断当前效果连锁的处理，使前面的回手牌和此后的回卡组不在同一时点被处理（避免误判同时处理）。
+			-- 中断当前效果处理，使加入手卡与回卡组洗牌视为不同时处理
 			Duel.BreakEffect()
-			-- 将选择的那张手牌洗回持有者卡组（以效果为原因，并触发洗牌）。
+			-- 将所选的1张手卡以效果送回持有者卡组并洗牌；【脚本缺陷/YGO402】回到卡组是①效果的必然处理，但 e2:SetCategory(CATEGORY_TOHAND) 漏写了 CATEGORY_TODECK（且 thtg 中也未设置 CATEGORY_TODECK 的 SetOperationInfo），导致依赖回卡组分类检测的连锁效果可能无法正确识别此效果
 			Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 		end
 	end

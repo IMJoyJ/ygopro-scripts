@@ -4,9 +4,9 @@
 -- ●把基本分支付一半才能发动。双方的魔法与陷阱区域的卡全部破坏。那之后，从手卡·卡组把5只「被封印」怪兽各当作攻击力上升2000的装备魔法卡使用给这张卡装备。这个效果的发动后，直到回合结束时自己不能把这张卡以外的卡的效果发动。
 -- ●这张卡向守备表示怪兽攻击的场合，给与对方为攻击力超过那个守备力的数值的战斗伤害。
 local s,id,o=GetID()
--- 初始化魔神火焰炮的卡牌效果：注册其①效果的发动，作为魔法卡发动时选择场上1只原本卡名包含「艾克佐迪亚」的10星以上表侧表示怪兽，使其获得后续效果。
+-- 初始化卡片效果函数：注册魔法卡发动效果e1，用于为符合条件的怪兽赋予两个效果。
 function s.initial_effect(c)
-	-- ①：原本卡名包含「艾克佐迪亚」的场上1只10星以上的怪兽得到以下效果。
+	-- 对应卡片效果原文：①：原本卡名包含「艾克佐迪亚」的场上1只10星以上的怪兽得到以下效果。注册发动效果e1（注意Category设为ATKCHANGE+DEFCHANGE，因赋予的装备效果可提升攻击力）。
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_ATKCHANGE+CATEGORY_DEFCHANGE)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -15,27 +15,27 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
--- 筛选符合条件的对象：表侧表示且原本卡名包含「艾克佐迪亚」、等级10以上、且未适用过本效果的怪兽。
+-- 定义目标怪兽过滤函数filter：筛选表侧表示、原本字段包含「艾克佐迪亚」（0xde）、等级10以上且尚未通过本卡赋予过效果（无本卡Flag）的怪兽。
 function s.filter(c)
 	return c:IsFaceup() and c:IsOriginalSetCard(0xde) and c:IsLevelAbove(10) and c:GetFlagEffect(id)==0
 end
--- 效果发动前检查：确认双方怪兽区是否存在至少1只满足s.filter筛选条件的怪兽。
+-- 效果发动检查函数target：确认场上存在满足filter条件的怪兽。
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 在发动时（chk==0）返回是否存在可指定的对象，以决定效果能否发动。
+	-- 发动时检查双方场上是否存在至少1只满足filter条件的怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
 end
--- 处理①效果：选择1只符合条件的怪兽，赋予其“破坏魔陷并装备被封印怪兽”的起动效果、贯穿伤害效果，并处理非效果怪兽变更为效果怪兽，最后为该怪兽打上适用标记。
+-- 效果处理函数activate：不取对象选择场上1只符合条件的怪兽，播放提示动画后赋予其起动破坏装备效果e1、贯穿伤害效果e2（若原本不是效果怪兽则追加效果怪兽类型e3），并打上客户端提示Flag。
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 显示选择提示消息，让玩家选择表侧表示的怪兽。
+	-- 向己方玩家发送提示信息「请选择表侧表示的卡」。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 让发动玩家从双方场上选择1只满足s.filter条件的怪兽，并将其指定为当前连锁的对象。
+	-- 从双方场上不取对象选择1只原本卡名包含「艾克佐迪亚」的10星以上表侧怪兽。
 	local g=Duel.SelectMatchingCard(tp,s.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
 	local c=e:GetHandler()
 	local tc=g:GetFirst()
 	if tc then
-		-- 为被选中的怪兽播放选中动画，并将其记录为效果对象。
+		-- 手动播放所选怪兽g被选择的提示动画。
 		Duel.HintSelection(g)
-		-- 把基本分支付一半才能发动。双方的魔法与陷阱区域的卡全部破坏。那之后，从手卡·卡组把5只「被封印」怪兽各当作攻击力上升2000的装备魔法卡使用给这张卡装备。这个效果的发动后，直到回合结束时自己不能把这张卡以外的卡的效果发动。
+		-- 对应卡片效果原文：●把基本分支付一半才能发动。双方的魔法与陷阱区域的卡全部破坏。那之后，从手卡·卡组把5只「被封印」怪兽各当作攻击力上升2000的装备魔法卡使用给这张卡装备。这个效果的发动后，直到回合结束时自己不能把这张卡以外的卡的效果发动。为所选怪兽赋予起动效果e1。
 		local e1=Effect.CreateEffect(tc)
 		e1:SetDescription(aux.Stringid(id,1))  --"破坏场上的魔法·陷阱卡并装备「被封印」怪兽"
 		e1:SetCategory(CATEGORY_DESTROY)
@@ -46,14 +46,14 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetTarget(s.destg)
 		e1:SetOperation(s.desop)
 		tc:RegisterEffect(e1)
-		-- 这张卡向守备表示怪兽攻击的场合，给与对方为攻击力超过那个守备力的数值的战斗伤害。
+		-- 对应卡片效果原文：●这张卡向守备表示怪兽攻击的场合，给与对方为攻击力超过那个守备力的数值的战斗伤害。为所选怪兽赋予贯穿伤害效果e2。
 		local e2=Effect.CreateEffect(tc)
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_PIERCE)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e2)
 		if not tc:IsType(TYPE_EFFECT) then
-			-- “得到以下效果”（若对象原有类型不是效果怪兽，则为其添加效果怪兽类型以便获得上述效果）。
+			-- 若所选怪兽原本不是效果怪兽，则为其赋予效果怪兽类型（TYPE_EFFECT）以符合获得效果的规则表现。
 			local e3=Effect.CreateEffect(c)
 			e3:SetType(EFFECT_TYPE_SINGLE)
 			e3:SetCode(EFFECT_ADD_TYPE)
@@ -64,53 +64,53 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD,EFFECT_FLAG_CLIENT_HINT,1,0,aux.Stringid(id,0))  --"「魔神火焰炮」效果适用中"
 	end
 end
--- 自肃判定函数：若效果发动者的field id不等于被赋予效果的这张卡的field id，则禁止发动，用于实现“不能把这张卡以外的卡的效果发动”。
+-- 定义发动限制判定函数aclimit：禁止己方玩家发动FieldID不等于本怪兽（e:GetLabel()）的卡片效果。
 function s.aclimit(e,re,tp)
 	local c=re:GetHandler()
 	return e:GetLabel()~=c:GetFieldID()
 end
--- 该起动效果的发动代价：支付当前基本分的一半。
+-- 被赋予的起动效果的发动代价函数descost：将己方当前基本分支付一半（向下取整）。
 function s.descost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 实际支付基本分一半（向下取整）的LP。
+	-- 计算当前LP的一半（math.floor取整）并让己方玩家作为代价支付。
 	Duel.PayLPCost(tp,math.floor(Duel.GetLP(tp)/2))
 end
--- 筛选位于魔法与陷阱区域（五个魔陷格，不包括场地区）的卡，用于确定“双方的魔法与陷阱区域的卡”。
+-- 定义魔陷区破坏过滤函数desfilter：筛选Sequence<5的卡片（即双方主魔法与陷阱区域0-4的卡，不含场地区域）。
 function s.desfilter(c)
 	return c:GetSequence()<5
 end
--- 筛选可装备的「被封印」怪兽：属于被封印系列、是怪兽卡、魔陷区不存在同名卡且不是禁止卡。
+-- 定义装备怪兽过滤函数eqfilter：筛选可合法放置于己方魔陷区且未受禁止效果影响的「被封印」（0x40）怪兽。
 function s.eqfilter(c,tp)
 	return c:IsSetCard(0x40) and c:IsType(TYPE_MONSTER) and c:CheckUniqueOnField(tp,LOCATION_SZONE) and not c:IsForbidden()
 end
--- 起动效果发动条件：场上魔法与陷阱区域存在可破坏的卡，且手卡·卡组中有至少5只符合条件的「被封印」怪兽。
+-- 被赋予的起动效果的发动检查函数destg：检查双方魔陷区存在至少1张可破坏卡，且己方手卡·卡组存在至少5只可当作装备卡使用的「被封印」怪兽，并登记破坏操作信息。
 function s.destg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 检查场上魔法与陷阱区域是否存在至少1张卡。
+	-- 检查双方主魔法与陷阱区域是否存在至少1张卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(s.desfilter,tp,LOCATION_SZONE,LOCATION_SZONE,1,nil)
-		-- 检查手卡·卡组中是否存在至少5只符合条件的「被封印」怪兽。
+		-- 检查己方手卡·卡组是否存在至少5只满足eqfilter条件的「被封印」怪兽。
 		and Duel.IsExistingMatchingCard(s.eqfilter,tp,LOCATION_DECK+LOCATION_HAND,0,5,nil,tp) end
-	-- 取得双方魔法与陷阱区域中所有要破坏的卡。
+	-- 获取双方主魔法与陷阱区域所有卡片组sg。
 	local sg=Duel.GetMatchingGroup(s.desfilter,tp,LOCATION_SZONE,LOCATION_SZONE,nil)
-	-- 向系统登记本次破坏操作的对象组及数量，供相关效果检测。
+	-- 登记本次破坏效果的操作信息：预计破坏双方主魔陷区的全部卡片sg。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,sg,sg:GetCount(),0,0)
 end
--- 执行①的起动效果：破坏双方魔法与陷阱区域全部卡；若破坏成功且己方魔陷区已无剩余，则从手卡·卡组选择5只「被封印」怪兽装备给对象（每只攻击力+2000并设置装备限制）；最后为对象施加自肃效果。
+-- 被赋予的起动效果的处理函数desop：破坏双方主魔陷区的全部卡；若成功破坏且己方主魔陷区已空，则从手卡·卡组选5只「被封印」怪兽装备给自身并各自加攻2000，最后施加本回合不能发动其他卡效果的誓约限制。【缺陷/YGO376】第83行循环调用Duel.Equip未启用is_step=true且循环后未调Duel.EquipComplete()。
 function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得双方魔法与陷阱区域中所有要破坏的卡。
+	-- 获取处理时双方主魔法与陷阱区域的全部卡片组sg。
 	local sg=Duel.GetMatchingGroup(s.desfilter,tp,LOCATION_SZONE,LOCATION_SZONE,nil)
-	-- 实际破坏双方魔法与陷阱区域的所有卡，并确认至少破坏1张且己方魔陷区已无残留，才继续后续装备处理。
+	-- 破坏双方主魔陷区全部卡，且确认实际破坏数量非0并且己方主魔陷区（0-4）现已全部空出。
 	if Duel.Destroy(sg,REASON_EFFECT)~=0 and Duel.GetMatchingGroupCount(s.desfilter,tp,LOCATION_SZONE,0,nil)==0 then
-		-- 从手卡·卡组选择5只符合条件的「被封印」怪兽，准备作为装备卡。
+		-- 从己方手卡·卡组选择正好5只满足eqfilter条件的「被封印」怪兽。
 		local g=Duel.SelectMatchingCard(tp,s.eqfilter,tp,LOCATION_DECK+LOCATION_HAND,0,5,5,nil,tp)
-		-- 若成功选择了装备用怪兽，则中断当前效果处理，使后续装备动作与破坏处理分开，避免时点问题。
+		-- 若已选出要装备的怪兽，则调用Duel.BreakEffect()表示「那之后」的不同时处理。
 		if g:GetCount()>0 then Duel.BreakEffect() end
-		-- 遍历选出的「被封印」怪兽，逐一尝试装备。
+		-- 遍历所选的5只「被封印」怪兽，逐一当作装备魔法卡装备给本怪兽c。
 		for tc in aux.Next(g) do
-			-- 尝试将当前「被封印」怪兽以攻击力上升2000的装备魔法卡形式装备到对象怪兽上。
+			-- 【缺陷/YGO376】在循环中批量调用Duel.Equip(tp,tc,c)未启用分步模式（第5参数is_step=true），循环结束后也未调用Duel.EquipComplete()；每次循环都会单独触发一次装备完成与状态刷新，而非同一次批量装备处理。应改为Duel.Equip(tp,tc,c,true,true)并在循环后补充Duel.EquipComplete()。
 			if Duel.Equip(tp,tc,c) then
-				-- “各当作攻击力上升2000的装备魔法卡使用给这张卡装备”（装备限制：只能装备给对象怪兽）。
+				-- 对应卡片效果原文：各当作攻击力上升2000的装备魔法卡使用给这张卡装备。为每只装备的「被封印」怪兽注册仅能装备在本怪兽c上的装备限制效果EFFECT_EQUIP_LIMIT。
 				local e1=Effect.CreateEffect(c)
 				e1:SetType(EFFECT_TYPE_SINGLE)
 				e1:SetProperty(EFFECT_FLAG_OWNER_RELATE)
@@ -119,7 +119,7 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 				e1:SetLabelObject(c)
 				e1:SetValue(s.eqlimit)
 				tc:RegisterEffect(e1)
-				-- “攻击力上升2000”。
+				-- 对应卡片效果原文：各当作攻击力上升2000的装备魔法卡使用给这张卡装备。为每只装备的「被封印」怪兽注册使装备怪兽攻击力上升2000的装备效果。
 				local e2=Effect.CreateEffect(c)
 				e2:SetType(EFFECT_TYPE_EQUIP)
 				e2:SetCode(EFFECT_UPDATE_ATTACK)
@@ -129,7 +129,7 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 			end
 		end
 	end
-	-- “这个效果的发动后，直到回合结束时自己不能把这张卡以外的卡的效果发动。”（同时定义装备限制函数s.eqlimit。）
+	-- 对应卡片效果原文：这个效果的发动后，直到回合结束时自己不能把这张卡以外的卡的效果发动。注册持续到回合结束时的玩家目标发动限制效果e3。
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_FIELD)
 	e3:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
@@ -138,10 +138,10 @@ function s.desop(e,tp,eg,ep,ev,re,r,rp)
 	e3:SetLabel(c:GetFieldID())
 	e3:SetValue(s.aclimit)
 	e3:SetReset(RESET_PHASE+PHASE_END)
-	-- 将自肃效果注册为影响己方玩家的领域效果，持续到回合结束。
+	-- 向己方玩家注册该发动限制效果e3。
 	Duel.RegisterEffect(e3,tp)
 end
--- 装备限制判定：仅允许这张被赋予效果的怪兽作为这些「被封印」装备卡的装备对象。
+-- 定义装备限制判定函数eqlimit：仅允许装备在LabelObject记录的怪兽c上。
 function s.eqlimit(e,c)
 	return c==e:GetLabelObject()
 end

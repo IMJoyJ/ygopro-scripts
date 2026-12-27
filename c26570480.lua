@@ -25,25 +25,25 @@ function c26570480.initial_effect(c)
 	e2:SetOperation(c26570480.posop)
 	c:RegisterEffect(e2)
 end
--- 判断是否满足“这张卡被对方破坏送去墓地”的触发条件：该卡因破坏被送去墓地，破坏者是对方玩家，且该卡被破坏前的控制者是自己。
+-- ①效果的发动条件：检查这张卡是因破坏送去墓地、破坏玩家是对方且破坏前的控制者是自己。
 function c26570480.retcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsReason(REASON_DESTROY) and e:GetHandler():GetReasonPlayer()==1-tp
 		and e:GetHandler():IsPreviousControler(tp)
 end
--- 效果发动时点处理：本效果无需额外选择对象，直接允许发动；并向系统登记将自身回到卡组的操作信息。
+-- ①效果的处理前准备：必发效果始终返回 true，并设置将自身返回卡组的操作信息。
 function c26570480.rettg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：宣告本效果处理时将这张卡返回卡组（CATEGORY_TODECK），数量为1。
+	-- 设置操作信息：预计将这张卡返回卡组(CATEGORY_TODECK)。
 	Duel.SetOperationInfo(0,CATEGORY_TODECK,e:GetHandler(),1,0,0)
 end
--- 效果处理：若这张卡仍与当前效果关联，则将其返回持有者卡组并洗牌。
+-- ①效果的处理函数：若这张卡仍与效果有关联，则将其洗回卡组。
 function c26570480.retop(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetHandler():IsRelateToEffect(e) then
-		-- 将这张卡送去持有者卡组，并洗牌（SEQ_DECKSHUFFLE）。
+		-- 将这张卡以洗牌方式返回卡组(SEQ_DECKSHUFFLE)。
 		Duel.SendtoDeck(e:GetHandler(),nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	end
 end
--- 过滤函数：用于判断表示形式变更事件中是否存在自己场上的名字带有「魔偶甜点」的怪兽发生了攻击表示与守备表示之间的变更；若变更者正是本卡，则仅限表侧攻击/表侧守备的互相转换。
+-- ②效果的触发卡筛选函数：检查变更表示形式的自己场上「魔偶甜点」怪兽；若为这张卡自身，则要求是在表侧攻击与表侧守备之间变更，若为其他怪兽则接受从里侧守备反转到表侧攻击。
 function c26570480.cfilter(c,tp,ec)
 	local np=c:GetPosition()
 	local pp=c:GetPreviousPosition()
@@ -55,48 +55,49 @@ function c26570480.cfilter(c,tp,ec)
 			and c:IsControler(tp) and c:IsSetCard(0x71)
 	end
 end
--- 触发条件：本次表示形式变更事件中，存在至少1只自己场上名字带有「魔偶甜点」的怪兽发生了满足条件的表示形式变更。
+-- ②效果的发动条件：检查事件卡片组(eg)中是否存在至少1只满足 cfilter 条件的自己「魔偶甜点」怪兽。
 function c26570480.poscon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(c26570480.cfilter,1,nil,tp,e:GetHandler())
 end
--- 对象筛选条件：该怪兽不是表侧守备表示，且能够变更表示形式。
+-- ②效果的对象筛选函数：筛选场上不处于表侧守备表示且可以改变表示形式的怪兽。
 function c26570480.filter(c)
 	return not c:IsPosition(POS_FACEUP_DEFENSE) and c:IsCanChangePosition()
 end
--- 效果发动与选对象处理：先确认存在合法目标，再提示玩家选择，并将选择的1只怪兽设为效果对象。
+-- ②效果的对象检查与选择函数：确认并让玩家选择场上1只可变为表侧守备表示的怪兽作为对象。
 function c26570480.postg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and c26570480.filter(chkc) end
-	-- 检查场上是否存在至少1只满足筛选条件且能成为此效果对象的怪兽。
+	-- 检查双方怪兽区是否存在至少1只满足 filter 条件的对象怪兽。
 	if chk==0 then return Duel.IsExistingTarget(c26570480.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) end
-	-- 向玩家显示“请选择要改变表示形式的怪兽”的提示信息。
+	-- 向自己发送提示信息，要求选择要改变表示形式的怪兽。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_POSCHANGE)  --"请选择要改变表示形式的怪兽"
-	-- 让玩家从双方主要怪兽区选择1只符合条件的怪兽作为此效果的对象（取对象）。
+	-- 让玩家从双方怪兽区选择1只满足条件的怪兽并设为连锁对象。
 	Duel.SelectTarget(tp,c26570480.filter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil)
 end
--- 效果处理：将对象怪兽变为表侧守备表示；若该怪兽不是名字带有「魔偶甜点」的怪兽，则使其不能攻击、效果无效化。
+-- ②效果的处理函数：将对象怪兽变为表侧守备表示；若其不是「魔偶甜点」怪兽，则追加不能攻击及效果无效化的状态。
 function c26570480.posop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 取得此效果选择的对象怪兽。
+	-- 获取②效果发动时所选的对象怪兽。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and not tc:IsPosition(POS_FACEUP_DEFENSE) then
-		-- 将对象怪兽的表示形式变为表侧守备表示。
+		-- 将对象怪兽的表示形式变更为表侧守备表示(POS_FACEUP_DEFENSE)。
 		Duel.ChangePosition(tc,POS_FACEUP_DEFENSE)
 		if not tc:IsSetCard(0x71) then
-			-- 那只怪兽不能攻击。
+			-- 那只怪兽不能攻击，
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_CANNOT_ATTACK)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 			tc:RegisterEffect(e1)
-			-- 效果无效化。
+			-- 效果无效化（针对怪兽自身的永续效果无效，EFFECT_DISABLE）。
 			local e2=Effect.CreateEffect(c)
 			e2:SetType(EFFECT_TYPE_SINGLE)
 			e2:SetCode(EFFECT_DISABLE)
 			e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 			tc:RegisterEffect(e2)
-			-- 效果无效化。
+			-- 效果无效化（针对怪兽发动的连锁效果无效，EFFECT_DISABLE_EFFECT）。
 			local e3=Effect.CreateEffect(c)
 			e3:SetType(EFFECT_TYPE_SINGLE)
+			-- [真实缺陷/YGO307] e3(EFFECT_DISABLE_EFFECT) 缺少 e3:SetValue(RESET_TURN_SET)。虽然 e3 自身已设 RESETS_STANDARD(含 RESET_TURN_SET)，但 ocgcore(processor.cpp) 在怪兽发动效果时创建的 EFFECT_DISABLE_CHAIN 会直接用 deffect->get_value() 作为重置标志；缺少 SetValue(RESET_TURN_SET) 会导致该怪兽发动效果后、处理前若被变为里侧表示，其连锁效果仍被错误无效化。正确写法应补上 e3:SetValue(RESET_TURN_SET)。
 			e3:SetCode(EFFECT_DISABLE_EFFECT)
 			e3:SetReset(RESET_EVENT+RESETS_STANDARD)
 			tc:RegisterEffect(e3)

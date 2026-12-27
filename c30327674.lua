@@ -4,7 +4,7 @@
 -- ①：把这张卡解放才能发动。在自己场上把2只「黑兽衍生物」（恶魔族·暗·2星·攻1000/守500）特殊召唤。
 -- ②：这张卡从手卡·墓地除外的场合才能发动。在自己场上把2只「白兽衍生物」（天使族·调整·光·2星·攻500/守1000）特殊召唤。
 local s,id,o=GetID()
--- 初始化函数：创建并注册①起动效果（解放自身特殊召唤2只黑兽衍生物）和②诱发效果（从手卡·墓地除外时特殊召唤2只白兽衍生物），并添加本回合特殊召唤自肃用的活动计数器。
+-- 初始化卡片效果：注册①②效果（共用同名卡1回合1次限制），并注册自定义活动计数器用于校验本回合是否从额外卡组特殊召唤过非光·暗属性同调怪兽。
 function s.initial_effect(c)
 	-- ①：把这张卡解放才能发动。在自己场上把2只「黑兽衍生物」（恶魔族·暗·2星·攻1000/守500）特殊召唤。
 	local e1=Effect.CreateEffect(c)
@@ -29,24 +29,24 @@ function s.initial_effect(c)
 	e2:SetTarget(s.sptg2)
 	e2:SetOperation(s.spop2)
 	c:RegisterEffect(e2)
-	-- 为特殊召唤操作添加自定义活动计数器，用于限制发动的回合内不能进行“从额外卡组特殊召唤非光/暗属性同调怪兽”。
+	-- 注册自定义特殊召唤活动计数器（以卡号 id 标识），按 s.counterfilter 记录本回合违规的额外卡组特殊召唤操作。【静态诊断 YGO346 / Info（防御性提示，常规实战无碍）】s.counterfilter 中判断 TYPE_SYNCHRO 与光·暗属性时未显式校验 c:IsFaceup()；按 OCG 裁定里侧特召的怪兽不具备公开种类/属性，但常规规则下额外卡组的同调怪兽几乎总是表侧特殊召唤，因此实战基本不受影响，若补充 c:IsFaceup() 会更严谨。
 	Duel.AddCustomActivityCounter(id,ACTIVITY_SPSUMMON,s.counterfilter)
 end
--- 定义计数器过滤函数：若怪兽不是从额外卡组特殊召唤，或者是从额外卡组的「光/暗属性同调怪兽」，则允许（不计数）；否则返回false，使计数器累积违规特殊召唤。
+-- 定义活动计数器过滤函数：允许非额外卡组来源的特殊召唤，或从额外卡组特殊召唤的光·暗属性同调怪兽；返回 false 的特召会使计数器加1。
 function s.counterfilter(c)
 	return not c:IsSummonLocation(LOCATION_EXTRA)
 		or (c:IsType(TYPE_SYNCHRO) and c:IsAttribute(ATTRIBUTE_LIGHT+ATTRIBUTE_DARK))
 end
--- ①效果的代价检查：这张卡可以解放、解放后我方怪兽区至少还有2个可用区域，且本回合尚未进行过被自肃限制的特殊召唤。
+-- 定义①效果的代价函数：检查这张卡能否解放、解放后是否有至少2个怪兽区空位，且本回合未违规从额外卡组特召。
 function s.spcost1(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 代价检查阶段：确认这张卡可以解放，且解放后我方怪兽区至少还有2个空格，用于放置2只衍生物。
+	-- 确认这张卡可以被解放，且解放这张卡后自己怪兽区域至少有2个空位（Duel.GetMZoneCount(tp,c)>1）。
 	if chk==0 then return c:IsReleasable() and Duel.GetMZoneCount(tp,c)>1
-		-- 同时确认本回合自定义活动计数为0，即尚未进行过“非光/暗同调怪兽的额外特殊召唤”，满足发动自肃。
+		-- 确认本回合自定义计数器为0（即未从额外卡组特殊召唤过光·暗属性同调以外的怪兽）。
 		and Duel.GetCustomActivityCount(id,tp,ACTIVITY_SPSUMMON)==0 end
-	-- 将此卡解放作为发动①效果的代价。
+	-- 将这张卡作为代价解放（REASON_COST）。
 	Duel.Release(c,REASON_COST)
-	-- 这个卡名的①②的效果1回合只能有1次使用其中任意1个，发动的回合，自己不是光·暗属性的同调怪兽不能从额外卡组特殊召唤。①：把这张卡解放才能发动。在自己场上把2只「黑兽衍生物」（恶魔族·暗·2星·攻1000/守500）特殊召唤。
+	-- 发动的回合，自己不是光·暗属性的同调怪兽不能从额外卡组特殊召唤。（注册①效果的誓约限制）
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
@@ -54,53 +54,53 @@ function s.spcost1(e,tp,eg,ep,ev,re,r,rp,chk)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	e1:SetTargetRange(1,0)
 	e1:SetTarget(s.splimit)
-	-- 将创建的“不能从额外卡组特殊召唤非光/暗属性同调怪兽”的誓约效果注册给当前玩家，在回合结束前适用。
+	-- 向玩家 tp 注册持续到回合结束时的誓约效果，限制从额外卡组只能特殊召唤光·暗属性的同调怪兽。
 	Duel.RegisterEffect(e1,tp)
 end
--- 定义自肃过滤条件：若特殊召唤的怪兽来自额外卡组，且不是光/暗属性同调怪兽，则禁止特殊召唤。
+-- 定义特殊召唤限制函数：禁止从额外卡组特殊召唤不属于“光或暗属性同调怪兽”的怪兽。
 function s.splimit(e,c)
 	return c:IsLocation(LOCATION_EXTRA)
 		and not (c:IsType(TYPE_SYNCHRO) and c:IsAttribute(ATTRIBUTE_LIGHT+ATTRIBUTE_DARK))
 end
--- ①效果的发动条件检测：确认当前不受「青眼精灵龙」的“不能同时特殊召唤2只以上怪兽”效果影响，且玩家可以特殊召唤2只黑兽衍生物。
+-- 定义①效果的发动处理（Target）函数：检测青眼精灵龙的封锁效果及是否能特殊召唤黑兽衍生物，并登记操作信息。
 function s.sptg1(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if chk==0 then return not Duel.IsPlayerAffectedByEffect(tp,59822133)
-		-- 额外确认玩家可以特殊召唤满足指定参数（恶魔族·暗·2星·攻1000/守500）的黑兽衍生物。
+		-- 确认玩家可以特殊召唤「黑兽衍生物」（恶魔族·暗·2星·攻1000/守500）。
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,id+o,0,TYPES_TOKEN_MONSTER,1000,500,2,RACE_FIEND,ATTRIBUTE_DARK) end
-	-- 设置操作信息：本次效果将涉及2只衍生物的生成，类别为TOKEN。
+	-- 登记当前连锁的衍生物生成操作信息：预计生成2只衍生物（CATEGORY_TOKEN）。
 	Duel.SetOperationInfo(0,CATEGORY_TOKEN,nil,2,0,0)
-	-- 设置操作信息：本次效果将特殊召唤2只怪兽，类别为SPECIAL_SUMMON。
+	-- 登记当前连锁的特殊召唤操作信息：预计特殊召唤2只怪兽（CATEGORY_SPECIAL_SUMMON）。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,2,0,0)
 end
--- ①效果处理：若仍不受「青眼精灵龙」影响、场上空位足够且可特招黑兽衍生物，则生成2只黑兽衍生物并特殊召唤。
+-- 定义①效果的效果处理（Operation）函数：在未受青眼精灵龙封锁且有2个以上空位并满足特召条件时，在自己场上同时特殊召唤2只「黑兽衍生物」。
 function s.spop1(e,tp,eg,ep,ev,re,r,rp)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if not Duel.IsPlayerAffectedByEffect(tp,59822133)
-		-- 确认我方怪兽区至少还有2个可用空位。
+		-- 效果处理时再次确认自己怪兽区域至少有2个空位。
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>1
-		-- 确认玩家可以特殊召唤黑兽衍生物，满足条件后进入生成步骤。
+		-- 效果处理时再次确认玩家可以特殊召唤「黑兽衍生物」。
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,id+o,0,TYPES_TOKEN_MONSTER,1000,500,2,RACE_FIEND,ATTRIBUTE_DARK) then
 		for i=1,2 do
-			-- 创建1只黑兽衍生物（卡号id+o，对应黑兽衍生物）。
+			-- 创建1只「黑兽衍生物」（卡号 id+o）。
 			local token=Duel.CreateToken(tp,id+o)
-			-- 将黑兽衍生物以表侧表示加入连续特殊召唤处理步骤。
+			-- 将创建的衍生物以表侧表示进行分步特殊召唤（SpecialSummonStep）。
 			Duel.SpecialSummonStep(token,0,tp,tp,false,false,POS_FACEUP)
 		end
-		-- 结束连续特殊召唤处理，实际完成所有衍生物的特殊召唤。
+		-- 结束分步特殊召唤并统一触发相关召唤时点（SpecialSummonComplete）。
 		Duel.SpecialSummonComplete()
 	end
 end
--- ②效果的触发条件：这张卡从手卡或墓地除外时才能发动，判定其除外前所在位置为手卡或墓地。
+-- 定义②效果的发动条件函数：仅当这张卡是从手卡或墓地被除外时满足触发条件。
 function s.spcon2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousLocation(LOCATION_HAND+LOCATION_GRAVE)
 end
--- ②效果的代价函数：确认本回合尚未进行过被自肃限制的特殊召唤，并注册“不能从额外卡组特殊召唤非光/暗同调怪兽”的誓约效果。
+-- 定义②效果的代价函数：检查本回合未违规从额外卡组特召，并注册持续到回合结束时的誓约特殊召唤限制。
 function s.spcost2(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价检查阶段：确认本回合自定义活动计数为0，即尚未进行过违规的额外卡组特殊召唤。
+	-- 确认本回合自定义计数器为0（即未从额外卡组特殊召唤过光·暗属性同调以外的怪兽）。
 	if chk==0 then return Duel.GetCustomActivityCount(id,tp,ACTIVITY_SPSUMMON)==0 end
-	-- ②：这张卡从手卡·墓地除外的场合才能发动。在自己场上把2只「白兽衍生物」（天使族·调整·光·2星·攻500/守1000）特殊召唤。
+	-- 发动的回合，自己不是光·暗属性的同调怪兽不能从额外卡组特殊召唤。（注册②效果的誓约限制）
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
@@ -108,37 +108,37 @@ function s.spcost2(e,tp,eg,ep,ev,re,r,rp,chk)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	e1:SetTargetRange(1,0)
 	e1:SetTarget(s.splimit)
-	-- 将自肃效果注册给当前玩家，使该限制在回合结束前生效。
+	-- 向玩家 tp 注册持续到回合结束时的誓约效果，限制从额外卡组只能特殊召唤光·暗属性的同调怪兽。
 	Duel.RegisterEffect(e1,tp)
 end
--- ②效果的发动条件检测：不受「青眼精灵龙」影响、我方怪兽区至少2个空位、且可以特殊召唤白兽衍生物。
+-- 定义②效果的发动处理（Target）函数：检测青眼精灵龙封锁、至少2个怪兽区空位以及是否能特殊召唤白兽衍生物，并登记操作信息。
 function s.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if chk==0 then return not Duel.IsPlayerAffectedByEffect(tp,59822133)
-		-- 确认我方怪兽区至少还有2个可用空位。
+		-- 确认自己怪兽区域至少有2个空位。
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>1
-		-- 确认玩家可以特殊召唤白兽衍生物（天使族·调整·光·2星·攻500/守1000）。
+		-- 确认玩家可以特殊召唤「白兽衍生物」（天使族·调整·光·2星·攻500/守1000）。
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,id+o*2,0,TYPES_TOKEN_MONSTER+TYPE_TUNER,500,1000,2,RACE_FAIRY,ATTRIBUTE_LIGHT) end
-	-- 设置操作信息：本次效果将生成2只衍生物，类别为TOKEN。
+	-- 登记当前连锁的衍生物生成操作信息：预计生成2只衍生物（CATEGORY_TOKEN）。
 	Duel.SetOperationInfo(0,CATEGORY_TOKEN,nil,2,0,0)
-	-- 设置操作信息：本次效果将特殊召唤2只怪兽，类别为SPECIAL_SUMMON。
+	-- 登记当前连锁的特殊召唤操作信息：预计特殊召唤2只怪兽（CATEGORY_SPECIAL_SUMMON）。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,2,0,0)
 end
--- ②效果处理：若条件仍满足，则生成2只白兽衍生物并特殊召唤。
+-- 定义②效果的效果处理（Operation）函数：在未受青眼精灵龙封锁且有2个以上空位并满足特召条件时，在自己场上同时特殊召唤2只「白兽衍生物」。
 function s.spop2(e,tp,eg,ep,ev,re,r,rp)
 	-- 检测【青眼精灵龙】(59822133)的怪兽效果是否生效中。禁止双方同时特殊召唤2只以上怪兽
 	if not Duel.IsPlayerAffectedByEffect(tp,59822133)
-		-- 确认我方怪兽区至少还有2个可用空位。
+		-- 效果处理时再次确认自己怪兽区域至少有2个空位。
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>1
-		-- 确认玩家可以特殊召唤白兽衍生物，满足条件后进入生成步骤。
+		-- 效果处理时再次确认玩家可以特殊召唤「白兽衍生物」。
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,id+o*2,0,TYPES_TOKEN_MONSTER+TYPE_TUNER,500,1000,2,RACE_FAIRY,ATTRIBUTE_LIGHT) then
 		for i=1,2 do
-			-- 创建1只白兽衍生物（卡号id+o*2，对应白兽衍生物）。
+			-- 创建1只「白兽衍生物」（卡号 id+o*2）。
 			local token=Duel.CreateToken(tp,id+o*2)
-			-- 将白兽衍生物以表侧表示加入连续特殊召唤处理步骤。
+			-- 将创建的衍生物以表侧表示进行分步特殊召唤（SpecialSummonStep）。
 			Duel.SpecialSummonStep(token,0,tp,tp,false,false,POS_FACEUP)
 		end
-		-- 结束连续特殊召唤处理，实际完成所有衍生物的特殊召唤。
+		-- 结束分步特殊召唤并统一触发相关召唤时点（SpecialSummonComplete）。
 		Duel.SpecialSummonComplete()
 	end
 end

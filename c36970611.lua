@@ -29,80 +29,80 @@ function c36970611.initial_effect(c)
 	e3:SetType(EFFECT_TYPE_QUICK_O)
 	e3:SetRange(LOCATION_GRAVE)
 	e3:SetCode(EVENT_FREE_CHAIN)
-	-- 设置效果②的发动条件：这张卡送去墓地的回合不能发动。
+	-- 设置发动条件：这张卡送去墓地的回合不能发动（调用aux.exccon检查回合计数）。
 	e3:SetCondition(aux.exccon)
-	-- 设置效果②的发动代价：把墓地的这张卡除外。
+	-- 设置发动代价：将墓地的本卡自身作为cost表侧表示除外（调用aux.bfgcost）。
 	e3:SetCost(aux.bfgcost)
 	e3:SetTarget(c36970611.thtg)
 	e3:SetOperation(c36970611.thop)
 	c:RegisterEffect(e3)
 end
--- 定义对象过滤函数：判定场上1张卡能否作为效果①的对象，要求该卡可以被里侧除外，且不是需要排除的指定卡（如发动中的本卡）。
+-- 对象筛选条件：可以被玩家tp以里侧表示除外且不等于xc（刚翻开发动时的本卡自身）的卡。
 function c36970611.tgfilter(c,tp,xc)
 	return c:IsAbleToRemove(tp,POS_FACEDOWN) and c~=xc
 end
--- 定义代价过滤函数：判定手牌或自己场上表侧表示的1只「PSY骨架」怪兽能否作为代价除外，且场上存在能够成为效果对象的卡。
+-- 代价筛选条件：手卡或场上表侧表示的「PSY骨架」（0xc1）怪兽、可作为cost除外，且除外该卡后场上仍存在至少1张可被里侧除外的其他卡作为对象。
 function c36970611.cfilter(c,tp,xc)
 	return c:IsSetCard(0xc1) and c:IsType(TYPE_MONSTER) and (c:IsLocation(LOCATION_HAND) or c:IsFaceup()) and c:IsAbleToRemoveAsCost()
-		-- 追加判定：还必须在场上存在满足tgfilter条件的卡，作为效果①的取对象目标。
+		-- 在检验cost候选卡时联动检查：排除该候选卡c及xc后，双方场上是否仍至少有1张可被选为对象并里侧除外的卡。
 		and Duel.IsExistingTarget(c36970611.tgfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,c,tp,xc)
 end
--- 效果①的代价处理：从手牌及自己场上的表侧表示怪兽中选择1只「PSY骨架」怪兽除外，作为发动代价。
+-- e2的代价函数：若本卡刚发动尚未就绪则标记排除自身，确认存在满足c36970611.cfilter的cost怪兽，选择1只并表侧表示除外作为代价。
 function c36970611.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local xc=nil
 	if not e:GetHandler():IsStatus(STATUS_EFFECT_ENABLED) then xc=e:GetHandler() end
-	-- 代价合法性检查：确认当前存在符合条件的「PSY骨架」怪兽可作为代价，且场上存在可选择的除外对象。
+	-- 发动前提校验：检查自己手卡及怪兽区是否存在满足c36970611.cfilter的「PSY骨架」怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(c36970611.cfilter,tp,LOCATION_HAND+LOCATION_MZONE,0,1,nil,tp,xc) end
-	-- 弹出选择提示，让玩家选择要作为代价除外的「PSY骨架」怪兽。
+	-- 向发动玩家发送选择提示：“请选择要除外的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从手牌和自己场上的表侧表示怪兽中选择1只符合条件的「PSY骨架」怪兽。
+	-- 从自己手卡或怪兽区选择1只满足c36970611.cfilter的「PSY骨架」怪兽。
 	local cg=Duel.SelectMatchingCard(tp,c36970611.cfilter,tp,LOCATION_HAND+LOCATION_MZONE,0,1,1,nil,tp,xc)
-	-- 将选择的怪兽表侧表示除外，作为效果①的发动代价。
+	-- 将选中的「PSY骨架」怪兽以表侧表示除外作为发动代价（REASON_COST）。
 	Duel.Remove(cg,POS_FACEUP,REASON_COST)
 end
--- 效果①的发动时选择对象：以场上1张卡为对象，并设定将其里侧除外。
+-- e2的目标函数：校验转对象合法性（对象需在场且可里侧除外），选定场上1张卡为对象并登记除外操作信息。
 function c36970611.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsOnField() and chkc:IsAbleToRemove(tp,POS_FACEDOWN) end
 	if chk==0 then return true end
 	local xg=nil
 	if not e:GetHandler():IsStatus(STATUS_EFFECT_ENABLED) then xg=e:GetHandler() end
-	-- 弹出选择提示，让玩家选择要里侧除外的场上卡片。
+	-- 向发动玩家发送选择提示：“请选择要除外的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从场上选择1张可以被除外的卡作为效果对象，并登记为连锁对象。
+	-- 从双方场上（若本卡刚发动尚未就绪则排除本卡自身）选择1张可以里侧表示除外的卡作为对象。
 	local g=Duel.SelectTarget(tp,Card.IsAbleToRemove,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,xg,tp,POS_FACEDOWN)
-	-- 设定操作信息：本次连锁将除外1张卡，供后续效果检测使用。
+	-- 登记当前连锁的除外操作信息：确定要除外的目标为卡片组g中的1张卡。
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,0,0)
 end
--- 效果①处理时：取得对象卡，若其仍与本次效果关联，则将其里侧表示除外。
+-- e2的处理函数：取得对象卡，若仍与本效果有联系，则将其里侧表示除外。
 function c36970611.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得效果①选择的对象卡。
+	-- 获取当前连锁指定的第1张对象卡。
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 将对象卡里侧表示除外（效果处理）。
+		-- 【真实缺陷/YGO402】以效果（REASON_EFFECT）将对象卡里侧表示除外，但发动型效果 e2 注册时遗漏了 e2:SetCategory(CATEGORY_REMOVE)（仅在 target 中调用了 SetOperationInfo(0,CATEGORY_REMOVE,...)）。虽然通常不影响手动结算，但任何检测效果 Category 是否含 CATEGORY_REMOVE 的卡片/AI/引擎判定将无法识别本效果属于除外效果。建议在 e2 注册时补充 e2:SetCategory(CATEGORY_REMOVE)。
 		Duel.Remove(tc,POS_FACEDOWN,REASON_EFFECT)
 	end
 end
--- 定义检索过滤函数：检索对象必须为「PSY骨架」卡、不能是「PSY骨架超载」自身、且可以加入手牌。
+-- 检索筛选条件：「PSY骨架」（0xc1）卡、卡名不是「PSY骨架超载」（36970611）且可以加入手卡。
 function c36970611.thfilter(c)
 	return c:IsSetCard(0xc1) and not c:IsCode(36970611) and c:IsAbleToHand()
 end
--- 效果②的发动条件与目标：确认卡组存在符合条件的「PSY骨架」卡，并设定检索加入手牌的操作信息。
+-- e3的目标函数：检查卡组中是否存在可检索的「PSY骨架」卡，并登记从卡组加入手卡的操作信息。
 function c36970611.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动合法性检查：卡组中存在满足检索条件的「PSY骨架」卡。
+	-- 发动前提校验：检查自己卡组是否存在至少1张满足c36970611.thfilter的卡。
 	if chk==0 then return Duel.IsExistingMatchingCard(c36970611.thfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 设定操作信息：本次连锁将从卡组把1张卡加入手牌。
+	-- 登记当前连锁的检索/回手操作信息：预计从自己卡组将1张卡加入手卡。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果②处理时：从卡组选择1张符合条件的「PSY骨架」卡加入手牌，并让对方确认。
+-- e3的处理函数：从卡组选择1张满足条件的「PSY骨架」卡加入手卡并给对方确认。
 function c36970611.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 弹出选择提示，让玩家选择要加入手牌的「PSY骨架」卡。
+	-- 向发动玩家发送选择提示：“请选择要加入手牌的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 从卡组选择1张满足检索条件的「PSY骨架」卡。
+	-- 从自己卡组选择1张满足c36970611.thfilter的卡。
 	local g=Duel.SelectMatchingCard(tp,c36970611.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选择的卡加入其持有者的手卡。
+		-- 将选中的卡以效果原因（REASON_EFFECT）加入发动玩家手卡。
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		-- 让对方玩家确认加入手卡的卡片。
+		-- 向对方玩家（1-tp）展示并确认刚加入手卡的卡片。
 		Duel.ConfirmCards(1-tp,g)
 	end
 end

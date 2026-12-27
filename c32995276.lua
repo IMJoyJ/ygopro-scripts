@@ -5,9 +5,9 @@
 -- ①：把这张卡所连接区1只怪兽解放才能发动。自己从卡组抽1张，那之后选1张手卡回到卡组最下面。
 function c32995276.initial_effect(c)
 	c:EnableReviveLimit()
-	-- 为连接弟子添加连接召唤手续：使用1只4星以下的电子界族怪兽作为连接素材。
+	-- 添加连接召唤手续：使用1只4星以下的电子界族怪兽作为连接素材
 	aux.AddLinkProcedure(c,c32995276.matfilter,1,1)
-	-- 这个卡名的效果1回合只能使用1次。①：把这张卡所连接区1只怪兽解放才能发动。自己从卡组抽1张，那之后选1张手卡回到卡组最下面。
+	-- 这个卡名的效果1回合只能使用1次。①：把这张卡所连接区1只怪兽解放才能发动。自己从卡组抽1张，那之后选1张手卡回到卡组最下面。【脚本缺陷：e1:SetCategory(CATEGORY_DRAW) 遗漏了 CATEGORY_TODECK；operation 中在抽卡后调用了 Duel.SendtoDeck，依赖 IsHasCategory(CATEGORY_TODECK) 的判定会漏判该效果含回卡组分类，应改为 CATEGORY_DRAW+CATEGORY_TODECK】
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(32995276,0))
 	e1:SetCategory(CATEGORY_DRAW)
@@ -20,49 +20,49 @@ function c32995276.initial_effect(c)
 	e1:SetOperation(c32995276.operation)
 	c:RegisterEffect(e1)
 end
--- 定义连接素材过滤条件：等级4以下且为电子界族怪兽。
+-- 连接素材过滤函数：筛选4星以下且用作连接素材时为电子界族的怪兽
 function c32995276.matfilter(c)
 	return c:IsLevelBelow(4) and c:IsLinkRace(RACE_CYBERSE)
 end
--- 判断怪兽是否属于指定的连接区怪兽组，用于筛选存在于这张卡所连接区的怪兽。
+-- 解放代价过滤函数：判断卡片是否位于这张卡所连接区的卡片组 lg 中
 function c32995276.cfilter(c,g)
 	return g:IsContains(c)
 end
--- 定义发动代价：从这张卡所连接区解放1只怪兽作为发动条件。
+-- ①效果的代价函数：获取这张卡所连接区的卡片组，检查并选择其中自己可解放的1只怪兽以代价方式解放
 function c32995276.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local lg=e:GetHandler():GetLinkedGroup()
-	-- 效果发动合法性检查：确认自己场上是否存在1只位于此卡连接区且可解放的怪兽。
+	-- 检查自己场上是否存在至少1只位于这张卡所连接区且可解放的怪兽
 	if chk==0 then return Duel.CheckReleaseGroup(tp,c32995276.cfilter,1,nil,lg) end
-	-- 从自己场上选择1只位于此卡连接区的怪兽作为解放代价。
+	-- 从自己场上选择1只位于这张卡所连接区且可解放的怪兽
 	local g=Duel.SelectReleaseGroup(tp,c32995276.cfilter,1,1,nil,lg)
-	-- 将选择的怪兽解放，解放原因为代价，不触发“不受效果影响”等抗性。
+	-- 将选中的怪兽以代价原因解放
 	Duel.Release(g,REASON_COST)
 end
--- 定义效果发动时的目标设定：将对象玩家设为自己，抽卡数设定为1，并登记抽卡操作信息。
+-- ①效果的发动检测与对象设置函数：检查自己能否抽1张卡，设置对象玩家和抽卡数量参数
 function c32995276.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动条件检查：确认自己可以抽1张卡。
+	-- 检查自己是否可以通过效果抽1张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end
-	-- 将效果的对象玩家设为自己，表示抽卡效果的受益者是自己。
+	-- 将当前连锁的对象玩家设置为自己（tp）
 	Duel.SetTargetPlayer(tp)
-	-- 将效果对象参数设为1，表示后续要抽卡的数量为1。
+	-- 将当前连锁的对象参数设置为抽卡数 1
 	Duel.SetTargetParam(1)
-	-- 登记本次连锁的操作信息：效果分类为抽卡，抽卡玩家为自己，预计抽卡数量为1张。
+	-- 设置操作信息：预定由自己从卡组抽1张卡
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- 定义效果处理流程：抽1张卡，然后选择1张手卡返回卡组最下面；若抽卡没有实际发生则后续不处理。
+-- ①效果的处理函数：自己抽1张卡，成功抽卡后选1张手卡中断效果处理并返回卡组最下面
 function c32995276.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中记录的对象玩家和抽卡数量参数。
+	-- 获取当前连锁的对象玩家 p 和抽卡数量 d
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
-	-- 让对象玩家按设定数量抽卡，若实际抽卡数为0则结束效果处理。
+	-- 让玩家 p 以效果抽 d 张卡；若实际抽卡数为 0 则终止后续处理
 	if Duel.Draw(p,d,REASON_EFFECT)==0 then return end
-	-- 向玩家显示选择提示，要求选择1张要返回卡组的手卡。
+	-- 向控制者提示“请选择要返回卡组的卡”
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
-	-- 从手卡中选择1张能够返回卡组的卡，作为送回卡组底部的对象。
+	-- 从自己手卡中选择1张可以返回卡组的卡
 	local g=Duel.SelectMatchingCard(tp,Card.IsAbleToDeck,tp,LOCATION_HAND,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 插入效果处理间断，使后续“手卡回卡组”与之前的“抽卡”视为不同时处理。
+		-- 中断当前效果处理，使“抽卡”与“回到卡组最下面”视为不同时处理（会因此错过时点）
 		Duel.BreakEffect()
-		-- 将选出的手卡以效果原因送回持有者卡组的最底端。
+		-- 将选中的手卡返回持有者卡组最下面。【脚本缺陷 / YGO402：此处调用了 Duel.SendtoDeck，但 e1:SetCategory 仅写了 CATEGORY_DRAW、遗漏了 CATEGORY_TODECK；依赖 IsHasCategory(CATEGORY_TODECK) 的效果判定会漏判，应改为 e1:SetCategory(CATEGORY_DRAW+CATEGORY_TODECK)（必要时也可在 target 中视规则考量是否补充相关 OperationInfo）】
 		Duel.SendtoDeck(g,nil,SEQ_DECKBOTTOM,REASON_EFFECT)
 	end
 end

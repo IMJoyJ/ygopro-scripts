@@ -3,7 +3,7 @@
 -- 「星因士 参宿四」的效果1回合只能使用1次。
 -- ①：这张卡召唤·反转召唤·特殊召唤成功的场合，以「星因士 参宿四」以外的自己墓地1张「星骑士」卡为对象才能发动。这张卡送去墓地，作为对象的卡加入手卡。
 function c26057276.initial_effect(c)
-	-- 「星因士 参宿四」的效果1回合只能使用1次。①：这张卡召唤·反转召唤·特殊召唤成功的场合，以「星因士 参宿四」以外的自己墓地1张「星骑士」卡为对象才能发动。这张卡送去墓地，作为对象的卡加入手卡。
+	-- ①：这张卡召唤·反转召唤·特殊召唤成功的场合，以「星因士 参宿四」以外的自己墓地1张「星骑士」卡为对象才能发动。这张卡送去墓地，作为对象的卡加入手卡。（脚本瑕疵[YGO402]：e1的SetCategory仅写了CATEGORY_TOHAND，未包含CATEGORY_TOGRAVE，应改为CATEGORY_TOHAND+CATEGORY_TOGRAVE）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(26057276,0))  --"加入手卡"
 	e1:SetCategory(CATEGORY_TOHAND)
@@ -22,31 +22,31 @@ function c26057276.initial_effect(c)
 	c:RegisterEffect(e3)
 	c26057276.star_knight_summon_effect=e1
 end
--- 筛选条件：对象必须是「星骑士」卡、不能是「星因士 参宿四」自身、且能加入手卡。
+-- 定义回收对象过滤函数：属于「星骑士」字段、卡名不为「星因士 参宿四」且可加入手卡
 function c26057276.filter(c)
 	return c:IsSetCard(0x9c) and not c:IsCode(26057276) and c:IsAbleToHand()
 end
--- 发动时的目标处理：先核对对象资格（自己墓地的「星骑士」卡且非自身），再让玩家选择1张符合条件的卡作为对象，并设定效果处理的类别为回手牌。
+-- 定义①效果的对象检查与选择函数
 function c26057276.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc,exc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c26057276.filter(chkc) end
-	-- 效果发动合法性检查：确认自己墓地是否存在至少1张符合条件的「星骑士」卡可选作对象。
+	-- 发动检查：确认自己墓地存在至少1张符合条件的「星骑士」卡（可由exc排除指定卡）
 	if chk==0 then return Duel.IsExistingTarget(c26057276.filter,tp,LOCATION_GRAVE,0,1,exc) end
-	-- 向玩家显示选择提示，提示内容为“请选择要加入手牌的卡”。
+	-- 提示玩家选择要加入手卡的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)  --"请选择要加入手牌的卡"
-	-- 让玩家从自己墓地选择1张满足条件的卡作为效果对象，并将其登记为本连锁的对象。
+	-- 从自己墓地选择1张符合条件的「星骑士」卡作为对象
 	local g=Duel.SelectTarget(tp,c26057276.filter,tp,LOCATION_GRAVE,0,1,1,nil)
-	-- 设置操作信息：宣告本效果将把对象卡加入手牌（CATEGORY_TOHAND），预定处理数量为1。
+	-- 登记将对象加入手卡的操作信息（同时e1未登记CATEGORY_TOGRAVE）
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
 end
--- 效果处理：把此卡送去墓地（成功且位于墓地时），再将其对象卡加入持有者手卡。
+-- 定义①效果的处理函数：先将自身以效果送去墓地，再将对象加入手卡
 function c26057276.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 判定条件：此卡仍与效果关联（未被无效/离场重置），且被效果成功送去墓地并处于墓地，才继续执行后续回手牌处理。
+	-- 若自身仍与效果保持联系，以效果原因送去墓地并确认进入墓地（真实瑕疵[YGO402]：所属发动型效果e1未在SetCategory中包含CATEGORY_TOGRAVE，建议将e1:SetCategory(CATEGORY_TOHAND)改为e1:SetCategory(CATEGORY_TOHAND+CATEGORY_TOGRAVE)并视情况补齐OperationInfo）
 	if c:IsRelateToEffect(e) and Duel.SendtoGrave(c,REASON_EFFECT)~=0 and c:IsLocation(LOCATION_GRAVE) then
-		-- 取得本效果的对象（之前选择的那张墓地「星骑士」卡）。
+		-- 获取发动时指定的对象卡
 		local tc=Duel.GetFirstTarget()
 		if tc:IsRelateToEffect(e) then
-			-- 将对象卡加入其持有者的手卡（REASON_EFFECT）。
+			-- 将作为对象的「星骑士」卡加入持有者手卡
 			Duel.SendtoHand(tc,nil,REASON_EFFECT)
 		end
 	end

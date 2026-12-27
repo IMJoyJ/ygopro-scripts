@@ -5,9 +5,9 @@
 -- ●把光·暗属性怪兽各最多1只从自己的手卡·墓地除外才能发动。直到回合结束时这张卡的等级上升或者下降除外数量的数值。
 -- ●以除外的自己的光·暗属性怪兽各最多1只为对象才能发动。那些怪兽回到墓地，直到回合结束时这张卡的等级上升或者下降回去数量的数值。
 local s,id,o=GetID()
--- 注册“精神调整员”的起动效果：设置其只在怪兽区可发动、1回合1次，并指定发动时的目标/效果选择处理函数 s.lvtg，从而实现对两个分支效果的选择发动。
+-- 初始化卡片效果：注册起动效果e1（①效果），限制同名卡1回合只能使用1次。
 function s.initial_effect(c)
-	-- 这个卡名的效果1回合只能使用1次。①：可以从以下效果选择1个发动。
+	-- ①：可以从以下效果选择1个发动。（●把光·暗属性怪兽各最多1只从自己的手卡·墓地除外才能发动。直到回合结束时这张卡的等级上升或者下降除外数量的数值。●以除外的自己的光·暗属性怪兽各最多1只为对象才能发动。那些怪兽回到墓地，直到回合结束时这张卡的等级上升或者下降回去数量的数值。）
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,4))
 	e1:SetType(EFFECT_TYPE_IGNITION)
@@ -16,76 +16,76 @@ function s.initial_effect(c)
 	e1:SetTarget(s.lvtg)
 	c:RegisterEffect(e1)
 end
--- 定义代价过滤器：选择自己手卡·墓地中属性为光或暗、且可以作为代价除外的怪兽。
+-- 定义第一个选项的代价过滤函数：筛选属性为光或暗且可作为代价除外的怪兽。
 function s.costfilter(c)
 	return c:IsAttribute(ATTRIBUTE_LIGHT+ATTRIBUTE_DARK)
 		and c:IsAbleToRemoveAsCost()
 end
--- 定义对象过滤器：选择除外区中表侧表示、属性为光或暗、且可以送去墓地的自己怪兽。
+-- 定义第二个选项的对象过滤函数：筛选除外区表侧表示、属性为光或暗且可以送去墓地的怪兽。
 function s.tgfilter(c)
 	return c:IsAttribute(ATTRIBUTE_LIGHT+ATTRIBUTE_DARK)
 		and c:IsFaceup() and c:IsAbleToGrave()
 end
--- 发动时的目标处理：检测两个分支是否可行；可行时弹出选项让玩家选择“除外手卡·墓地的怪兽”或“回收除外的怪兽”；选择前者则无对象，从手卡·墓地选1~2只属性互不相同的光·暗怪兽除外作为代价并设置操作 s.lvop1；选择后者则取对象，从除外区选1~2只属性互不相同的光·暗怪兽作为对象并设置操作 s.lvop2，同时登记送墓操作信息。
+-- 定义①效果的发动处理（Target）函数：判定两个选项能否发动、让玩家选择分支，并分别处理除外代价或取对象设置以及绑定对应的 Operation 函数。
 function s.lvtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	if chkc then return chkc:IsLocation(LOCATION_REMOVED) and chkc:IsControler(tp) and s.tgfilter(chkc) end
-	-- 检查自己手卡·墓地是否存在至少1只可作为代价除外的光·暗属性怪兽，用于判断“除外手卡·墓地的怪兽”分支是否可用。
+	-- 检查自己手卡·墓地是否存在至少1只满足条件的怪兽，用于判断第一个选项（除外分支）是否可用。
 	local b1=Duel.IsExistingMatchingCard(s.costfilter,tp,LOCATION_HAND+LOCATION_GRAVE,0,1,nil)
-	-- 检查自己除外区是否存在至少1只表侧表示的光·暗属性怪兽可作为对象送去墓地，用于判断“回收除外的怪兽”分支是否可用。
+	-- 使用 IsExistingTarget 检查自己除外区是否存在至少1只可作为效果对象的满足条件的怪兽，用于判断第二个选项（回收分支）是否可用。
 	local b2=Duel.IsExistingTarget(s.tgfilter,tp,LOCATION_REMOVED,0,1,nil)
 	if chk==0 then return b1 or b2 end
 	local op=0
 	if b1 and b2 then
-		-- 两个分支都可用时，弹出选项菜单让玩家选择：选项0为“除外手卡·墓地的怪兽”，选项1为“回收除外的怪兽”，选择结果存入 op。
+		-- 当两个选项都可用时，让玩家在“除外手卡·墓地的怪兽”和“回收除外的怪兽”之间选择1个。
 		op=Duel.SelectOption(tp,aux.Stringid(id,0),aux.Stringid(id,1))  --"除外手卡·墓地的怪兽/回收除外的怪兽"
 	elseif b1 then
-		-- 只有除外分支可用时，直接选择“除外手卡·墓地的怪兽”（op=0）。
+		-- 仅第一个选项可用时，只提供“除外手卡·墓地的怪兽”选项。
 		op=Duel.SelectOption(tp,aux.Stringid(id,0))  --"除外手卡·墓地的怪兽"
 	else
-		-- 只有回收分支可用时，选择“回收除外的怪兽”，并加1使分支编号与双选项情形一致（op=1）。
+		-- 仅第二个选项可用时，只提供“回收除外的怪兽”选项并将返回值加1以对应第二个分支。
 		op=Duel.SelectOption(tp,aux.Stringid(id,1))+1  --"回收除外的怪兽"
 	end
 	if op==0 then
 		e:SetProperty(0)
 		e:SetCategory(0)
-		-- 获取自己手卡·墓地中所有满足代价过滤条件的光·暗属性怪兽集合，作为可选代价候选。
+		-- 获取自己手卡·墓地中所有可作为代价除外的光·暗属性怪兽卡片组。
 		local g=Duel.GetMatchingGroup(s.costfilter,tp,LOCATION_HAND+LOCATION_GRAVE,0,nil)
-		-- 显示“请选择要除外的卡”的选择提示，供玩家选择代价卡片。
+		-- 向玩家发送选择提示信息：“请选择要除外的卡”。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-		-- 从候选组中让玩家选择1~2只怪兽，且所选怪兽属性互不相同（保证光·暗属性各最多1只），返回所选择的组 sg。
+		-- 让玩家从卡片组中选择1～2只属性互不相同（aux.dabcheck，即光·暗各最多1只）的怪兽。
 		local sg=g:SelectSubGroup(tp,aux.dabcheck,false,1,2)
-		-- 将选择的怪兽以表侧表示除外，作为发动效果的代价。
+		-- 将选中的怪兽以表侧表示作为代价（REASON_COST）除外。
 		Duel.Remove(sg,POS_FACEUP,REASON_COST)
 		e:SetLabel(#sg)
 		e:SetOperation(s.lvop1)
 	else
 		e:SetProperty(EFFECT_FLAG_CARD_TARGET)
 		e:SetCategory(CATEGORY_TOGRAVE)
-		-- 获取自己除外区中所有满足对象过滤条件（表侧表示、光·暗属性、可送墓）的怪兽集合，作为可选对象候选。
+		-- 获取自己除外区所有符合 s.tgfilter 条件的卡片组（注意：此处未过滤 IsCanBeEffectTarget(e)，会导致后续 SetTargetCard 绕过对象抗性，详见第54行说明）。
 		local g=Duel.GetMatchingGroup(s.tgfilter,tp,LOCATION_REMOVED,0,nil)
-		-- 显示“请选择要送去墓地的卡”的选择提示，供玩家选择对象。
+		-- 向玩家发送选择提示信息：“请选择要送去墓地的卡”。
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-		-- 从候选组中让玩家选择1~2只怪兽，且所选怪兽属性互不相同（保证光·暗属性各最多1只），作为本效果的对象。
+		-- 让玩家从卡片组中选择1～2只属性互不相同（aux.dabcheck，即光·暗各最多1只）的怪兽。
 		local sg=g:SelectSubGroup(tp,aux.dabcheck,false,1,2)
-		-- 将选择的怪兽设置为当前连锁的处理对象（取对象）。
+		-- 【确认脚本缺陷 YGO304 / Warning】将选中的卡片组 sg 设为当前连锁的对象。缺陷原因：候选组 g 由 Duel.GetMatchingGroup(s.tgfilter, ...) 取得，全程未经过 IsCanBeEffectTarget(e) 校验，而 Duel.SetTargetCard 底层不检查对象抗性；此外 chk==0 分支使用 Duel.IsExistingTarget 校验了抗性，造成判定前后不一致。实战影响：若存在赋予除外区卡片对象抗性的效果，可能绕过抗性选中非法对象。正确思路：在取组后追加 :Filter(Card.IsCanBeEffectTarget,nil,e) 或在过滤条件中校验对象抗性。（另：第56行 SetOperationInfo 传入了全集 g 而非选中组 sg。）
 		Duel.SetTargetCard(sg)
 		e:SetOperation(s.lvop2)
-		-- 设置操作信息：声明本次效果涉及“送去墓地”分类，对象候选为 g，数量为1，用于其他卡片的连锁响应检测。
+		-- 登记当前连锁的送去墓地操作信息（注：此处误传了全部候选组 g 而非实际取对象的 sg，但数量参数为1）。
 		Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,g,1,0,0)
 	end
 end
--- 处理“除外手卡·墓地的怪兽”的效果：确认此卡仍表侧且与效果相关，读取除外数量 lv；若当前等级不高于 lv 则只能选择上升，否则可选择上升或下降；随后赋予此卡一个持续到回合结束的等级变更效果，按选择增加或减少 lv。
+-- 定义第一个选项（除外分支）的效果处理函数：确认这张卡表侧表示在场且与效果关联后，按除外数量让玩家选择等级上升或下降并适用至回合结束。
 function s.lvop1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsFacedown() or not c:IsRelateToEffect(e) then return end
 	local lv=e:GetLabel()
 	local op=0
 	if c:IsLevelBelow(lv) then
-		-- 当此卡当前等级不高于 lv 时，只显示“等级上升”选项（op=0）。
+		-- 当这张卡的等级小于等于除外数量 lv 时，无法下降等级，故只提供“等级上升”选项。
 		op=Duel.SelectOption(tp,aux.Stringid(id,2))  --"等级上升"
 	else
-		-- 当此卡等级高于 lv 时，弹出“等级上升/等级下降”选项，让玩家选择（op=0上升，op=1下降）。
+		-- 当这张卡的等级大于 lv 时，让玩家在“等级上升”和“等级下降”之间选择。
 		op=Duel.SelectOption(tp,aux.Stringid(id,2),aux.Stringid(id,3))  --"等级上升/等级下降"
 	end
 	-- 直到回合结束时这张卡的等级上升或者下降除外数量的数值。
@@ -100,25 +100,25 @@ function s.lvop1(e,tp,eg,ep,ev,re,r,rp)
 	end
 	c:RegisterEffect(e1)
 end
--- 处理“回收除外的怪兽”的效果：取得本连锁的对象，将其全部送去墓地；若成功且此卡仍表侧相关，则统计实际送入墓地的数量 lv；根据此卡等级与 lv 的关系让玩家选择上升或下降，最后赋予此卡持续到回合结束的等级变更效果。
+-- 定义第二个选项（回收分支）的效果处理函数：将仍与连锁关联的对象怪兽回到墓地，按实际回到墓地的数量让玩家选择这张卡的等级上升或下降并适用至回合结束。
 function s.lvop2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取与本效果关联的连锁对象组（即发动时选择的除外区怪兽）。
+	-- 获取当前连锁中仍然有效且与本连锁关联的对象卡片组。
 	local g=Duel.GetTargetsRelateToChain()
-	-- 若存在关联对象，则将这些对象送去墓地（原因为效果并附加回到墓地），并判断是否至少1张成功，成功才继续处理。
+	-- 如果仍有有效对象，则将其以效果且回归墓地原因（REASON_EFFECT+REASON_RETURN）送去墓地并确认至少送去1张。
 	if #g>0 and Duel.SendtoGrave(g,REASON_EFFECT+REASON_RETURN)>0
 		and c:IsFaceup() and c:IsRelateToEffect(e) then
-		-- 从上次卡片操作实际处理的卡片中，统计当前位于墓地的卡的数量，作为等级上升/下降的数值 lv。
+		-- 统计刚才操作中实际位于墓地的怪兽数量，作为等级变动数值 lv。
 		local lv=Duel.GetOperatedGroup():FilterCount(Card.IsLocation,nil,LOCATION_GRAVE)
 		local op=0
 		if c:IsLevelBelow(lv) then
-			-- 当此卡当前等级不高于 lv 时，只显示“等级上升”选项（op=0）。
+			-- 当这张卡的等级小于等于回去数量 lv 时，只提供“等级上升”选项。
 			op=Duel.SelectOption(tp,aux.Stringid(id,2))  --"等级上升"
 		else
-			-- 当此卡等级高于 lv 时，弹出“等级上升/等级下降”选项，让玩家选择（op=0上升，op=1下降）。
+			-- 当这张卡的等级大于 lv 时，让玩家在“等级上升”和“等级下降”之间选择。
 			op=Duel.SelectOption(tp,aux.Stringid(id,2),aux.Stringid(id,3))  --"等级上升/等级下降"
 		end
-		-- 那些怪兽回到墓地，直到回合结束时这张卡的等级上升或者下降回去数量的数值。
+		-- 直到回合结束时这张卡的等级上升或者下降回去数量的数值。
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_UPDATE_LEVEL)

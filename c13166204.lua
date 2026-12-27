@@ -2,7 +2,7 @@
 -- 效果：
 -- 自己场上的名字带有「我我我」的怪兽成为对方怪兽的效果的对象时才能发动。那只对方怪兽的效果无效并破坏。那之后，给与对方基本分破坏的怪兽的攻击力和守备力之内较高方数值的伤害。
 function c13166204.initial_effect(c)
-	-- 自己场上的名字带有「我我我」的怪兽成为对方怪兽的效果的对象时才能发动。那只对方怪兽的效果无效并破坏。那之后，给与对方基本分破坏的怪兽的攻击力和守备力之内较高方数值的伤害。
+	-- 自己场上的名字带有「我我我」的怪兽成为对方怪兽的效果的对象时才能发动。那只对方怪兽的效果无效并破坏。那之后，给与对方基本分破坏的怪兽的攻击力和守备力之内较高方数值的伤害。（缺陷：e1:SetCategory误写为CATEGORY_NEGATE而漏标CATEGORY_DISABLE，详见第22行）
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DAMAGE+CATEGORY_NEGATE+CATEGORY_DESTROY)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -12,38 +12,38 @@ function c13166204.initial_effect(c)
 	e1:SetOperation(c13166204.activate)
 	c:RegisterEffect(e1)
 end
--- 筛选条件：表侧表示、由我方控制、位于主要怪兽区域、卡名带有「我我我」字段（0x54）的怪兽。
+-- 过滤函数：筛选自己怪兽区（LOCATION_MZONE）内表侧表示且卡名带有「我我我」（0x54）的怪兽。
 function c13166204.filter(c,tp)
 	return c:IsFaceup() and c:IsControler(tp) and c:IsLocation(LOCATION_MZONE) and c:IsSetCard(0x54)
 end
--- 发动条件：对方怪兽的效果将我方场上的「我我我」怪兽选为对象（eg中存在满足筛选的卡），且该连锁可以被无效。
+-- 发动条件函数：检查对方怪兽效果是否以自己场上的「我我我」怪兽为对象且该连锁效果可以被无效。
 function c13166204.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定条件依次为：效果由对方玩家发动（rp==1-tp）；发动效果为怪兽效果；成为对象的怪兽组中包含我方场上符合条件的「我我我」怪兽；当前连锁效果能够被无效。
+	-- 同时满足：发动者为对方（rp==1-tp）、效果类型为怪兽、取对象卡片组eg中存在满足filter条件的己方「我我我」怪兽、且连锁ev的效果可被无效。
 	return rp==1-tp and re:IsActiveType(TYPE_MONSTER) and eg:IsExists(c13166204.filter,1,nil,tp) and Duel.IsChainDisablable(ev)
 end
--- 发动时处理：声明本卡将无效对方效果并破坏那只怪兽，若满足追加条件则同时设置给对方造成伤害的操作信息。
+-- target函数：登记效果无效、破坏及伤害的操作信息。
 function c13166204.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：将发动时成为对象的怪兽组（eg）标记为无效对象，数量为1。
+	-- 【脚本缺陷/YGO316】此处SetOperationInfo声明了CATEGORY_DISABLE，但第6行e1:SetCategory写的是CATEGORY_NEGATE而漏标了CATEGORY_DISABLE；本卡实际调用Duel.NegateEffect(ev)使效果无效（非发动无效），会导致依赖CATEGORY_DISABLE/CATEGORY_NEGATE判定的检测与AI判断失真，应将e1:SetCategory中的CATEGORY_NEGATE改为CATEGORY_DISABLE（另注：第3参数eg是成为对象的己方怪兽而非发动效果的对方怪兽re:GetHandler()）。
 	Duel.SetOperationInfo(0,CATEGORY_DISABLE,eg,1,0,0)
 	if re:GetHandler():IsDestructable() and re:GetHandler():IsRelateToEffect(re) then
-		-- 设置操作信息：将效果发动者（re:GetHandler()）标记为破坏对象，数量为1。
+		-- 若对方怪兽仍与效果re关联且可被破坏，登记将其破坏（CATEGORY_DESTROY）的操作信息。
 		Duel.SetOperationInfo(0,CATEGORY_DESTROY,re:GetHandler(),1,0,0)
-		-- 设置操作信息：声明将给对方造成伤害，伤害对象不确定（不取对象），目标玩家为对方，数量参数为0。
+		-- 在满足上述破坏前提时，登记给对方（1-tp）造成伤害（CATEGORY_DAMAGE）的操作信息（具体数值于处理时计算，故传0）。
 		Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,0)
 	end
 end
--- 效果处理：无效对方怪兽效果，破坏该怪兽；若破坏成功，则取该怪兽攻击力与守备力较高者给对方造成伤害。
+-- 效果处理函数：无效对方怪兽效果并破坏之，成功后以破坏怪兽攻守较高值给对方造成效果伤害。
 function c13166204.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定并执行：先无效对方连锁效果，再确认效果发动者仍与该效果关联且可被效果破坏，然后将其破坏并判断破坏成功（返回值非0）。
+	-- 依次使连锁ev的效果无效，并确认其发动源怪兽仍与效果re关联，然后以效果破坏（REASON_EFFECT）将其破坏且确认实际破坏成功。
 	if Duel.NegateEffect(ev) and re:GetHandler():IsRelateToEffect(re) and Duel.Destroy(re:GetHandler(),REASON_EFFECT)~=0 then
 		local a=re:GetHandler():GetAttack()
 		local b=re:GetHandler():GetDefense()
 		if b>a then a=b end
 		if a>0 then
-			-- 中断当前效果处理，使后续的伤害处理与前面的无效/破坏视为不同步，会造成错时点。
+			-- 中断当前效果处理，使后续伤害视为与破坏不同时处理（可造成错时点）。
 			Duel.BreakEffect()
-			-- 给与对方（1-tp）玩家a点伤害，伤害原因为效果。
+			-- 给对方玩家（1-tp）造成数值为破坏怪兽攻守较高值a的效果伤害（REASON_EFFECT）。
 			Duel.Damage(1-tp,a,REASON_EFFECT)
 		end
 	end

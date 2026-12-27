@@ -3,9 +3,9 @@
 -- 这个卡名的卡在1回合只能发动1张。
 -- ①：以对方场上1只表侧表示怪兽为对象才能发动。原本种族、原本属性和原本的等级·阶级·连接是和作为对象的怪兽相同的1只怪兽从卡组·额外卡组除外，得到作为对象的怪兽的控制权。把原本卡名和作为对象的怪兽相同的怪兽用这个效果除外的场合，这个效果得到控制权的怪兽的效果无效化。
 local s,id,o=GetID()
--- 初始化效果：创建并注册该卡的魔法卡发动效果（‘绑架事件’的①效果），该效果为取对象的控制权变更+除外效果，类型为通常魔法发动，自由时点，1回合只能发动1张，并指定发动条件/处理函数。
+-- 注册卡片c21846145（绑架事件）的发动效果e1：取对方场上1只表侧表示怪兽为对象，除外同条件怪兽并夺取控制权（若同名则无效其效果）；注：e1:SetCategory漏写CATEGORY_REMOVE，详见id 16
 function s.initial_effect(c)
-	-- 这个卡名的卡在1回合只能发动1张。①：以对方场上1只表侧表示怪兽为对象才能发动。原本种族、原本属性和原本的等级·阶级·连接是和作为对象的怪兽相同的1只怪兽从卡组·额外卡组除外，得到作为对象的怪兽的控制权。把原本卡名和作为对象的怪兽相同的怪兽用这个效果除外的场合，这个效果得到控制权的怪兽的效果无效化。
+	-- ①：以对方场上1只表侧表示怪兽为对象才能发动。原本种族、原本属性和原本的等级·阶级·连接是和作为对象的怪兽相同的1只怪兽从卡组·额外卡组除外，得到作为对象的怪兽的控制权。把原本卡名和作为对象的怪兽相同的怪兽用这个效果除外的场合，这个效果得到控制权的怪兽的效果无效化。（注：e1:SetCategory漏写CATEGORY_REMOVE，详见id 16）
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_CONTROL)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -16,13 +16,13 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
--- 判断对方场上表侧表示怪兽是否能成为效果对象：控制权可变更且表侧表示，并且我方卡组·额外卡组存在满足s.rmfilter条件的可除外怪兽。
+-- 定义对象怪兽过滤函数cfilter：筛选控制权可以改变、表侧表示，且自己卡组·额外卡组存在满足rmfilter的可除外怪兽的对象
 function s.cfilter(c,tp)
 	return c:IsControlerCanBeChanged() and c:IsFaceup()
-		-- 检查我方卡组·额外卡组是否存在至少1张满足s.rmfilter条件（即与候选对象怪兽的原本种族、原本属性及等级/阶级/连接相同）的怪兽，以确保能够除外。
+		-- 检查自己卡组·额外卡组是否存在至少1只满足rmfilter的可除外怪兽
 		and Duel.IsExistingMatchingCard(s.rmfilter,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,nil,c)
 end
--- 定义可除外的怪兽筛选条件：被选中除外的怪兽必须与对象怪兽同为怪兽，且原本种族、原本属性有交集，并根据对象怪兽的种类比较原本等级（通常）、原本阶级（超量）或连接标记（连接）是否相同；同时该怪兽可以被除外。
+-- 定义除外怪兽过滤函数rmfilter：筛选怪兽类型、原本种族与原本属性有交集、连接数/原本阶级/原本等级与对象相同且可除外的怪兽
 function s.rmfilter(c,ec)
 	local eq=false
 	if c:IsAllTypes(TYPE_LINK+TYPE_MONSTER) then
@@ -36,42 +36,42 @@ function s.rmfilter(c,ec)
 		and c:GetOriginalRace()&ec:GetOriginalRace()~=0
 		and c:GetOriginalAttribute()&ec:GetOriginalAttribute()~=0
 end
--- 效果发动的目标选择阶段：确认可以选择对方场上1只表侧表示且满足条件的怪兽作为対象；弹出选择提示；玩家选择对象；然后设置操作信息：将获得对象控制权，并除外1张符合条件的卡。
+-- 定义发动效果的对象校验与选取函数target：验证对象转移合法性，选择对方场上1只表侧怪兽作为对象并设置控制权转移与除外的操作信息
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(1-tp) and s.cfilter(chkc,tp) end
-	-- 无连锁时为发动检查：若对方场上不存在满足s.cfilter条件（可变更控制权且能除外对应卡）的表侧怪兽，则不能发动。
+	-- 发动条件检查：确认对方怪兽区至少存在1只满足cfilter且可成为对象的怪兽
 	if chk==0 then return Duel.IsExistingTarget(s.cfilter,tp,0,LOCATION_MZONE,1,nil,tp) end
-	-- 向操作玩家显示‘请选择要改变控制权的怪兽’的提示文字，用于卡片选择界面的说明。
+	-- 向发动玩家发送选择提示信息「请选择要改变控制权的怪兽」
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONTROL)  --"请选择要改变控制权的怪兽"
-	-- 让玩家从对方场上选择1只满足s.cfilter条件的表侧表示怪兽作为效果对象，并记录为当前连锁的对象。
+	-- 让发动玩家从对方怪兽区选择1只满足cfilter的表侧怪兽作为对象
 	local g=Duel.SelectTarget(tp,s.cfilter,tp,0,LOCATION_MZONE,1,1,nil,tp)
-	-- 设置操作信息：本连锁将改变所选对象的控制权（获取控制权），用于发动被无效等相关判定。
+	-- 设置操作信息：预计变更所选1只对象怪兽的控制权
 	Duel.SetOperationInfo(0,CATEGORY_CONTROL,g,1,0,0)
-	-- 设置操作信息：本连锁将进行除外操作（预计除外1张，来自自己卡组·额外卡组），但由于具体除外卡在处理时才选择，所以对象设为nil。
+	-- 设置操作信息：预计从自己卡组·额外卡组除外1张卡
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,1,tp,LOCATION_DECK+LOCATION_EXTRA)
 end
--- 效果处理：验证对象仍是表侧怪兽且与效果关联；选择并除外1张满足条件的怪兽；若除外成功且成功获得对象控制权，且两者原卡名相同，则对对象附加效果无效和效果无效化处理。
+-- 定义发动效果的处理函数activate：若对象仍合法，则从卡组·额外卡组选1只符合条件的怪兽除外，成功后夺取对象控制权，若原本卡名相同则无效其效果
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 获取效果发动时选择的对象怪兽（当前连锁中第一个目标）。
+	-- 获取发动时指定的对象怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() and tc:IsType(TYPE_MONSTER) then
-		-- 向操作玩家显示‘请选择要除外的卡’的提示文字，用于选择除外卡。
+		-- 向发动玩家发送选择提示信息「请选择要除外的卡」
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-		-- 从自己的卡组·额外卡组中选择1张满足s.rmfilter条件（与对象怪兽原本种族、属性及等级/阶级/连接相同）的怪兽卡。
+		-- 让发动玩家从自己卡组·额外卡组选择1只满足rmfilter的怪兽
 		local g=Duel.SelectMatchingCard(tp,s.rmfilter,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,1,nil,tc)
-		-- 如果选择了卡，并且该卡以表侧表示被效果成功除外，则进入后续控制权获得及无效化处理。
+		-- 【真实脚本缺陷 YGO402】检查已选出怪兽并将其以效果原因表侧除外；但e1:SetCategory(CATEGORY_CONTROL)漏写了CATEGORY_REMOVE（而target第40行已设置SetOperationInfo(0,CATEGORY_REMOVE,...)且除外是必处理步骤），会导致IsHasCategory(CATEGORY_REMOVE)等分类检测误判；应改为CATEGORY_CONTROL+CATEGORY_REMOVE
 		if g:GetCount()>0 and Duel.Remove(g,POS_FACEUP,REASON_EFFECT)~=0 then
 			local rc=g:GetFirst()
-			-- 如果成功获得对象怪兽的控制权，并且对象怪兽的原本卡名与被除外的怪兽的原本卡名相同，则进行无效化处理。
+			-- 尝试夺取对象怪兽的控制权，且确认成功并判断其原本卡名是否与被除外的怪兽相同
 			if Duel.GetControl(tc,tp)~=0 and tc:GetOriginalCode()==rc:GetOriginalCode() then
-				-- 把原本卡名和作为对象的怪兽相同的怪兽用这个效果除外的场合，这个效果得到控制权的怪兽的效果无效化。
+				-- 把原本卡名和作为对象的怪兽相同的怪兽用这个效果除外的场合，这个效果得到控制权的怪兽的效果无效化（赋予EFFECT_DISABLE，持续至离场/转里侧等标准重置）
 				local e1=Effect.CreateEffect(c)
 				e1:SetType(EFFECT_TYPE_SINGLE)
 				e1:SetCode(EFFECT_DISABLE)
 				e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 				tc:RegisterEffect(e1)
-				-- 把原本卡名和作为对象的怪兽相同的怪兽用这个效果除外的场合，这个效果得到控制权的怪兽的效果无效化。
+				-- 把原本卡名和作为对象的怪兽相同的怪兽用这个效果除外的场合，这个效果得到控制权的怪兽的效果无效化（赋予EFFECT_DISABLE_EFFECT，持续至标准重置）
 				local e2=Effect.CreateEffect(c)
 				e2:SetType(EFFECT_TYPE_SINGLE)
 				e2:SetCode(EFFECT_DISABLE_EFFECT)

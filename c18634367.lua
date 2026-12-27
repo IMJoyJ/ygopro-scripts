@@ -4,7 +4,7 @@
 -- ①：只要这张卡在魔法与陷阱区域存在，对方怪兽不能攻击宣言。
 -- ②：以自己墓地1只1星调整为对象才能发动。这张卡破坏，那只怪兽特殊召唤。这个效果在场上有「红莲魔龙」存在的场合才能发动和处理。
 function c18634367.initial_effect(c)
-	-- 将「红莲魔龙」的卡号70902743登记进此卡的代码列表，使此卡在规则上被视为记载了该卡名，供后续效果发动与处理时检测场上是否存在「红莲魔龙」。
+	-- 记录此卡文本中记载了卡名「红莲魔龙」（70902743）
 	aux.AddCodeList(c,70902743)
 	-- 永续魔陷/场地卡通用的“允许发动”空效果，无此效果则无法发动
 	local e1=Effect.CreateEffect(c)
@@ -29,7 +29,7 @@ function c18634367.initial_effect(c)
 	e3:SetCondition(c18634367.mtcon)
 	e3:SetOperation(c18634367.mtop)
 	c:RegisterEffect(e3)
-	-- ②：以自己墓地1只1星调整为对象才能发动。这张卡破坏，那只怪兽特殊召唤。这个效果在场上有「红莲魔龙」存在的场合才能发动和处理。
+	-- ②：以自己墓地1只1星调整为对象才能发动。这张卡破坏，那只怪兽特殊召唤。这个效果在场上有「红莲魔龙」存在的场合才能发动和处理。（真实脚本缺陷 YGO402：e4 的 SetCategory 漏写 +CATEGORY_DESTROY，与 sptg/spop 的破坏自身操作不符）
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(18634367,0))  --"特殊召唤"
 	e4:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -43,62 +43,62 @@ function c18634367.initial_effect(c)
 	e4:SetOperation(c18634367.spop)
 	c:RegisterEffect(e4)
 end
--- 该函数是结束阶段维持效果的发动条件，判断当前回合玩家是否为此卡的控制者，确保只在控制者的每个结束阶段进行维持处理。
+-- 维持代价触发条件：当前为控制者自己的回合
 function c18634367.mtcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断当前回合玩家等于此卡控制者tp，即此卡的控制者正处于自己的结束阶段，满足维持效果触发条件。
+	-- 检查当前是否为自己的回合
 	return Duel.GetTurnPlayer()==tp
 end
--- 处理结束阶段的维持效果：若控制者能支付1000基本分则支付，否则将此卡破坏。
+-- 维持代价处理：若能支付1000基本分则支付，否则因代价原因破坏自身
 function c18634367.mtop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查此卡的控制者是否能够支付1000基本分。
+	-- 检查自己是否能支付1000点基本分
 	if Duel.CheckLPCost(tp,1000) then
-		-- 扣除控制者1000基本分，作为维持代价。
+		-- 让控制者支付1000点基本分
 		Duel.PayLPCost(tp,1000)
 	else
-		-- 控制者无法支付维持代价时，将此卡以代价理由破坏（规则破坏，不进入连锁）。
+		-- 不能支付基本分时，以代价原因（REASON_COST）破坏自身
 		Duel.Destroy(e:GetHandler(),REASON_COST)
 	end
 end
--- 过滤函数：用于判断一张卡是否为表侧表示且卡号是70902743（红莲魔龙），供场上有红莲魔龙的条件检测使用。
+-- 过滤函数：筛选表侧表示的「红莲魔龙」（70902743）
 function c18634367.cfilter(c)
 	return c:IsFaceup() and c:IsCode(70902743)
 end
--- ②效果的发动条件：此卡不在连锁串处理中（避免连锁中发动），且场上存在表侧表示的「红莲魔龙」。
+-- ②效果发动条件：自身不在本次发动的连锁中，且双方场上存在表侧表示的「红莲魔龙」
 function c18634367.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return not e:GetHandler():IsStatus(STATUS_CHAINING)
-		-- 检查双方场上是否存在至少1张满足cfilter的表侧表示的「红莲魔龙」。
+		-- 检查双方场上是否至少存在1只表侧表示的「红莲魔龙」
 		and Duel.IsExistingMatchingCard(c18634367.cfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
 end
--- 目标筛选函数：选择自己墓地1只1星调整怪兽，且该怪兽能够满足特殊召唤条件（包括苏生限制等）被特殊召唤。
+-- 过滤函数：筛选自己墓地中可特殊召唤的1星调整怪兽
 function c18634367.filter(c,e,tp)
 	return c:IsLevel(1) and c:IsType(TYPE_TUNER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- ②效果的发动与取对象：连锁选择对象时验证对象合法性；发动时确认此卡可被破坏、自己有可用怪兽区域、墓地存在符合条件的1星调整，然后选择对象并登记破坏与特殊召唤的操作信息。
+-- ②效果目标检查：确认自身可被破坏、自己怪兽区有空位且墓地存在满足 filter 条件的1星调整怪兽
 function c18634367.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(tp) and chkc:IsLocation(LOCATION_GRAVE) and c18634367.filter(chkc,e,tp) end
-	-- 发动时合法性检查：此卡自身可被破坏，并且自己场上有空余的怪兽区域可用。
+	-- 检查自身是否可被破坏且自己怪兽区至少有1个空位
 	if chk==0 then return e:GetHandler():IsDestructable() and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 并且墓地存在至少1只满足filter的1星调整怪兽可以作为效果对象。
+		-- 检查自己墓地是否存在可成为对象并满足 filter 条件的1星调整怪兽
 		and Duel.IsExistingTarget(c18634367.filter,tp,LOCATION_GRAVE,0,1,nil,e,tp) end
-	-- 弹出选择提示框，提示玩家选择要特殊召唤的卡片。
+	-- 向自己玩家发送提示：请选择要特殊召唤的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家tp从自己墓地选择1张满足filter的1星调整怪兽，并将其设为本连锁的取对象，返回选中卡片组成的组g。
+	-- 让玩家从自己墓地选择1只1星调整怪兽作为效果对象
 	local g=Duel.SelectTarget(tp,c18634367.filter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
-	-- 设置操作信息：本次效果处理中会将此卡破坏，数量为1，用于连锁响应检测。
+	-- 登记破坏自身的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,e:GetHandler(),1,0,0)
-	-- 设置操作信息：本次效果处理中会将对象组g中的怪兽特殊召唤，数量为1，用于连锁响应检测。
+	-- 登记特殊召唤对象怪兽的操作信息
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- ②效果实际处理：先再次确认场上尚有表侧「红莲魔龙」，否则不处理；随后取得此卡与对象，若此卡仍与效果关联且被效果破坏成功，且对象也仍与效果关联，则将对象怪兽特殊召唤。
+-- ②效果处理：再次确认场上有「红莲魔龙」存在，破坏自身后将对象1星调整表侧表示特殊召唤（真实脚本缺陷 YGO402：e4 注册时 SetCategory 漏写 +CATEGORY_DESTROY）
 function c18634367.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 效果处理时检查：若场上已不存在表侧表示的「红莲魔龙」，则效果不处理，符合“这个效果在场上有「红莲魔龙」存在的场合才能发动和处理”的处理条件。
+	-- 效果处理时若双方场上不再有表侧表示的「红莲魔龙」，则不处理直接结束
 	if not Duel.IsExistingMatchingCard(c18634367.cfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil) then return end
 	local c=e:GetHandler()
-	-- 取得发动时所选择的1只对象怪兽（即墓地的1星调整）。
+	-- 获取当前连锁指定的对象怪兽
 	local tc=Duel.GetFirstTarget()
-	-- 判断此卡仍与效果关联，并且此卡确实被效果破坏，且对象也仍与效果关联时，才继续执行特殊召唤。
+	-- 检查自身是否仍与效果相关联并因效果破坏自身，若成功且对象仍相关联则继续处理（真实脚本缺陷 YGO402：发动型效果 e4 调用了 Duel.Destroy 且 sptg 已登记 CATEGORY_DESTROY，但 e4:SetCategory 未包含 CATEGORY_DESTROY）
 	if c:IsRelateToEffect(e) and Duel.Destroy(c,REASON_EFFECT)~=0 and tc:IsRelateToEffect(e) then
-		-- 将选择的那只1星调整怪兽以表侧表示特殊召唤到tp的场上；仍检查其召唤条件与苏生限制。
+		-- 将对象怪兽以表侧表示特殊召唤到自己场上
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

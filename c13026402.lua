@@ -8,6 +8,7 @@ function c13026402.initial_effect(c)
 	e1:SetCategory(CATEGORY_NEGATE+CATEGORY_DESTROY)
 	e1:SetType(EFFECT_TYPE_QUICK_O)
 	e1:SetRange(LOCATION_MZONE)
+	-- [YGO364 真实脚本缺陷] 诱发即时效果 e1 监听 EVENT_CHAINING 并使陷阱卡的发动无效（Duel.NegateActivation），但未设置 EFFECT_FLAG_DAMAGE_STEP+EFFECT_FLAG_DAMAGE_CAL，导致伤害步骤中对方发动陷阱卡时无法连锁发动，违反 OCG 规则（应补充 SetProperty(EFFECT_FLAG_DAMAGE_STEP+EFFECT_FLAG_DAMAGE_CAL)）
 	e1:SetCode(EVENT_CHAINING)
 	e1:SetCondition(c13026402.condition)
 	e1:SetCost(c13026402.cost)
@@ -15,33 +16,33 @@ function c13026402.initial_effect(c)
 	e1:SetOperation(c13026402.activate)
 	c:RegisterEffect(e1)
 end
--- 发动条件判定：此卡未处于战斗破坏确定状态，且连锁由对方发动，对方发动的是陷阱卡的发动，且该连锁可以被无效。
+-- 检查发动条件：自身未处于被战斗破坏状态，且对方发动了可被无效发动的陷阱卡
 function c13026402.condition(e,tp,eg,ep,ev,re,r,rp)
 	return not e:GetHandler():IsStatus(STATUS_BATTLE_DESTROYED) and rp==1-tp
-		-- 进一步确认对方连锁发动的效果是陷阱卡的发动，且该连锁可以被无效。
+		-- 确认当前连锁是陷阱卡的卡的发动（EFFECT_TYPE_ACTIVATE）且该连锁的发动可被无效
 		and re:IsActiveType(TYPE_TRAP) and re:IsHasType(EFFECT_TYPE_ACTIVATE) and Duel.IsChainNegatable(ev)
 end
--- 代价函数：若此卡可作为解放代价，则以解放此卡作为发动代价（否则无法发动）。
+-- 检查并支付发动代价：将表侧表示的这张卡自身解放
 function c13026402.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsReleasable() end
-	-- 将表侧表示的这张卡解放作为发动代价（因为属于代价，不受其他效果影响）。
+	-- 将这张卡以代价原因解放
 	Duel.Release(e:GetHandler(),REASON_COST)
 end
--- 目标设定：此效果不取对象；登记将对方发动的那张陷阱卡（连锁中的卡 eg）无效，并在其可被破坏且仍与效果关联时登记破坏。
+-- 登记操作信息：发动无效与（满足条件时）破坏该陷阱卡
 function c13026402.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 登记无效操作信息：将连锁中的陷阱卡（eg）设为无效类别操作的对象，数量为1。
+	-- 设置操作信息：无效当前连锁陷阱卡的发动
 	Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
 	if re:GetHandler():IsDestructable() and re:GetHandler():IsRelateToEffect(re) then
-		-- 登记破坏操作信息：当该陷阱卡可被效果破坏且仍与当前效果关联时，将其设为破坏类别操作的对象。
+		-- 设置操作信息：破坏该陷阱卡
 		Duel.SetOperationInfo(0,CATEGORY_DESTROY,eg,1,0,0)
 	end
 end
--- 效果处理：先无效对方陷阱的发动；若无效成功且该陷阱卡仍与此效果关联，则将其破坏。
+-- 效果处理：使该陷阱卡的发动无效并破坏
 function c13026402.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断无效发动是否成功，且被无效的陷阱卡是否仍与当前效果保持关联（防止破坏离场等不相关卡）。
+	-- 若成功无效该连锁的发动且对象陷阱卡仍与该连锁相关，则继续执行破坏
 	if Duel.NegateActivation(ev) and re:GetHandler():IsRelateToEffect(re) then
-		-- 以效果原因破坏连锁中的那张陷阱卡（即被无效发动的陷阱）。
+		-- 将该陷阱卡以效果原因破坏
 		Duel.Destroy(eg,REASON_EFFECT)
 	end
 end

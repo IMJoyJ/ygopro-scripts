@@ -12,34 +12,34 @@ function c31077447.initial_effect(c)
 	e1:SetOperation(c31077447.activate)
 	c:RegisterEffect(e1)
 end
--- 效果发动条件：攻击宣言的怪兽是对方怪兽，且对方场上的怪兽数量大于1。
+-- 定义①效果的发动条件函数。
 function c31077447.condition(e,tp,eg,ep,ev,re,r,rp)
-	-- 判定攻击怪兽是否为对方怪兽，并确认对方场上怪兽数量超过1。
+	-- 检查攻击怪兽的控制者是否为对方，且对方怪兽区是否有至少2只怪兽。
 	return Duel.GetAttacker():IsControler(1-tp) and Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)>1
 end
--- 取攻击怪兽为效果对象：确认连锁选择目标是该怪兽，且其在场并能成为效果对象，然后将其设为对象。
+-- 定义①效果的对象校验与目标设置函数。
 function c31077447.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
-	-- 获取当前攻击宣言的怪兽。
+	-- 获取此次攻击宣言的攻击怪兽。
 	local tc=Duel.GetAttacker()
 	if chkc then return chkc==tc end
 	if chk==0 then return tc:IsOnField() and tc:IsCanBeEffectTarget(e) end
-	-- 将攻击怪兽设置为这张卡的效果对象。
+	-- 将攻击怪兽设为此次发动的取对象目标。
 	Duel.SetTargetCard(tc)
 end
--- 效果处理：无效攻击；从对方场上选择攻击怪兽以外的1只怪兽送去墓地；若成功送去，则使攻击怪兽攻击力下降该怪兽的攻击力与守备力中较高方的数值。
+-- 定义①效果的结算处理函数。
 function c31077447.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取效果对象（攻击怪兽）。
+	-- 获取发动时指定的攻击怪兽对象。
 	local tc=Duel.GetFirstTarget()
-	-- 无效攻击；若无效失败则终止处理。
+	-- 尝试无效此次攻击，若无效失败则终止后续处理。
 	if not Duel.NegateAttack() then return end
-	-- 弹出选择‘要送去墓地的卡’的提示，准备选择怪兽。
+	-- 向发动玩家发送选择要送去墓地的卡的提示信息。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 从对方场上选择1只攻击怪兽以外的怪兽（送去墓地）。
+	-- 让发动玩家从对方怪兽区选择1只除对象怪兽外的怪兽。
 	local g=Duel.SelectMatchingCard(tp,nil,tp,0,LOCATION_MZONE,1,1,tc)
 	local sc=g:GetFirst()
-	-- 确认选择的怪兽存在且被效果成功送去墓地并处于墓地，才继续处理攻击力下降。
+	-- 【真实脚本缺陷/YGO402】将该怪兽以效果送去墓地，确认操作成功且确实进入墓地后再继续处理。但e1在initial_effect中未设置SetCategory(CATEGORY_TOGRAVE)，且target中缺少SetOperationInfo(0,CATEGORY_TOGRAVE,...)，会导致依赖效果分类检测的卡片无法识别本卡包含送墓效果。
 	if sc and Duel.SendtoGrave(sc,REASON_EFFECT)~=0 and sc:IsLocation(LOCATION_GRAVE) then
-		-- 中断当前效果处理，使攻击力下降作为‘那之后’的独立处理。
+		-- 中断当前效果处理，使之后的攻击力下降与前段送墓视为不同时处理（会造成错时点）。
 		Duel.BreakEffect()
 		local val=math.max(0,sc:GetAttack(),sc:GetDefense())
 		-- 那之后，作为对象的怪兽的攻击力下降送去墓地的怪兽的攻击力和守备力之内较高方的数值。
@@ -48,6 +48,7 @@ function c31077447.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetValue(-val)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
+		-- 【真实脚本缺陷/YGO351】将降低攻击力的单卡效果注册给对象怪兽tc，但结算中在注册前缺少tc:IsRelateToEffect(e)及tc:IsFaceup()关联与表侧表示检查；若对象在结算途中失去关联或变为里侧表示，脚本仍会直接调用RegisterEffect。正确写法应在注册前加上关联及表侧表示校验。
 		tc:RegisterEffect(e1)
 	end
 end

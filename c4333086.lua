@@ -3,7 +3,7 @@
 -- 这个卡名的卡在1回合只能发动1张。
 -- ①：把自己场上1只不死族怪兽解放，以场上2张卡为对象才能发动。那些卡破坏。那之后，从卡组把1只「不知火」怪兽除外。
 function c4333086.initial_effect(c)
-	-- 这个卡名的卡在1回合只能发动1张。①：把自己场上1只不死族怪兽解放，以场上2张卡为对象才能发动。那些卡破坏。那之后，从卡组把1只「不知火」怪兽除外。
+	-- ①：把自己场上1只不死族怪兽解放，以场上2张卡为对象才能发动。那些卡破坏。那之后，从卡组把1只「不知火」怪兽除外。（含「这个卡名的卡在1回合只能发动1张」的誓约限制；【脚本缺陷】e1:SetCategory仅写了CATEGORY_DESTROY，漏掉了CATEGORY_REMOVE）
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DESTROY)
 	e1:SetProperty(EFFECT_FLAG_CARD_TARGET)
@@ -16,73 +16,73 @@ function c4333086.initial_effect(c)
 	e1:SetOperation(c4333086.activate)
 	c:RegisterEffect(e1)
 end
--- 定义「不知火」怪兽的筛选条件：持有「不知火」字段、是怪兽且可以被除外。
+-- 过滤卡组中可被除外的「不知火」（0xd9）怪兽
 function c4333086.filter(c)
 	return c:IsSetCard(0xd9) and c:IsType(TYPE_MONSTER) and c:IsAbleToRemove()
 end
--- 代价函数：将Label置为1，标记本次发动需要支付“解放1只不死族怪兽”的代价，返回true表示可以发动；实际解放操作由target函数中的对应分支执行。
+-- 发动代价占位函数：在e的Label中标记1，表示需要执行解放代价流程，返回true
 function c4333086.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e:SetLabel(1)
 	return true
 end
--- 破坏对象的附加过滤条件：对象不是发动卡c、不是将被解放的cost怪兽，并且不是装备在发动卡上的装备卡。
+-- 过滤可被破坏的目标卡：排除装备在即将被解放的怪兽tc上的卡以及自身ec（避免解放后装备卡已自然破坏而成为非法对象）
 function c4333086.desfilter(c,tc,ec)
 	return c:GetEquipTarget()~=tc and c~=ec
 end
--- 解放素材的过滤条件：自身是不死族怪兽，且场上存在2张满足破坏对象条件的卡，保证发动时能够正常选择对象。
+-- 过滤作为发动代价的不死族怪兽：解放该怪兽后场上仍存在至少2张可作为破坏对象的其他卡
 function c4333086.costfilter(c,ec,tp)
 	if not c:IsRace(RACE_ZOMBIE) then return false end
-	-- 检查场上是否存在至少2张可被选择为破坏对象的卡（排除发动卡、即将解放的怪兽及装备在发动卡上的卡）。
+	-- 检查除被解放怪兽c之外的全场是否存在至少2张满足desfilter且可成为效果对象的卡
 	return Duel.IsExistingTarget(c4333086.desfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,c,c,ec)
 end
--- 目标函数：判定发动条件，若需要解放cost则先选择并解放1只不死族怪兽，然后选择场上2张卡作为破坏对象，并设置破坏与除外的操作信息。
+-- 效果发动目标与代价处理函数：chk==0时检查是否可解放不死族怪兽且卡组存在可除外的「不知火」怪兽；正式发动时先解放代价怪兽，再选择场上2张卡为对象并设置破坏与除外操作信息
 function c4333086.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	if chkc then return chkc:IsOnField() and chkc~=c end
 	if chk==0 then
 		if e:GetLabel()==1 then
 			e:SetLabel(0)
-			-- 检查我方场上是否存在1只满足costfilter条件的不死族怪兽可以作为解放素材。
+			-- 检查自己场上是否存在至少1只满足costfilter的可解放不死族怪兽
 			return Duel.CheckReleaseGroup(tp,c4333086.costfilter,1,c,c,tp)
-				-- 并检查卡组中是否存在1只可以除外的「不知火」怪兽。
+				-- 检查自己卡组是否存在至少1只满足filter的可除外「不知火」怪兽
 				and Duel.IsExistingMatchingCard(c4333086.filter,tp,LOCATION_DECK,0,1,nil)
 		else
-			-- 检查场上是否存在2张可以成为效果对象的卡（排除发动卡本身）。
+			-- 未走cost分支时检查场上（除自身外）是否存在至少2张可成为效果对象的卡
 			return Duel.IsExistingTarget(nil,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,c)
-				-- 并检查卡组中是否存在1只可以除外的「不知火」怪兽。
+				-- 未走cost分支时检查自己卡组是否存在至少1只满足filter的可除外「不知火」怪兽
 				and Duel.IsExistingMatchingCard(c4333086.filter,tp,LOCATION_DECK,0,1,nil)
 		end
 	end
 	if e:GetLabel()==1 then
 		e:SetLabel(0)
-		-- 选择1只满足costfilter条件的不死族怪兽作为解放素材。
+		-- 让玩家tp从自己场上选择1只满足costfilter的可解放不死族怪兽（排除自身）
 		local sg=Duel.SelectReleaseGroup(tp,c4333086.costfilter,1,1,c,c,tp)
-		-- 将选择的怪兽解放，作为发动效果的费用。
+		-- 以代价原因（REASON_COST）将选择的怪兽解放
 		Duel.Release(sg,REASON_COST)
 	end
-	-- 向玩家显示“请选择要破坏的卡”的提示。
+	-- 提示玩家tp选择要破坏的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 选择场上2张卡作为效果对象（排除发动卡本身），并登记为连锁对象。
+	-- 让玩家tp在场上（排除自身）选择2张卡作为破坏对象
 	local g=Duel.SelectTarget(tp,nil,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,2,c)
-	-- 设置操作信息：破坏对象为选中的2张卡，破坏分类为破坏。
+	-- 设置当前连锁的破坏操作信息，目标为所选的2张卡
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,2,0,0)
-	-- 设置操作信息：从卡组除外1张卡，具体卡在效果处理时选择。
+	-- 设置当前连锁的除外操作信息：从tp卡组除外1张卡
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,1,tp,LOCATION_DECK)
 end
--- 效果处理函数：先破坏已选择的2张对象卡，若破坏成功，再从卡组选择1只「不知火」怪兽除外。
+-- 效果处理函数：获取仍与效果有联系的目标卡并破坏，若实际破坏了至少1张卡，则从卡组选择1只「不知火」怪兽除外
 function c4333086.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取发动时选择的2张对象卡，并筛选出仍与本次效果关联的卡（过滤掉离场或失去关联的卡）。
+	-- 获取当前连锁的全部对象卡，并筛选出仍与效果e保持联系的卡
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
-	-- 将筛选后的对象卡以效果破坏；若至少破坏了1张，则继续执行后续除外处理。
+	-- 以效果原因破坏这些卡，并检查实际破坏数量是否不为0
 	if Duel.Destroy(g,REASON_EFFECT)~=0 then
-		-- 向玩家显示“请选择要除外的卡”的提示。
+		-- 提示玩家tp选择要除外的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-		-- 从卡组选择1只满足filter条件的「不知火」怪兽用于除外。
+		-- 让玩家tp从自己卡组选择1只满足filter的可除外「不知火」怪兽
 		local rg=Duel.SelectMatchingCard(tp,c4333086.filter,tp,LOCATION_DECK,0,1,1,nil)
 		if rg:GetCount()>0 then
-			-- 中断当前效果处理，使后续除外操作与前面的破坏处理视为不同时进行（对应“那之后”）。
+			-- 中断效果处理，使破坏与除外视为不同时处理
 			Duel.BreakEffect()
-			-- 将选择的「不知火」怪兽以表侧表示除外。
+			-- 以效果原因将选中的「不知火」怪兽表侧表示除外。【真实脚本缺陷 YGO402】e1:SetCategory仅设置了CATEGORY_DESTROY，未包含CATEGORY_REMOVE；尽管target中已检查卡组可除外目标并调用SetOperationInfo(0,CATEGORY_REMOVE,...)，且此卡必然尝试从卡组除外，漏写会导致依赖SetCategory检测除外分类的效果无法正确识别。正确思路：将e1:SetCategory改为CATEGORY_DESTROY+CATEGORY_REMOVE。
 			Duel.Remove(rg,POS_FACEUP,REASON_EFFECT)
 		end
 	end

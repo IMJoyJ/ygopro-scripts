@@ -15,7 +15,7 @@ function c33875961.initial_effect(c)
 	e1:SetTarget(c33875961.addct)
 	e1:SetOperation(c33875961.addc)
 	c:RegisterEffect(e1)
-	-- 可以从自己墓地除外和指示物同数量的卡，破坏场上和除外的卡片数同数量的魔法·陷阱卡。之后这张卡的指示物全部取除。
+	-- 可以从自己墓地除外和指示物同数量的卡，破坏场上和除外的卡片数同数量的魔法·陷阱卡。之后这张卡的指示物全部取除。【脚本缺陷 YGO352】descost中第42行和第44行使用Card.IsAbleToRemove校验和选择代价卡，但第45行以REASON_COST执行Duel.Remove；大宇宙/灵摆/衍生物或代价除外限制下两者判定不同，应改用Card.IsAbleToRemoveAsCost。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(33875961,1))  --"破坏"
 	e2:SetCategory(CATEGORY_DESTROY)
@@ -27,58 +27,58 @@ function c33875961.initial_effect(c)
 	e2:SetOperation(c33875961.desop)
 	c:RegisterEffect(e2)
 end
--- 判定当前回合玩家是否为自己且此卡是否处于守备表示，作为准备阶段放置指示物效果的发动条件。
+-- 放置指示物效果的发动条件addccon：当前为自己回合且自身处于守备表示。
 function c33875961.addccon(e,tp,eg,ep,ev,re,r,rp)
-	-- 返回真当且仅当当前回合玩家是自己且此卡处于守备表示。
+	-- 检查当前回合玩家为自己且这张卡是守备表示。
 	return Duel.GetTurnPlayer()==tp and e:GetHandler():IsDefensePos()
 end
--- 放置指示物效果的发动时点合法性检测：发动时始终允许，并设置本次操作信息为放置1个指示物。
+-- 放置指示物效果的目标函数addct：必发效果始终可发动，并登记放置1个0x28指示物的操作信息。
 function c33875961.addct(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息，宣告本效果将给此卡放置1个0x28类型的指示物。
+	-- 登记操作信息：将放置1个0x28类型的指示物。
 	Duel.SetOperationInfo(0,CATEGORY_COUNTER,nil,1,0,0x28)
 end
--- 效果处理时，若此卡仍与效果关联，则给它放置1个0x28类型的指示物。
+-- 放置指示物效果的处理函数addc：若自身仍与该效果保持关联，则为自身放置1个0x28指示物。
 function c33875961.addc(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetHandler():IsRelateToEffect(e) then
 		e:GetHandler():AddCounter(0x28,1)
 	end
 end
--- 破坏效果的代价函数：从自己墓地选择和此卡指示物数量相同的卡表侧除外作为发动代价。
+-- 破坏效果的代价函数descost：获取自身0x28指示物数量，从自己墓地选择并除外同等数量的卡。【脚本缺陷 YGO352】以REASON_COST除外时校验与选择函数应使用Card.IsAbleToRemoveAsCost而非Card.IsAbleToRemove。
 function c33875961.descost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local ct=e:GetHandler():GetCounter(0x28)
-	-- 代价检测：指示物数量大于0，且墓地存在至少ct张可以除外的卡时才满足支付条件。
+	-- 代价检查：确认指示物数量大于0，且自己墓地至少有同等数量可除外的卡。【脚本缺陷 YGO352】此处使用Card.IsAbleToRemove判定，但第45行以REASON_COST调用Duel.Remove；在存在不能作为代价除外的限制（或灵摆/衍生物/大宇宙等场景）下判定可能与实际代价支付不一致，应改为Card.IsAbleToRemoveAsCost。
 	if chk==0 then return ct>0 and Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_GRAVE,0,ct,nil) end
-	-- 弹出选择提示，让玩家从墓地选择要除外的卡。
+	-- 向自己发送选择提示信息：“请选择要除外的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 从自己墓地选择ct张可除外的卡作为代价。
+	-- 让自己在墓地中选择与指示物数量相等的可除外卡。【脚本缺陷 YGO352】此处同样应配合REASON_COST改用Card.IsAbleToRemoveAsCost。
 	local g=Duel.SelectMatchingCard(tp,Card.IsAbleToRemove,tp,LOCATION_GRAVE,0,ct,ct,nil)
-	-- 将选中的卡以表侧表示除外，作为发动代价。
+	-- 将选中的墓地卡以表侧表示作为代价(REASON_COST)除外。
 	Duel.Remove(g,POS_FACEUP,REASON_COST)
 end
--- 过滤函数：判定卡片是否为魔法·陷阱卡（用于选择破坏对象）。
+-- 过滤函数filter：判断卡片是否为魔法卡或陷阱卡。
 function c33875961.filter(c)
 	return c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
--- 破坏效果的目标指定函数：选择场上与指示物数量相同的魔法·陷阱卡作为效果对象。
+-- 破坏效果的目标函数destg：获取自身指示物数量，选择场上同等数量的魔法·陷阱卡作为对象并登记破坏操作信息。
 function c33875961.destg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsOnField() and c33875961.filter(chkc) end
 	local ct=e:GetHandler():GetCounter(0x28)
-	-- 目标检测：场上存在至少ct张魔法·陷阱卡可以选择为对象时才可发动。
+	-- 发动检查：确认场上至少存在与当前指示物数量相等的可作为对象的魔法·陷阱卡。
 	if chk==0 then return Duel.IsExistingTarget(c33875961.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,ct,nil) end
-	-- 弹出选择提示，让玩家选择要破坏的魔法·陷阱卡。
+	-- 向自己发送选择提示信息：“请选择要破坏的卡”。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)  --"请选择要破坏的卡"
-	-- 选择ct张场上的魔法·陷阱卡作为效果对象。
+	-- 让自己在双方场上选择与指示物数量相等的魔法·陷阱卡作为效果对象。
 	local g=Duel.SelectTarget(tp,c33875961.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,ct,ct,nil)
-	-- 设置操作信息，宣告将破坏这些对象卡，数量为ct。
+	-- 登记操作信息：破坏所选中的魔法·陷阱卡。
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,ct,0,0)
 end
--- 效果处理时，获取连锁对象；若对象卡仍与效果关联则全部破坏，之后取除此卡全部指示物。
+-- 破坏效果的处理函数desop：若对象卡全部仍与该效果保持关联则将其破坏，随后取除自身全部0x28指示物。
 function c33875961.desop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中被指定为对象的卡组（即选择要破坏的魔法·陷阱卡）。
+	-- 获取本次连锁指定的全部对象卡片组。
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	if g:FilterCount(Card.IsRelateToEffect,nil,e)==g:GetCount() then
-		-- 将这些对象卡以效果破坏。
+		-- 以效果原因破坏选中的全部魔法·陷阱卡对象。
 		Duel.Destroy(g,REASON_EFFECT)
 	end
 	local ct=e:GetHandler():GetCounter(0x28)

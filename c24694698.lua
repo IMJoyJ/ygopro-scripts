@@ -24,62 +24,62 @@ function c24694698.initial_effect(c)
 	e2:SetOperation(c24694698.drop)
 	c:RegisterEffect(e2)
 end
--- 定义第一个效果的过滤函数：筛选卡组中满足条件的自然怪兽，要求为怪兽卡、卡名带有「自然」且可以被送去墓地。
+-- ①效果的过滤函数：筛选卡名含「自然」且可送去墓地的怪兽
 function c24694698.tgfilter(c)
 	return c:IsType(TYPE_MONSTER) and c:IsSetCard(0x2a) and c:IsAbleToGrave()
 end
--- 定义第一个效果的发动条件与操作信息设置：召唤成功时，若卡组存在可送墓的自然怪兽则允许发动，并预设置送去墓地的效果信息。
+-- ①效果的发动条件与操作信息设置函数
 function c24694698.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查卡组是否存在至少1张符合条件的自然怪兽（满足tgfilter），作为发动条件。
+	-- 发动前检查自己卡组是否存在可送去墓地的「自然」怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c24694698.tgfilter,tp,LOCATION_DECK,0,1,nil) end
-	-- 预设置效果处理信息：从卡组把1张卡送去墓地，数量为1，对象不确定。
+	-- 登记操作信息：从自己卡组把1只怪兽送去墓地
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,tp,LOCATION_DECK)
 end
--- 定义第一个效果的处理：从卡组选择1张符合条件的自然怪兽并送去墓地。
+-- ①效果的结算函数：从卡组选1只「自然」怪兽送去墓地
 function c24694698.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 显示“请选择要送去墓地的卡”的提示消息。
+	-- 向发动玩家提示选择要送去墓地的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)  --"请选择要送去墓地的卡"
-	-- 由玩家从卡组选择1张符合条件的自然怪兽（tgfilter）。
+	-- 从自己卡组选择1只满足条件的「自然」怪兽
 	local g=Duel.SelectMatchingCard(tp,c24694698.tgfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
-		-- 将选择的卡以效果原因送去墓地。
+		-- 将选中的怪兽以效果理由送去墓地
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	end
 end
--- 定义第二个效果的过滤函数：筛选墓地里满足条件的自然怪兽，要求为怪兽卡、卡名带有「自然」且可以返回卡组。
+-- ②效果的过滤函数：筛选卡名含「自然」且可返回卡组的怪兽
 function c24694698.filter(c)
 	return c:IsSetCard(0x2a) and c:IsType(TYPE_MONSTER) and c:IsAbleToDeck()
 end
--- 定义第二个效果的发动条件、取对象选择和操作信息设置：选择墓地2张自然怪兽返回卡组，然后抽1张卡。
+-- ②效果的取对象与操作信息设置函数
 function c24694698.drtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c24694698.filter(chkc) end
-	-- 检查发动条件：墓地存在至少2张符合条件的自然怪兽可以作为对象，且玩家可以抽1张卡。
+	-- 发动前检查自己墓地是否存在至少2只可返回卡组的「自然」怪兽，且发动玩家能抽1张卡
 	if chk==0 then return Duel.IsExistingTarget(c24694698.filter,tp,LOCATION_GRAVE,0,2,nil) and Duel.IsPlayerCanDraw(tp,1) end
-	-- 显示“请选择要返回卡组的卡”的提示消息。
+	-- 向发动玩家提示选择要返回卡组的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)  --"请选择要返回卡组的卡"
-	-- 从墓地选择2张符合条件的自然怪兽作为效果对象。
+	-- 从自己墓地选择2只满足条件的「自然」怪兽作为对象
 	local g=Duel.SelectTarget(tp,c24694698.filter,tp,LOCATION_GRAVE,0,2,2,nil)
-	-- 设置操作信息：将2张对象卡返回卡组。
+	-- 登记操作信息：将选中的2只对象怪兽返回卡组
 	Duel.SetOperationInfo(0,CATEGORY_TODECK,g,2,0,0)
-	-- 设置操作信息：抽1张卡。
+	-- 登记操作信息：发动玩家抽1张卡
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- 定义第二个效果的处理：对象卡返回卡组，若两张都正确返回则抽1张卡。
+-- ②效果的结算函数：将2只对象怪兽洗回卡组后抽1张卡（存在YGO402缺陷）
 function c24694698.drop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中这张卡发动时选择的对象卡组。
+	-- 获取本连锁选择的全部对象卡片组
 	local tg=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	if not tg or tg:FilterCount(Card.IsRelateToEffect,nil,e)~=2 then return end
-	-- 将对象卡返回持有者卡组（以洗牌方式，置于卡组底端作为临时标记，随后洗切）。
+	-- 【脚本缺陷/YGO402】e2的Operation调用Duel.SendtoDeck将2只怪兽返回卡组（drtg也已SetOperationInfo登记CATEGORY_TODECK），但e2:SetCategory仅设置了CATEGORY_DRAW，遗漏了CATEGORY_TODECK，可能导致依赖IsHasCategory(CATEGORY_TODECK)的效果判定异常
 	Duel.SendtoDeck(tg,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
-	-- 获取上一步实际被操作的卡组。
+	-- 获取刚才实际被操作移动的卡片组
 	local g=Duel.GetOperatedGroup()
-	-- 如果实际被操作的卡组中有卡进入了卡组，则洗切卡组。
+	-- 若实际有卡片返回了主卡组，则手动洗切发动玩家的卡组
 	if g:IsExists(Card.IsLocation,1,nil,LOCATION_DECK) then Duel.ShuffleDeck(tp) end
 	local ct=g:FilterCount(Card.IsLocation,nil,LOCATION_DECK+LOCATION_EXTRA)
 	if ct==2 then
-		-- 插入效果处理间断，使后续的抽卡视为不同时处理。
+		-- 中断效果处理，使返回卡组与后续抽卡视为不同时处理
 		Duel.BreakEffect()
-		-- 使玩家抽1张卡，触发原因为效果。
+		-- 让发动玩家以效果理由从卡组抽1张卡
 		Duel.Draw(tp,1,REASON_EFFECT)
 	end
 end

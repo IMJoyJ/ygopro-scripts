@@ -9,7 +9,7 @@ function c11682713.initial_effect(c)
 	e1:SetCategory(CATEGORY_DECKDES)
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e1:SetCode(EVENT_BATTLE_DESTROYING)
-	-- 设置①效果的发动条件：这张卡与对方怪兽战斗并将其战斗破坏送去墓地时才能发动。
+	-- 使用aux.bdogcon作为①效果的发动条件，确认这张卡与本次战斗有关、战斗破坏了对方怪兽且该怪兽已送去墓地
 	e1:SetCondition(aux.bdogcon)
 	e1:SetTarget(c11682713.target)
 	e1:SetOperation(c11682713.operation)
@@ -25,47 +25,47 @@ function c11682713.initial_effect(c)
 	e2:SetOperation(c11682713.tdop)
 	c:RegisterEffect(e2)
 end
--- ①效果的发动时点合法判定：检查自己能否把卡组最上面的1张卡送去墓地（即能否进行翻卡组操作），满足才允许发动。
+-- ①效果的发动条件检查：确认自己是否能将卡组顶端1张卡送去墓地
 function c11682713.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时点检查：若玩家不能将卡组最上方1张卡送去墓地，则不能发动效果①。
+	-- 检查自己是否可以将卡组最上面1张卡送去墓地（如空卡组或受到禁止堆墓影响时返回false）
 	if chk==0 then return Duel.IsPlayerCanDiscardDeck(tp,1) end
 end
--- ①效果处理：翻开自己卡组最上面的卡；若该卡是植物族怪兽则将其送去墓地（原因记为效果+翻开），否则将其放回卡组最下面。
+-- 执行①效果处理：翻开卡组最上面1张卡，若是植物族怪兽则送去墓地，否则放回卡组最下面
 function c11682713.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 处理中再次确认玩家仍能将卡组顶端1张卡送去墓地；若不能则终止处理。
+	-- 结算时再次检查自己是否能将卡组顶端1张卡送去墓地，不能则中止
 	if not Duel.IsPlayerCanDiscardDeck(tp,1) then return end
-	-- 向所有玩家确认自己卡组最上面的1张卡。
+	-- 将自己卡组最上面的1张卡翻开确认
 	Duel.ConfirmDecktop(tp,1)
-	-- 获取自己卡组最上面的1张卡作为待处理对象。
+	-- 获取自己卡组最上面1张卡构成的卡片组
 	local g=Duel.GetDecktopGroup(tp,1)
 	local tc=g:GetFirst()
 	if tc:IsRace(RACE_PLANT) then
-		-- 禁止后续自动洗切卡组（因为从卡组顶端取卡送去墓地，避免系统洗牌）。
+		-- 关闭紧接着下一次操作的洗卡检查，以免送去墓地后触发不必要的卡组洗切
 		Duel.DisableShuffleCheck()
-		-- 将翻开的植物族卡送去墓地，原因标记为效果+翻开（REASON_EFFECT+REASON_REVEAL），以触发②效果。
+		-- 将翻开的植物族怪兽以效果且翻开（REASON_EFFECT+REASON_REVEAL）为原因送去墓地
 		Duel.SendtoGrave(g,REASON_EFFECT+REASON_REVEAL)
 	else
-		-- 将翻开的非植物族卡放到卡组最下面（回到卡组底部）。
+		-- 若翻开的不是植物族怪兽，则将该卡移动到自己卡组最下面
 		Duel.MoveSequence(tc,SEQ_DECKBOTTOM)
 	end
 end
--- ②效果的发动条件：这张卡在卡组中被效果翻开并送去墓地（之前位置为卡组且原因包含翻开）时才能发动。
+-- 判断②效果的发动条件：这张卡是否是从卡组（LOCATION_DECK）因效果翻开（REASON_REVEAL）而被送去墓地
 function c11682713.tdcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousLocation(LOCATION_DECK) and c:IsReason(REASON_REVEAL)
 end
--- ②效果的发动时点合法判定：检查这张卡能否加入手卡；若能，则设置其加入手卡的操作信息。
+-- ②效果的发动条件检查与操作信息设置：确认自身可以加入手卡并登记CATEGORY_TOHAND
 function c11682713.tdtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToHand() end
-	-- 设置操作信息：分类为加入手卡，对象为这张卡，数量1，供系统检测（如星尘龙等后续效果）。
+	-- 设置操作信息：预计将墓地的这张卡加入手卡（CATEGORY_TOHAND）
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,e:GetHandler(),1,0,0)
 end
--- ②效果处理：若这张卡仍与此效果关联，则将其加入手卡，并向对方玩家确认。
+-- 执行②效果处理：若这张卡仍与效果保持联系，则加入手卡并向对方确认
 function c11682713.tdop(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetHandler():IsRelateToEffect(e) then
-		-- 将这张卡加入其持有者手卡，原因为效果。
+		-- 将墓地的这张卡以效果为原因加入持有者手卡（【脚本缺陷/YGO402】e2 注册时未调用 e2:SetCategory(CATEGORY_TOHAND)，尽管 tdtg 已设置 CATEGORY_TOHAND 的 OperationInfo，但缺少 SetCategory 可能导致依赖 Effect.IsHasCategory(CATEGORY_TOHAND) 的检测失效，应补充 e2:SetCategory(CATEGORY_TOHAND)）
 		Duel.SendtoHand(e:GetHandler(),nil,REASON_EFFECT)
-		-- 向对方玩家公开确认这张加入手卡的卡。
+		-- 将加入手卡的这张卡给对方确认
 		Duel.ConfirmCards(1-tp,e:GetHandler())
 	end
 end

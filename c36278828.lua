@@ -17,27 +17,28 @@ end
 c36278828.mentioned_counter={
 	[0x1009]=true,
 }
--- 效果的对象选择函数：检查连锁对象是否合法、判断效果能否发动、选择对方场上1只可放置毒指示物的怪兽作为对象并设置操作信息。
+-- ①效果的target函数：检查并选择对方怪兽区域1只可放置毒指示物的怪兽作为对象
 function c36278828.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- [真缺陷/YGO304] 对象转移校验缺少位置限定 chkc:IsLocation(LOCATION_MZONE)，与下方 Duel.IsExistingTarget/SelectTarget 限定的对方怪兽区域不一致；若对方魔陷区存在可放置毒指示物的表侧卡片，「暗迁士」等转对象效果可能非法将对象转移至对方魔陷区（应补上 chkc:IsLocation(LOCATION_MZONE)）
 	if chkc then return chkc:IsControler(1-tp) and chkc:IsCanAddCounter(0x1009,1) end
-	-- 发动条件检查：对方主要怪兽区是否存在至少1只可以放置1个毒指示物（0x1009）且能成为效果对象的怪兽。
+	-- 发动检测：对方怪兽区域是否存在至少1只可成为对象且可放置1个毒指示物的怪兽
 	if chk==0 then return Duel.IsExistingTarget(Card.IsCanAddCounter,tp,0,LOCATION_MZONE,1,nil,0x1009,1) end
-	-- 向发动玩家发送选择提示信息「请选择表侧表示的卡」。
+	-- 向自己玩家发送提示：请选择表侧表示的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)  --"请选择表侧表示的卡"
-	-- 让发动玩家选择对方场上1只可以放置1个毒指示物的怪兽作为本效果的对象。
+	-- 让玩家从对方怪兽区域选择1只可放置1个毒指示物的怪兽作为效果对象
 	local g=Duel.SelectTarget(tp,Card.IsCanAddCounter,tp,0,LOCATION_MZONE,1,1,nil,0x1009,1)
-	-- 设置当前连锁的操作信息为指示物效果（CATEGORY_COUNTER），确定要处理1个指示物。
+	-- 登记操作信息：将放置1个指示物
 	Duel.SetOperationInfo(0,CATEGORY_COUNTER,nil,1,0,0)
 end
--- 效果处理函数：取得对象怪兽，若其仍与本效果关联且可以放置毒指示物，则记录其当前攻击力并放置1个毒指示物；若放置后攻击力由正数变为0，则触发相应的自定义事件。
+-- ①效果的operation函数：为对象怪兽放置1个毒指示物，若其攻击力因此从大于0变为0则触发自定义事件（蛇毒沼泽等）
 function c36278828.operation(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得当前连锁的第1个对象卡（即被选择的对方怪兽）。
+	-- 获取发动时指定的目标怪兽
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsCanAddCounter(0x1009,1) then
 		local atk=tc:GetAttack()
 		tc:AddCounter(0x1009,1)
 		if atk>0 and tc:IsAttack(0) then
-			-- 以该怪兽触发自定义事件EVENT_CUSTOM+54306223（用于该怪兽因毒指示物攻击力变为0的联动诱发时点）。
+			-- 触发自定义事件 EVENT_CUSTOM+54306223，用于通知「蛇毒沼泽」等卡片因毒指示物使怪兽攻击力变为0
 			Duel.RaiseEvent(tc,EVENT_CUSTOM+54306223,e,0,0,0,0)
 		end
 	end

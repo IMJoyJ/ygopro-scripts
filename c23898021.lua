@@ -23,10 +23,10 @@ function c23898021.initial_effect(c)
 	e2:SetOperation(c23898021.thop)
 	c:RegisterEffect(e2)
 end
--- 召唤成功时，给自身注册一个使原本攻击力变为1000的效果，该效果会因离场或无效化等标准重置状态而消失。
+-- 在通常召唤的代价时机为这张卡注册一个不可被无效的持续效果，将原本攻击力设为1000，离场或变为里侧表示或效果无效时重置（不含重新上场重置）
 function c23898021.regop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- ①：召唤的这张卡的原本攻击力变成1000。
+	-- 原本攻击力变成1000。
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_SET_BASE_ATTACK)
@@ -34,44 +34,44 @@ function c23898021.regop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD-RESET_TOFIELD+RESET_DISABLE)
 	c:RegisterEffect(e1)
 end
--- 效果②发动代价：选择并解放自己场上1只暗属性怪兽；若不存在可解放的暗属性怪兽则不能发动。
+-- ②效果的发动代价：确认并解放自己场上1只暗属性怪兽
 function c23898021.thcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 发动时检查：自己场上是否存在至少1只暗属性且满足解放条件的怪兽，若没有则不能发动该效果。
+	-- 发动条件检查：确认自己场上存在至少1只可解放的暗属性怪兽
 	if chk==0 then return Duel.CheckReleaseGroup(tp,Card.IsAttribute,1,nil,ATTRIBUTE_DARK) end
-	-- 选择自己场上1只暗属性怪兽作为解放代价。
+	-- 让玩家从自己场上选择1只暗属性怪兽
 	local g=Duel.SelectReleaseGroup(tp,Card.IsAttribute,1,1,nil,ATTRIBUTE_DARK)
-	-- 将选择的怪兽解放（作为COST，不计入效果处理）。
+	-- 将选中的怪兽作为发动代价（REASON_COST）解放
 	Duel.Release(g,REASON_COST)
 end
--- 定义符合条件的卡：类型为通常陷阱且可以盖放到魔陷区（即卡组中可盖放的陷阱卡）。
+-- 过滤条件：筛选当前类型为通常陷阱（严格等于TYPE_TRAP）且可以盖放的卡
 function c23898021.thfilter(c)
 	return c:GetType()==TYPE_TRAP and c:IsSSetable()
 end
--- 效果②的目标条件：自己魔陷区有空位，且卡组中存在至少3张满足thfilter的陷阱卡；满足条件才可发动。
+-- ②效果的目标检查：检查自己魔陷区有空位且卡组存在至少3张符合条件的可盖放通常陷阱卡
 function c23898021.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己魔陷区是否有空位可用。
+	-- 发动条件检查：确认自己魔法与陷阱区域至少有1个空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
-		-- 检查卡组中是否存在至少3张满足过滤条件的陷阱卡（用于展示并让对手选择）。
+		-- 发动条件检查：确认自己卡组中存在至少3张可盖放的通常陷阱卡
 		and Duel.IsExistingMatchingCard(c23898021.thfilter,tp,LOCATION_DECK,0,3,nil) end
-	-- 登记操作信息：声明本连锁涉及从卡组选择卡牌（分类为回手牌、数量1），用于给予系统检测信息。
+	-- [脚本缺陷/YGO316] 此处误声明了 CATEGORY_TOHAND + LOCATION_DECK（疑似从检索模板复制粘贴未清理）。本效果实际是从卡组盖放陷阱卡（e2 的 SetCategory 为 CATEGORY_SSET，thop 调用 Duel.SSet），并非加入手卡；错误声明会导致读取 CATEGORY_TOHAND 的效果或判定误触发，应删除该误写并视需要改为与盖放相符的操作信息。
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果处理：从卡组选出3张符合条件的陷阱卡展示给对方，对方随机选1张，将选中的卡在自己场上盖放；剩余卡留在卡组并洗切。
+-- ②效果的处理：从卡组取得满足条件的通常陷阱卡，选择3张给对方确认后由对方随机选1张，洗切卡组（其余卡回到卡组），并将选中的那1张盖放到自己场上
 function c23898021.thop(e,tp,eg,ep,ev,re,r,rp)
-	-- 从自己卡组中取出所有满足过滤条件的陷阱卡作为候选集合。
+	-- 从自己卡组获取所有可盖放的通常陷阱卡组成卡片组 g
 	local g=Duel.GetMatchingGroup(c23898021.thfilter,tp,LOCATION_DECK,0,nil)
 	if g:GetCount()>=3 then
-		-- 给发动者显示'请选择要盖放的卡'的提示，用于选择要展示的3张陷阱卡。
+		-- 向自己玩家发送提示：请选择要盖放的卡
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)  --"请选择要盖放的卡"
 		local sg=g:Select(tp,3,3,nil)
-		-- 将选出的3张卡展示给对手确认（对手可见这些卡）。
+		-- 将选出的3张通常陷阱卡展示给对方确认
 		Duel.ConfirmCards(1-tp,sg)
-		-- 给对手显示'请选择要盖放的卡'的提示，然后由系统从已展示的卡中随机选择1张。
+		-- 向对方玩家发送提示：请选择要盖放的卡
 		Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_SET)  --"请选择要盖放的卡"
 		local tg=sg:RandomSelect(1-tp,1)
-		-- 处理结束后洗切发动者的卡组（因为展示的剩余卡将留在卡组并重新排列）。
+		-- 洗切自己的卡组（使未被选中的卡回到卡组并随机排列）
 		Duel.ShuffleDeck(tp)
-		-- 将对方随机选中的1张陷阱卡以里侧表示盖放到发动者（tp）的魔陷区。
+		-- 将对方随机选中的1张通常陷阱卡盖放到自己的魔法与陷阱区域（ignore_field=false）
 		Duel.SSet(tp,tg,tp,false)
 	end
 end

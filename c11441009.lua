@@ -5,7 +5,7 @@
 -- ①：支付600基本分，把这张卡1个超量素材取除才能发动。自己抽1张。
 -- ②：自己墓地有念动力族·3星怪兽存在，这张卡以外的怪兽的效果发动时，把这张卡1个超量素材取除才能发动。那个发动无效并破坏。
 local s,id,o=GetID()
--- 该函数初始化卡的召唤手续和两个效果：先添加“8星怪兽×2”的XYZ召唤手续，并允许在自己的「朋克」融合·同调怪兽上重叠作超量召唤；然后注册①抽卡效果和②无效并破坏效果的发动条件、代价与处理。
+-- 注册卡片初始化效果：添加通常及叠加超量召唤手续，并注册①抽卡起动效果与②无效并破坏的诱发即时效果（注意：第22行误写成 e1:SetDescription 覆盖了已注册的 e1 描述，导致 e2 缺少描述）。
 function s.initial_effect(c)
 	aux.AddXyzProcedure(c,nil,8,2,s.ovfilter,aux.Stringid(id,0),2,s.xyzop)  --"是否在「朋克」融合·同调怪兽上面重叠来超量召唤？"
 	c:EnableReviveLimit()
@@ -22,6 +22,7 @@ function s.initial_effect(c)
 	c:RegisterEffect(e1)
 	-- ②：自己墓地有念动力族·3星怪兽存在，这张卡以外的怪兽的效果发动时，把这张卡1个超量素材取除才能发动。那个发动无效并破坏。
 	local e2=Effect.CreateEffect(c)
+	-- 【脚本缺陷/YGO324】e1 已在第20行完成 RegisterEffect 注册，此处却误写为 e1:SetDescription(aux.Stringid(id,2))（应为 e2:SetDescription(aux.Stringid(id,2))）。实战中会导致①效果的描述被覆盖为“无效发动”，而②效果缺少效果描述；需将变量名改为 e2。
 	e1:SetDescription(aux.Stringid(id,2))  --"无效发动"
 	e2:SetCategory(CATEGORY_NEGATE|CATEGORY_DESTROY)
 	e2:SetType(EFFECT_TYPE_QUICK_O)
@@ -35,76 +36,76 @@ function s.initial_effect(c)
 	e2:SetOperation(s.negop)
 	c:RegisterEffect(e2)
 end
--- 超量召唤手续的替代素材过滤函数：判定作为叠放对象的怪兽是否为表侧表示、属于「朋克」系列且为融合或同调怪兽。
+-- 过滤条件：表侧表示的「朋克」（0x171）融合或同调怪兽，用于判定能否作为重叠超量召唤的素材。
 function s.ovfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x171) and c:IsType(TYPE_FUSION+TYPE_SYNCHRO)
 end
--- 超量召唤手续的追加操作函数：若选择用「朋克」融合·同调怪兽重叠召唤，则检查本回合是否已经使用过该特殊召唤方式，并注册对应的誓约标记。
+-- 叠加超量召唤的发动条件与使用登记：每回合最多只能进行1次在「朋克」融合·同调怪兽上重叠的超量召唤。
 function s.xyzop(e,tp,chk)
-	-- 在发动前检查本回合是否已经用「朋克」融合·同调怪兽进行过该卡的追加超量召唤，返回是否允许发动。
+	-- 检查本回合玩家 tp 是否尚未进行过此卡的重叠超量召唤（对应标识效果数为0）。
 	if chk==0 then return Duel.GetFlagEffect(tp,id)==0 end
-	-- 在决斗者身上注册一个“本回合已使用过「朋克」融合·同调怪兽重叠召唤”的誓约标记，持续到结束阶段。
+	-- 为玩家 tp 注册回合结束重置的誓约标识效果，记录本回合已使用过叠加超量召唤。
 	Duel.RegisterFlagEffect(tp,id,RESET_PHASE+PHASE_END,EFFECT_FLAG_OATH,1)
 end
--- ①效果的代价函数：支付600基本分，并且取除这张卡的1个超量素材作为发动代价。
+-- ①效果的发动代价：支付600基本分并取除这张卡的1个超量素材。
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价发动前检查：这张卡是否有至少1个超量素材可取除，并且持有者能否支付600基本分。
+	-- 发动前检查：确认这张卡能作为代价取除1个超量素材，且自己能够支付600基本分。
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) and Duel.CheckLPCost(tp,600) end
-	-- 处理代价：从控制者处实际支付600基本分。
+	-- 让玩家 tp 支付600基本分作为代价。
 	Duel.PayLPCost(tp,600)
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- ①效果的目标与处理信息设定函数：效果处理时自己抽1张卡，并将抽卡对象和数量写入连锁信息。
+-- ①效果的对象/信息设置：确认自己可以抽1张卡，并将抽卡玩家与数量设为当前连锁信息。
 function s.drtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查控制者是否可以抽1张卡作为发动的合法条件。
+	-- 发动前检查：确认玩家 tp 当前是否能够通过效果抽1张卡。
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end
-	-- 将当前连锁的对象玩家设置为效果发动者自身，供抽卡处理时确定抽牌玩家。
+	-- 将当前连锁的对象玩家设置为 tp。
 	Duel.SetTargetPlayer(tp)
-	-- 将当前连锁的对象参数设置为1，表示抽卡数量为1。
+	-- 将当前连锁的对象参数（抽卡数量）设置为 1。
 	Duel.SetTargetParam(1)
-	-- 设置操作信息，声明本次效果将执行抽1张卡的操作，用于相关效果检测（如不能抽卡等）。
+	-- 设置当前连锁的抽卡操作信息（预计由 tp 抽1张卡）。
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
 end
--- ①效果实际处理函数：根据之前设定的对象玩家和抽卡数量执行抽卡。
+-- ①效果的处理：读取连锁的对象玩家与抽卡数量并执行抽卡。
 function s.drop(e,tp,eg,ep,ev,re,r,rp)
-	-- 从当前连锁中取出目标玩家和目标参数，即抽卡的玩家和数量。
+	-- 从当前连锁信息中取出预先设定的对象玩家 p 与抽卡数量 d。
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
-	-- 让目标玩家以效果原因抽取指定数量的卡。
+	-- 让玩家 p 以效果原因抽 d 张卡。
 	Duel.Draw(p,d,REASON_EFFECT)
 end
--- ②效果的辅助过滤函数：判断怪兽是否为等级3且念动力族，用于检查墓地是否存在符合条件的怪兽。
+-- 墓地过滤条件：等级为3星的念动力族怪兽。
 function s.cfilter(c)
 	return c:IsLevel(3) and c:IsRace(RACE_PSYCHO)
 end
--- ②效果的发动条件：当前连锁可被无效，本卡未被战斗破坏；发动效果的怪兽不是本卡，且为怪兽效果；自己墓地存在等级3念动力族怪兽。
+-- ②效果的发动条件：当前连锁可被无效、自身未被战破、发动效果的是这张卡以外的怪兽，且自己墓地存在念动力族·3星怪兽。
 function s.negcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 检查该连锁效果是否能被无效，并且这张卡自身没有被战斗破坏（保证能发动效果）。
+	-- 检查连锁 ev 的发动能否被无效，且这张卡本身不处于已被战斗破坏的状态。
 	return Duel.IsChainNegatable(ev) and not c:IsStatus(STATUS_BATTLE_DESTROYED)
 		and re:GetHandler()~=c and re:IsActiveType(TYPE_MONSTER)
-		-- 检查自己墓地是否存在任意1只等级3的念动力族怪兽，作为②效果的发动前提。
+		-- 检查自己墓地是否存在至少1只满足 s.cfilter（3星·念动力族）的怪兽。
 		and Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_GRAVE,0,1,nil)
 end
--- ②效果的代价函数：取除这张卡的1个超量素材作为发动代价。
+-- ②效果的发动代价：检查并取除这张卡的1个超量素材。
 function s.negcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():CheckRemoveOverlayCard(tp,1,REASON_COST) end
 	e:GetHandler():RemoveOverlayCard(tp,1,1,REASON_COST)
 end
--- ②效果的目标设定函数：无论何种情况都可发动，设定将使该怪兽效果无效并破坏的操作信息；若对象怪兽可破坏且与效果关联，则追加破坏信息。
+-- ②效果的发动信息设置：登记无效发动的操作信息，若目标卡可破坏且与原连锁相关联则一并登记破坏信息。
 function s.negtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：声明要把当前连锁的怪兽效果发动无效（对象为连锁的那组卡/效果）。
+	-- 设置当前连锁的无效发动操作信息，对象为连锁发动的卡 eg。
 	Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
 	if re:GetHandler():IsDestructable() and re:GetHandler():IsRelateToEffect(re) then
-		-- 若该怪兽可被破坏且仍属于该效果的对象，则设置操作信息：声明要将其破坏。
+		-- 设置当前连锁的破坏操作信息，对象为连锁发动的卡 eg。
 		Duel.SetOperationInfo(0,CATEGORY_DESTROY,eg,1,0,0)
 	end
 end
--- ②效果实际处理函数：无效当前连锁的怪兽效果，并将对应的怪兽破坏。
+-- ②效果的处理：尝试使该怪兽效果的发动无效，若成功且原卡仍与该效果相关联则将其破坏。
 function s.negop(e,tp,eg,ep,ev,re,r,rp)
-	-- 实际执行发动无效；且确认该怪兽仍与所发动的效果关联（没有离场或失去对象）。
+	-- 使连锁 ev 的发动无效，若无效成功且引发连锁的卡仍与原效果 re 保持关联则继续执行破坏。
 	if Duel.NegateActivation(ev) and re:GetHandler():IsRelateToEffect(re) then
-		-- 以效果原因破坏被无效了效果的怪兽。
+		-- 以效果原因破坏引发连锁 re 的那张卡。
 		Duel.Destroy(re:GetHandler(),REASON_EFFECT)
 	end
 end

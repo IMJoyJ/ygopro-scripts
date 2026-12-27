@@ -14,33 +14,34 @@ function c168917.initial_effect(c)
 	e1:SetOperation(c168917.spop)
 	c:RegisterEffect(e1)
 end
--- 筛选符合条件的对象：表侧表示、作为装备卡装备在怪兽身上、卡名带有「大日」字段，且能够以表侧守备表示被特殊召唤。
+-- 过滤自己魔陷区可作为特殊召唤对象的卡：表侧表示、当前有装备对象（当作装备卡使用）、卡名含「大日」且可表侧守备表示特殊召唤
 function c168917.filter(c,e,tp)
 	return c:IsFaceup() and c:GetEquipTarget() and c:IsSetCard(0x30) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_DEFENSE)
 end
--- 目标选择与发动合法性检查：若chkc是卡片，则校验其是否为自己魔陷区的表侧装备卡且满足筛选条件；若chk==0，则检查是否满足发动条件（有空格且存在符合条件的对象）。
+-- 发动时校验与取对象检查：校验对象转移合法性，确认自己有可用怪兽区且魔陷区存在满足 filter 的可取对象卡
 function c168917.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_SZONE) and chkc:IsControler(tp) and c168917.filter(chkc,e,tp) end
-	-- 发动条件之一：自己主要怪兽区有空余位置，用于特殊召唤对象怪兽。
+	-- 检查自己场上至少有1个可用的怪兽区
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		-- 发动条件之二：自己魔陷区存在1张满足筛选条件且能成为效果对象的装备卡（当作装备卡使用的大日怪兽）。
+		-- 检查自己魔陷区是否存在至少1张满足 filter 且可成为本效果对象的卡
 		and Duel.IsExistingTarget(c168917.filter,tp,LOCATION_SZONE,0,1,nil,e,tp) end
-	-- 向玩家显示选择提示，提示文字为“请选择要特殊召唤的卡”。
+	-- 向自己发送选择要特殊召唤的卡的提示信息
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 让玩家从自己魔陷区选择1张满足条件的卡作为对象，并将该卡登记为当前连锁的效果对象。
+	-- 让自己选择自己魔陷区1张满足 filter 的卡作为本次效果的对象
 	local g=Duel.SelectTarget(tp,c168917.filter,tp,LOCATION_SZONE,0,1,1,nil,e,tp)
-	-- 设置操作信息：本次连锁会进行1只怪兽的特殊召唤，供其他卡牌根据此信息发动或响应。
+	-- 设置当前连锁的特殊召唤操作信息（对象为选中的卡，数量为1）
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
 end
--- 效果处理：取出对象并执行特殊召唤；若特殊召唤成功，则给该怪兽附加离场时改为从游戏中除外的效果。
+-- 效果处理：若对象卡仍与本效果关联且将其表侧守备表示特殊召唤成功，则对其施加离场除外重定向效果
 function c168917.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 获取当前连锁中选择的对象卡。
+	-- 获取当前连锁的唯一对象卡
 	local tc=Duel.GetFirstTarget()
-	-- 确认对象卡与效果仍有联系后，以表侧守备表示将其特殊召唤到自己场上；若特殊召唤成功（返回值不等于0），则继续执行后续处理。
+	-- 检查对象卡是否仍与本效果关联，并尝试以表侧守备表示特殊召唤到自己场上且确认成功
 	if tc:IsRelateToEffect(e) and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP_DEFENSE)~=0 then
 		-- 这个效果特殊召唤的怪兽从场上离开的场合从游戏中除外。
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
+		-- 为特殊召唤的怪兽设置离场重定向效果（离场时改为除外）。【诊断核实/误报】：静态规则 YGO340 提示缺少 EFFECT_FLAG_CANNOT_DISABLE，但据 ocgcore/effect.cpp:74-77，单卡效果仅在 powner==phandler 或置位 EFFECT_FLAG_OWNER_RELATE 时才受 STATUS_DISABLED 影响；此处 e1 的 owner 是哈普托大日而 handler 是被特召的「大日」怪兽 tc（powner~=phandler 且未设 EFFECT_FLAG_OWNER_RELATE），因此 tc 离场前被效果无效不会禁用该重定向。
 		e1:SetCode(EFFECT_LEAVE_FIELD_REDIRECT)
 		e1:SetReset(RESET_EVENT+RESETS_REDIRECT)
 		e1:SetValue(LOCATION_REMOVED)
