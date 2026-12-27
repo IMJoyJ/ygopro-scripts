@@ -4,7 +4,7 @@
 -- ①：以自己场上1张「咒眼」魔法·陷阱卡为对象才能发动。直到下个回合的结束时，那张卡只有1次不会被对方的效果破坏。
 -- ②：这张卡在墓地存在，自己场上有「咒眼之眷属 卡托布莱帕斯」以外的「咒眼」怪兽存在的场合才能发动。这张卡特殊召唤。这个效果特殊召唤的这张卡从场上离开的场合除外。
 function c45955628.initial_effect(c)
-	-- 这个卡名的①②的效果1回合各能使用1次。①：以自己场上1张「咒眼」魔法·陷阱卡为对象才能发动。直到下个回合的结束时，那张卡只有1次不会被对方的效果破坏。
+	-- 这个卡名的①②的效果1回合各能使用1次。 ①：以自己场上1张「咒眼」魔法·陷阱卡为对象才能发动。直到下个回合的结束时，那张卡只有1次不会被对方的效果破坏。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(45955628,0))
 	e1:SetType(EFFECT_TYPE_IGNITION)
@@ -14,7 +14,7 @@ function c45955628.initial_effect(c)
 	e1:SetTarget(c45955628.indtg)
 	e1:SetOperation(c45955628.indop)
 	c:RegisterEffect(e1)
-	-- ②：这张卡在墓地存在，自己场上有「咒眼之眷属 卡托布莱帕斯」以外的「咒眼」怪兽存在的场合才能发动。这张卡特殊召唤。这个效果特殊召唤的这张卡从场上离开的场合除外。
+	-- 这个卡名的①②的效果1回合各能使用1次。 ②：这张卡在墓地存在，自己场上有「咒眼之眷属 卡托布莱帕斯」以外的「咒眼」怪兽存在的场合才能发动。这张卡特殊召唤。这个效果特殊召唤的这张卡从场上离开的场合除外。
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(45955628,1))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -26,26 +26,27 @@ function c45955628.initial_effect(c)
 	e2:SetOperation(c45955628.spop)
 	c:RegisterEffect(e2)
 end
--- 过滤函数：判断某张卡是否表侧表示且属于「咒眼」魔法·陷阱卡，用于筛选①效果可选的对象。
+-- 过滤条件：字段含「咒眼」（0x129）的表侧表示魔法或陷阱卡
 function c45955628.tgfilter(c)
 	return c:IsSetCard(0x129) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsFaceup()
 end
--- ①效果的发动时点处理：校验对象合法性、检查是否有可指定的对象，并提示玩家选择1张自己场上的表侧表示「咒眼」魔法·陷阱卡作为对象。
+-- 效果①的发动检测与取对象处理：校验自己场上存在表侧表示的「咒眼」魔法·陷阱卡并选择 1 张作为对象（注：第 31 行 chkc 校验缺少位置限定，见诊断）
 function c45955628.indtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+	-- 【真实缺陷 / YGO304】对象转移校验 if chkc 分支仅判断了 chkc:IsControler(tp) 和 tgfilter(chkc)，缺少 chkc:IsOnField()（或 chkc:IsLocation(LOCATION_ONFIELD)），与第 32 行 Duel.IsExistingTarget 限定的 LOCATION_ONFIELD 不一致。核对 ocgcore（libcard.cpp:2643），IsFaceup 仅检查 POS_FACEUP，表侧除外区的「咒眼」魔法·陷阱卡也会返回 true。因此当暗迁士等效果转移对象时，可能非法转至除外区的表侧「咒眼」魔法·陷阱卡。正确做法：补充 chkc:IsOnField()（或 chkc:IsLocation(LOCATION_ONFIELD)）。
 	if chkc then return chkc:IsControler(tp) and c45955628.tgfilter(chkc) end
-	-- 效果发动合法性检查：确认自己场上存在至少1张符合条件（表侧表示「咒眼」魔法·陷阱卡）的卡可以作为对象，否则不能发动。
+	-- 发动条件检测：检查自己场上（LOCATION_ONFIELD）是否存在至少 1 张表侧表示的「咒眼」魔法·陷阱卡可成为对象
 	if chk==0 then return Duel.IsExistingTarget(c45955628.tgfilter,tp,LOCATION_ONFIELD,0,1,nil) end
-	-- 向玩家发送选择提示，显示“请选择效果的对象”消息。
+	-- 向玩家发出提示信息：请选择效果的对象
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)  --"请选择效果的对象"
-	-- 让发动者从自己场上选择1张符合条件的「咒眼」魔法·陷阱卡，将其登记为效果对象（取对象效果）。
+	-- 让玩家从自己场上选择 1 张表侧表示的「咒眼」魔法·陷阱卡作为对象
 	Duel.SelectTarget(tp,c45955628.tgfilter,tp,LOCATION_ONFIELD,0,1,1,nil)
 end
--- ①效果处理：取得对象卡，若对象仍与效果关联，则给对象卡赋予“1次不会被对方的效果破坏”的耐性效果，持续到下个回合结束。
+-- 效果①的处理函数：若对象仍与效果有联系，则赋予其直到下个回合结束时仅有 1 次不会被对方效果破坏的抗性
 function c45955628.indop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取得当前连锁中已被选择为对象的卡（即自己场上被指定的「咒眼」魔法·陷阱卡）。
+	-- 获取当前连锁指定的第 1 个对象卡片
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) then
-		-- 直到下个回合的结束时，那张卡只有1次不会被对方的效果破坏。
+		-- 直到下个回合的结束时，那张卡只有1次不会被对方的效果破坏。（注：indval 第 50 行存在 YGO104 缺陷）
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
@@ -56,32 +57,33 @@ function c45955628.indop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e1)
 	end
 end
--- 判断破坏是否来自对方的效果：若破坏原因包含效果破坏且破坏方为对方，则返回真，使该次破坏被无效。
+-- EFFECT_INDESTRUCTABLE_COUNT 的适用条件回调：判定本次破坏是否属于对方的效果破坏（注：第 50 行使用 rp~= 有边界缺陷，见诊断）
 function c45955628.indval(e,re,r,rp)
+	-- 【真实缺陷 / YGO104】判定「对方的效果破坏」使用了 rp~=e:GetHandlerPlayer() 而非 rp==1-e:GetHandlerPlayer()。核对 ocgcore，EFFECT_INDESTRUCTABLE_COUNT 传入的 rp 为 pcard->current.reason_player（operations.cpp:3520,3731）；在战斗破坏代替等场景下（processor.cpp:3120），引擎会以 REASON_EFFECT|REASON_REPLACE 且 reason_player=PLAYER_NONE（值为 2）调用 destroy，此时 operations.cpp:214 会写入 current.reason_player=PLAYER_NONE。rp~=e:GetHandlerPlayer() 会误判为 true，导致非对方玩家原因的效果破坏也错误触发并消耗唯一 1 次抗性。正确做法：改为 rp==1-e:GetHandlerPlayer()。
 	return bit.band(r,REASON_EFFECT)~=0 and rp~=e:GetHandlerPlayer()
 end
--- 过滤函数，用于检查一张怪兽是否为“表侧表示且除「咒眼之眷属 卡托布莱帕斯」以外的「咒眼」怪兽”，作为②效果的发动条件。
+-- 过滤条件：自己场上表侧表示的「咒眼之眷属 卡托布莱帕斯」以外的「咒眼」怪兽
 function c45955628.spcfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x129) and not c:IsCode(45955628)
 end
--- ②效果的发动条件判定：自己场上存在至少1只满足条件（表侧表示且除「咒眼之眷属 卡托布莱帕斯」以外的「咒眼」怪兽）时，才可在墓地发动。
+-- 效果②的发动条件：自己怪兽区存在至少 1 只其他卡名的表侧表示「咒眼」怪兽
 function c45955628.spcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 确认自己怪兽区存在至少1只符合条件的「咒眼」怪兽，以满足②效果的发动条件。
+	-- 检查自己怪兽区是否存在满足 spcfilter 的表侧表示「咒眼」怪兽
 	return Duel.IsExistingMatchingCard(c45955628.spcfilter,tp,LOCATION_MZONE,0,1,nil)
 end
--- ②效果的发动目标检查：确认墓地的这张卡可以特殊召唤且自己场上存在可用怪兽区空格，以允许发动。
+-- 效果②的发动检测：检查自己怪兽区是否有空位且墓地的这张卡可以被正常特殊召唤
 function c45955628.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	-- 合法性检查：确认自己场上有可用的主要怪兽区空格，以保证特殊召唤能够进行。
+	-- 发动条件检测：检查自己怪兽区是否至少有 1 个可用格子
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 登记本效果的操作信息：将特殊召唤这张卡这一操作通知系统（目标为这张卡，数量1）。
+	-- 设置操作信息：预计将这张卡本身特殊召唤
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
--- ②效果处理：若这张卡仍与效果关联，则将其表侧表示特殊召唤到己方场上；若召唤成功，则赋予其“从场上离开的场合除外”的效果。
+-- 效果②的处理函数：从墓地以表侧表示特殊召唤自身，成功后为其附加离场时除外的重定向效果
 function c45955628.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 确认这张卡仍在墓地且效果有效，然后将其从墓地表侧表示特殊召唤；成功后才继续设置离场除外效果。
+	-- 若自身仍与效果有联系且成功将其以表侧表示特殊召唤到自己怪兽区，则进入附加离场除外效果的分支
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 then
 		-- 这个效果特殊召唤的这张卡从场上离开的场合除外。
 		local e1=Effect.CreateEffect(c)

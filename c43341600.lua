@@ -12,7 +12,7 @@ function c43341600.initial_effect(c)
 	e1:SetTarget(c43341600.target)
 	e1:SetOperation(c43341600.activate)
 	c:RegisterEffect(e1)
-	-- ②：盖放的这张卡因对方的效果从场上离开，被送去墓地的场合或者被除外的场合才能发动。自己从卡组抽出自己场上的「女武神」怪兽的数量＋1张。
+	-- ②：盖放的这张卡因对方的效果从场上离开，被送去墓地的场合或者被除外的场合才能发动。自己从卡组抽出自己场上的「女武神」怪兽的数量＋1张。（注：e3通过Clone复用于EVENT_REMOVE，且drcon中rp~=tp存在YGO104不严谨写法）
 	local e2=Effect.CreateEffect(c)
 	e2:SetCategory(CATEGORY_DRAW)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -26,58 +26,59 @@ function c43341600.initial_effect(c)
 	e3:SetCode(EVENT_REMOVE)
 	c:RegisterEffect(e3)
 end
--- 过滤函数：判定怪兽是否为表侧表示且属于「女武神」系列（字段0x122），用于统计自己场上的女武神怪兽。
+-- 定义「女武神」怪兽过滤函数：表侧表示且字段包含「女武神」（0x122）
 function c43341600.cfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0x122)
 end
--- 效果对象选择与发动条件判定：若为连锁对象确认（chkc），对象须是对方墓地且可除外的卡；若为合法性检查（chk==0），须满足自己场上有女武神怪兽且对方墓地存在可选对象。
+-- 定义①效果的取对象检查与选择逻辑：要求自己怪兽区有「女武神」怪兽且对方墓地有可被取为对象并除外的卡
 function c43341600.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsAbleToRemove() and chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(1-tp) end
-	-- 发动条件检测：自己场上是否存在至少1只表侧表示的女武神怪兽。
+	-- 发动条件检查：确认自己怪兽区是否存在至少1只表侧表示的「女武神」怪兽
 	if chk==0 then return Duel.IsExistingMatchingCard(c43341600.cfilter,tp,LOCATION_MZONE,0,1,nil)
-		-- 发动条件检测：对方墓地是否存在至少1张可以被除外的卡。
+		-- 发动条件检查：确认对方墓地是否存在至少1张可被取为对象并除外的卡
 		and Duel.IsExistingTarget(Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,nil) end
-	-- 统计自己场上表侧表示的女武神怪兽数量，作为可选择对象的数量上限。
+	-- 统计自己怪兽区表侧表示的「女武神」怪兽数量，作为最多可选择的对象数上限
 	local ct=Duel.GetMatchingGroupCount(c43341600.cfilter,tp,LOCATION_MZONE,0,nil)
-	-- 向玩家显示选择提示消息：‘请选择要除外的卡’。
+	-- 发送提示信息，引导玩家选择要除外的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)  --"请选择要除外的卡"
-	-- 让玩家从对方墓地选择1~ct张（ct为自己场上女武神数量）可以除外的卡作为效果对象。
+	-- 让玩家选择对方墓地1至ct张可除外的卡作为连锁对象
 	local g=Duel.SelectTarget(tp,Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,1,ct,nil)
-	-- 设置连锁操作信息：本次效果将除外对象卡，数量为对象数，对象持有者为对方，位置为墓地。
+	-- 设置操作信息：告知引擎将要从对方墓地除外g中的卡
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,g:GetCount(),1-tp,LOCATION_GRAVE)
 end
--- 效果处理：从连锁信息中取得对象卡，将与效果关联的卡全部以表侧表示除外。
+-- 定义①效果的处理函数：筛选仍与本效果保持关联的对象卡并将其除外
 function c43341600.activate(e,tp,eg,ep,ev,re,r,rp)
-	-- 从连锁信息中取出本效果的对象卡组，并筛选出仍与这个效果存在关联的卡（排除已离场或对象被无效的卡）。
+	-- 获取连锁对象卡片组并过滤出仍与当前效果有关联的卡
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS):Filter(Card.IsRelateToEffect,nil,e)
 	if g:GetCount()>0 then
-		-- 将选中的卡以表侧表示除外，除外原因记为效果。
+		-- 将关联的对象卡以表侧表示按效果原因除外
 		Duel.Remove(g,POS_FACEUP,REASON_EFFECT)
 	end
 end
--- 效果②的触发条件：这张里侧表示的卡因对方玩家的效果从场上离开（送去墓地或被除外），且离场前由自己控制、处于场上里侧表示。
+-- 定义②效果的发动条件：盖放状态从场上因对方效果离开（注：第47行rp~=tp存在YGO104警告）
 function c43341600.drcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
+	-- 【潜在缺陷 / YGO104】判定对方效果原因玩家使用了rp~=tp而非rp==1-tp。据ocgcore(processor.cpp:3120)，当发生REASON_EFFECT|REASON_REPLACE等特殊破坏路径时reason_player可为PLAYER_NONE，此时rp~=tp会错误成立（与卡文「因对方的效果」不符）。虽一般效果操作rp为0或1，但仍应严格改为rp==1-tp
 	return c:IsReason(REASON_EFFECT) and rp~=tp and c:IsPreviousControler(tp)
 		and c:IsPreviousLocation(LOCATION_ONFIELD) and c:IsPreviousPosition(POS_FACEDOWN)
 end
--- 效果②的target：统计自己场上女武神数量，检查能否抽相应张数；设置对象玩家为自己，并写入抽卡的操作信息。
+-- 定义②效果的目标设定：计算当前自己场上「女武神」怪兽数并检查能否抽卡ct+1张
 function c43341600.drtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 统计自己场上表侧表示的女武神怪兽数量，用于计算抽卡张数。
+	-- 统计自己怪兽区表侧表示的「女武神」怪兽数量
 	local ct=Duel.GetMatchingGroupCount(c43341600.cfilter,tp,LOCATION_MZONE,0,nil)
-	-- 发动合法性检测：自己能否抽出（女武神数量+1）张卡。
+	-- 发动条件检查：确认自己当前是否可以效果抽ct+1张卡
 	if chk==0 then return Duel.IsPlayerCanDraw(tp,ct+1) end
-	-- 将本次连锁的对象玩家设置为自己，便于处理阶段获知抽卡玩家。
+	-- 将当前连锁的对象玩家设置为发动者tp
 	Duel.SetTargetPlayer(tp)
-	-- 设置连锁操作信息：本次效果执行抽卡，对象玩家为自己，预计抽卡数量为ct+1（ct为女武神数量）。
+	-- 设置操作信息：告知引擎tp预计将抽ct+1张卡
 	Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,ct+1)
 end
--- 效果②处理：从连锁信息中取得抽卡玩家，按该玩家场上的女武神数量+1张进行抽卡。
+-- 定义②效果的处理函数：效果处理时重新统计场上「女武神」怪兽数并抽卡
 function c43341600.drop(e,tp,eg,ep,ev,re,r,rp)
-	-- 取回在target中设置的对象玩家（即抽卡玩家）。
+	-- 获取连锁对象玩家p
 	local p=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER)
-	-- 统计玩家p场上表侧表示的女武神怪兽数量。
+	-- 效果处理时重新计算p场上表侧表示的「女武神」怪兽数量
 	local ct=Duel.GetMatchingGroupCount(c43341600.cfilter,p,LOCATION_MZONE,0,nil)
-	-- 让玩家p从卡组抽（女武神数量+1）张卡，抽卡原因为效果。
+	-- 让玩家p从卡组以效果原因抽出ct+1张卡
 	Duel.Draw(p,ct+1,REASON_EFFECT)
 end
