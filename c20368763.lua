@@ -10,13 +10,13 @@ function c20368763.initial_effect(c)
 	e1:SetCode(EFFECT_UPDATE_LEVEL)
 	e1:SetValue(c20368763.lvval)
 	c:RegisterEffect(e1)
-	-- 只要自己场上有衍生物存在，这张卡不会被战斗以及效果破坏。
+	-- 只要自己场上有衍生物存在，这张卡不会被战斗以及效果破坏。（注：此效果为不会被战斗破坏，e3克隆后补充不会被效果破坏）
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCode(EFFECT_INDESTRUCTABLE_BATTLE)
-	-- 设置战斗破坏免疫效果仅在自场上有衍生物存在时适用。
+	-- 设置永续条件aux.tkfcon：只有自己场上存在至少1只衍生物时，此抗破坏效果才生效。
 	e2:SetCondition(aux.tkfcon)
 	e2:SetValue(1)
 	c:RegisterEffect(e2)
@@ -48,77 +48,78 @@ function c20368763.initial_effect(c)
 	e5:SetOperation(c20368763.spop2)
 	c:RegisterEffect(e5)
 end
--- 计算这张卡的等级上升值：自己场上所有「幻兽机衍生物」的等级合计数值。
+-- 等级增益计算函数：获取这张卡的控制者tp，返回其怪兽区所有「幻兽机衍生物」（卡号31533705）的当前等级总和。
 function c20368763.lvval(e,c)
 	local tp=c:GetControler()
-	-- 获取自己场上所有卡号为31533705的衍生物，并求和其等级。
+	-- 筛选自己怪兽区卡号为31533705（「幻兽机衍生物」）的全部卡片并求其等级总和。
 	return Duel.GetMatchingGroup(Card.IsCode,tp,LOCATION_MZONE,0,nil,31533705):GetSum(Card.GetLevel)
 end
--- 筛选条件：被解放的怪兽原控制者为tp、原位置为怪兽区，且解放原因为COST。
+-- 解放事件筛选函数：判定被解放的卡此前是否位于tp的怪兽区（LOCATION_MZONE）、此前控制者是否为tp，且离开原因为支付代价（REASON_COST）。
 function c20368763.cfilter(c,tp)
 	return c:IsPreviousLocation(LOCATION_MZONE) and c:IsPreviousControler(tp) and c:IsReason(REASON_COST)
 end
--- 效果发动条件：其他卡的效果为发动而解放了自己场上的怪兽（不包含本卡自身的效果发动）。
+-- 衍生物特召的发动条件：要求存在引发解放的效果re、该效果来源卡不是这张卡自身、re属于入连锁发动的效果（0x7f0），且解放的卡组eg中存在符合cfilter条件的自己场上怪兽。
 function c20368763.spcon(e,tp,eg,ep,ev,re,r,rp)
+	-- [风格建议/YGO109] 非功能缺陷（与引擎完全等价）：经核查 ocgcore effect.h:183-184 与 libeffect.cpp:544-550，EFFECT_TYPES_CHAIN_LINK = ACTIVATE(0x10)|FLIP(0x20)|IGNITION(0x40)|TRIGGER_O(0x80)|QUICK_O(0x100)|TRIGGER_F(0x200)|QUICK_F(0x400) = 0x7f0，re:IsHasType(0x7f0) 与 re:IsActivated() 逻辑完全一致，建议改用 re:IsActivated() 以提升可读性。
 	return re and re:GetHandler()~=e:GetHandler() and re:IsHasType(0x7f0) and eg:IsExists(c20368763.cfilter,1,nil,tp)
 end
--- 效果发动时的目标处理：无需选择对象，直接设置操作信息为特殊召唤衍生物。
+-- 必发诱发效果的目标函数：因是必发效果故发动检查始终返回true，并登记衍生物与特殊召唤的操作信息。
 function c20368763.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：本次处理包含衍生物生成，预计生成1只衍生物。
+	-- 登记操作信息：预计产生1只衍生物（CATEGORY_TOKEN）。
 	Duel.SetOperationInfo(0,CATEGORY_TOKEN,nil,1,0,0)
-	-- 设置操作信息：本次处理包含特殊召唤，预计特殊召唤1只怪兽。
+	-- 登记操作信息：预计特殊召唤1只怪兽（CATEGORY_SPECIAL_SUMMON）。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,0,0)
 end
--- 效果处理：若自己怪兽区有空位且可特招该衍生物，则生成1只「幻兽机衍生物」并特殊召唤到场上。
+-- 衍生物特召的结算函数：若自己怪兽区有空位且满足特召「幻兽机衍生物」的条件，则生成并表侧表示特殊召唤1只「幻兽机衍生物」。
 function c20368763.spop(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己主要怪兽区是否有空位，若无则无法特殊召唤衍生物，直接终止处理。
+	-- 检查自己怪兽区是否还有可用空位，若没有则直接结束处理。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 检查自己是否允许特殊召唤指定参数的「幻兽机衍生物」（卡号31533705，机械族/风/3星/攻守0）。
+	-- 检查自己是否可以将「幻兽机衍生物」（31533705，幻兽机字段，机械族·风·3星·攻守0）以表侧表示特殊召唤。
 	if Duel.IsPlayerCanSpecialSummonMonster(tp,31533705,0x101b,TYPES_TOKEN_MONSTER,0,0,3,RACE_MACHINE,ATTRIBUTE_WIND) then
-		-- 生成1只「幻兽机衍生物」（卡号20368764），归tp控制。
+		-- 创建卡号为20368764的衍生物实体（对应鹞式狮豹兽卡图版的幻兽机衍生物，视同卡号31533705）。
 		local token=Duel.CreateToken(tp,20368764)
-		-- 将生成的衍生物以表侧攻击表示特殊召唤到tp的场上。
+		-- 将创建的衍生物以表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
--- 筛选可解放的衍生物：必须是衍生物；若自己怪兽区无空位，则只能选择自己主要怪兽区的衍生物，以便解放后腾出特召位置。
+-- 代价解放筛选函数：卡片须为衍生物（TYPE_TOKEN），且要么场上已有空位（ft>0），要么该衍生物位于tp的主要怪兽区（序号<5）以腾出可用空位。
 function c20368763.spcfilter(c,ft,tp)
 	return c:IsType(TYPE_TOKEN)
 		and (ft>0 or (c:IsControler(tp) and c:GetSequence()<5))
 end
--- 发动代价：从自己场上选择1只衍生物解放。检查可解放对象且保证解放后仍有空位用于特殊召唤。
+-- 手卡特召效果的代价函数：计算可用怪兽区格数ft，检查并选择解放1只符合spcfilter条件的衍生物作为发动代价。
 function c20368763.spcost2(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 获取自己主要怪兽区当前可用的空格数。
+	-- 获取自己场上当前可用的怪兽区空位数ft。
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
-	-- 代价检查：要求当前空格数大于-1（保证解放衍生物后能腾出至少1个怪兽区），且存在可解放的衍生物。
+	-- 检查阶段（chk==0）判定ft>-1（即使格子已满，只要能解放主要怪兽区1只衍生物也可腾出1格）且存在可解放的符合条件衍生物。
 	if chk==0 then return ft>-1 and Duel.CheckReleaseGroup(tp,c20368763.spcfilter,1,nil,ft,tp) end
-	-- 玩家选择1只满足条件的衍生物作为解放代价。
+	-- 让玩家从符合spcfilter条件的衍生物中选择1只准备解放。
 	local g=Duel.SelectReleaseGroup(tp,c20368763.spcfilter,1,1,nil,ft,tp)
-	-- 将选择的衍生物以COST理由解放，完成代价支付。
+	-- 以支付代价原因（REASON_COST）将所选衍生物解放。
 	Duel.Release(g,REASON_COST)
 end
--- 筛选手卡中可作为特殊召唤对象的「幻兽机」怪兽：属于0x101b系列，且可以被当前效果特殊召唤。
+-- 特召目标筛选函数：判定卡片是否为名字带有「幻兽机」（字段0x101b）且能被此效果特殊召唤的怪兽。
 function c20368763.spfilter(c,e,tp)
 	return c:IsSetCard(0x101b) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
--- 效果发动的目标处理：检查手卡是否有符合条件的「幻兽机」怪兽，并设置操作信息为特殊召唤。
+-- 手卡特召效果的目标函数：检查手卡是否存在可特召的「幻兽机」怪兽，并登记手卡特殊召唤操作信息。
 function c20368763.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查阶段：确认手卡中是否存在至少1只符合条件的「幻兽机」怪兽，以决定效果能否发动。
+	-- 检查阶段（chk==0）判定自己手卡中是否存在至少1只满足spfilter条件的「幻兽机」怪兽。
 	if chk==0 then return Duel.IsExistingMatchingCard(c20368763.spfilter,tp,LOCATION_HAND,0,1,nil,e,tp) end
-	-- 设置操作信息：本次效果含特殊召唤，预计从手卡特殊召唤1只怪兽。
+	-- 登记操作信息：预计从自己手卡特殊召唤1只怪兽。
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND)
 end
--- 效果处理：若自己怪兽区有空位，则玩家选择手卡中的1只「幻兽机」怪兽特殊召唤到场上。
+-- 手卡特召效果的结算函数：若怪兽区仍有空位，则从手卡选择1只「幻兽机」怪兽并表侧表示特殊召唤。
 function c20368763.spop2(e,tp,eg,ep,ev,re,r,rp)
-	-- 检查自己怪兽区是否有空位，若无则无法特殊召唤，终止处理。
+	-- 检查自己怪兽区是否还有可用空位，若没有则直接结束处理。
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	-- 给玩家显示“请选择要特殊召唤的卡”的提示。
+	-- 向自己发送选择提示：请选择要特殊召唤的卡。
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)  --"请选择要特殊召唤的卡"
-	-- 玩家从手卡中选择1只符合条件的「幻兽机」怪兽。
+	-- 让玩家从自己手卡中选择1只满足spfilter条件的「幻兽机」怪兽。
 	local g=Duel.SelectMatchingCard(tp,c20368763.spfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
-		-- 将选择的怪兽以表侧攻击表示特殊召唤到自己的场上。
+		-- 将选中的「幻兽机」怪兽以表侧表示特殊召唤到自己场上。
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	end
 end

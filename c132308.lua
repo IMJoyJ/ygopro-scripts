@@ -4,7 +4,7 @@
 -- ①：自己主要阶段才能发动。这张卡从手卡特殊召唤。只要这个效果特殊召唤的这张卡在怪兽区域表侧表示存在，自己不是植物族怪兽不能特殊召唤。
 -- ②：自己场上有「六花」怪兽存在，对方把怪兽的效果发动时，让手卡·墓地的这张卡回到卡组，把自己场上1只植物族怪兽解放才能发动。那个发动的效果无效。
 function c132308.initial_effect(c)
-	-- ①：自己主要阶段才能发动。这张卡从手卡特殊召唤。只要这个效果特殊召唤的这张卡在怪兽区域表侧表示存在，自己不是植物族怪兽不能特殊召唤。
+	-- 这个卡名的①②的效果1回合各能使用1次。①：自己主要阶段才能发动。这张卡从手卡特殊召唤。只要这个效果特殊召唤的这张卡在怪兽区域表侧表示存在，自己不是植物族怪兽不能特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e1:SetType(EFFECT_TYPE_IGNITION)
@@ -26,20 +26,20 @@ function c132308.initial_effect(c)
 	e2:SetOperation(c132308.disop)
 	c:RegisterEffect(e2)
 end
--- ①效果发动时的目标判定：仅在自己主要阶段，检查自己场上是否有怪兽区空格且这张卡能否被特殊召唤，满足才可发动。
+-- 定义①效果的目标函数：检查自己怪兽区有空位且手卡中的这张卡可被特殊召唤
 function c132308.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 检查自己场上是否有可用的主要怪兽区空格，作为从手卡特殊召唤的前提条件。
+	-- 发动前检查（chk==0）：确认自己怪兽区至少有1个可用空位
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false) end
-	-- 设置操作信息：本效果处理时将进行特殊召唤，对象为这张卡，数量1，供连锁中的其他效果检测。
+	-- 设置连锁操作信息：预计特殊召唤手卡中的这张卡
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0)
 end
--- ①效果处理：将此卡从手卡攻击表示特殊召唤；若成功，则在其在场期间赋予自肃效果——其控制者不能特殊召唤植物族以外的怪兽。
+-- 定义①效果的处理函数：从手卡特殊召唤自身，成功后给自己附加「只要表侧存在就不能特召植物族以外怪兽」的永续限制
 function c132308.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 判断此卡是否仍与本次效果关联，若关联则将其表侧攻击表示特殊召唤；只有特殊召唤成功才继续添加自肃效果。
+	-- 确认这张卡仍与效果关联，并成功以表侧表示特殊召唤到自己怪兽区
 	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)>0 then
-		-- ①中自肃部分：只要这个效果特殊召唤的这张卡在怪兽区域表侧表示存在，自己不是植物族怪兽不能特殊召唤。②：自己场上有「六花」怪兽存在，对方把怪兽的效果发动时，让手卡·墓地的这张卡回到卡组，把自己场上1只植物族怪兽解放才能发动。那个发动的效果无效。
+		-- 只要这个效果特殊召唤的这张卡在怪兽区域表侧表示存在，自己不是植物族怪兽不能特殊召唤。
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_FIELD)
 		e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
@@ -51,49 +51,49 @@ function c132308.spop(e,tp,eg,ep,ev,re,r,rp)
 		c:RegisterEffect(e1,true)
 	end
 end
--- 自肃效果的过滤函数：当被特殊召唤的怪兽不是植物族时返回true，即禁止特殊召唤非植物族怪兽。
+-- 定义特殊召唤限制函数：禁止特殊召唤非植物族怪兽
 function c132308.splimit(e,c)
 	return not c:IsRace(RACE_PLANT)
 end
--- 过滤函数：判断场上是否存在表侧表示且卡名带有「六花」字段的怪兽。
+-- 定义场上「六花」怪兽筛选函数：表侧表示且卡名字段属于「六花」（0x141）
 function c132308.filter(c)
 	return c:IsSetCard(0x141) and c:IsFaceup()
 end
--- ②效果发动条件：对方发动怪兽效果且该效果能被无效，并且自己场上有表侧表示的「六花」怪兽。
+-- 定义②效果的发动条件函数：对方发动可被无效的怪兽效果，且自己怪兽区存在表侧表示「六花」怪兽
 function c132308.discon(e,tp,eg,ep,ev,re,r,rp)
-	-- 判断连锁来源为对方（rp~=tp），且被连锁的效果是可以被无效的怪兽效果。
+	-- 检查发动玩家为对方、连锁 ev 可被无效且发动的是怪兽效果（[防御性建议 / 实际非缺陷 / YGO104] 此处处于 EVENT_CHAINING 回调，据 ocgcore processor.cpp:4286，rp 恒为触发玩家 clit.triggering_player，取值必为 0 或 1 而不会是 PLAYER_NONE，故 rp~=tp 在实际对局中与 rp==1-tp 等价；改写为 rp==1-tp 属防御性规范建议）
 	return rp~=tp and Duel.IsChainDisablable(ev) and re:IsActiveType(TYPE_MONSTER)
-		-- 检查自己场上是否存在至少1张表侧表示且属于「六花」字段的怪兽。
+		-- 继续检查自己怪兽区是否存在至少1只表侧表示「六花」怪兽
 		and Duel.IsExistingMatchingCard(c132308.filter,tp,LOCATION_MZONE,0,1,nil)
 end
--- 解放筛选函数：可选择自己场上的植物族怪兽，或受特定效果影响、可被自己用作解放的对方场上表侧表示怪兽。
+-- 定义解放代价筛选函数：自己场上或对方表侧表示的植物族怪兽（并兼容「六花来来」76869711 允许解放对方表侧怪兽的效果）
 function c132308.costfilter(c,tp)
 	return (c:IsControler(tp) or c:IsFaceup())
 		and (c:IsRace(RACE_PLANT) or c:IsHasEffect(76869711,tp) and c:IsControler(1-tp))
 end
--- ②效果的代价处理：展示并让这张卡回到卡组洗切，然后从自己场上选择1只满足条件的植物族怪兽解放。
+-- 定义②效果的发动代价函数：检查并支付将自身回卡组洗切以及解放1只满足条件怪兽的代价
 function c132308.discost(e,tp,eg,ep,ev,re,r,rp,chk)
-	-- 代价合法性：这张卡是否可以作为代价回到卡组，以及自己场上是否存在至少1只可解放的满足条件的植物族怪兽。
+	-- 发动前检查（chk==0）：确认这张卡可作为代价回到卡组，且存在1只符合条件的怪兽可被解放
 	if chk==0 then return e:GetHandler():IsAbleToDeckAsCost() and Duel.CheckReleaseGroup(tp,c132308.costfilter,1,nil,tp) end
-	-- 向对方玩家确认这张卡，使对方知道其作为代价返回卡组。
+	-- 将这张卡展示给对方确认（注：在墓地发动时墓地本身为公开情报，此处 ConfirmCards 属冗余但无害）
 	Duel.ConfirmCards(1-tp,e:GetHandler())
-	-- 将这张卡从手卡或墓地作为代价送回持有者卡组并洗牌。
+	-- 以代价原因（REASON_COST）将这张卡返回卡组并洗牌（SEQ_DECKSHUFFLE）
 	Duel.SendtoDeck(e:GetHandler(),nil,SEQ_DECKSHUFFLE,REASON_COST)
-	-- 显示选择提示框，提示当前玩家选择要解放的怪兽。
+	-- 向发动玩家发送提示信息：请选择要解放的卡
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)  --"请选择要解放的卡"
-	-- 从自己场上选择1只满足costfilter条件的怪兽作为解放代价。
+	-- 让发动玩家选择1只符合条件的怪兽准备解放
 	local g=Duel.SelectReleaseGroup(tp,c132308.costfilter,1,1,nil,tp)
-	-- 将选中怪兽解放，完成代价支付。
+	-- 以代价原因（REASON_COST）解放所选怪兽
 	Duel.Release(g,REASON_COST)
 end
--- ②效果的目标判定：无需指定对象；直接设置操作信息为无效效果，发动时无条件通过。
+-- 定义②效果的目标函数：必发类代价后无额外条件检查（chk==0 恒返回 true），登记无效连锁操作信息
 function c132308.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
-	-- 设置操作信息：本次效果将无效对象为eg（当前连锁中发动的怪兽效果），数量1，供其他效果参考。
+	-- 设置连锁操作信息：预计使触发连锁的卡片效果（eg）无效
 	Duel.SetOperationInfo(0,CATEGORY_DISABLE,eg,1,0,0)
 end
--- ②效果处理：直接无效对方发动的那个怪兽效果。
+-- 定义②效果的处理函数：使对方发动的怪兽效果无效
 function c132308.disop(e,tp,eg,ep,ev,re,r,rp)
-	-- 令连锁编号ev对应的效果无效。
+	-- 使对方连锁 ev 的效果无效
 	Duel.NegateEffect(ev)
 end
